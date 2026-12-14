@@ -164,3 +164,26 @@ export const useSettings = create<SettingsState>()(
     },
   ),
 );
+
+/** The settings a backup file carries (Ayarlar › Veri ve Yedekleme). */
+export function settingsForBackup() {
+  const s = useSettings.getState();
+  return {
+    themePreference: s.themePreference,
+    colorBlindSafe: s.colorBlindSafe,
+    privacyMode: s.privacyMode,
+    hapticsEnabled: s.hapticsEnabled,
+    changeDisplay: s.changeDisplay,
+    costMethod: s.costMethod,
+    fees: s.fees,
+    riskFree: s.riskFree,
+    depositRate: s.depositRate,
+    plans: s.plans,
+    goals: s.goals,
+  };
+}
+
+/** Every setting back to its first-install value (theme, lock, plans, welcome shown…). */
+export function resetSettings() {
+  useSettings.setState(useSettings.getInitialState(), true);
+}

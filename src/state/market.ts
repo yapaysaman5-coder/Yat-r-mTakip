@@ -68,6 +68,10 @@ interface MarketState {
   refreshNow: () => Promise<void>;
   /** Records changed: the set of needed instruments may have changed too. */
   invalidate: () => void;
+  /** "Her şeyi sıfırla": stop writing prices and wait for a running update to finish. */
+  pause: () => Promise<void>;
+  /** After a reset: forget what was fetched and start again. */
+  resume: () => void;
   addWatch: (assetId: string) => Promise<void>;
   removeWatch: (assetId: string) => Promise<void>;
 }
@@ -81,6 +85,7 @@ const STREAM_POLL_MS = 5 * 60_000;
 
 let started = false;
 let busy = false;
+let paused = false;
 let needs: MarketNeeds | null = null;
 let needsAt = 0;
 let needsKey = '';
@@ -135,7 +140,7 @@ function onStreamPrices(prices: StreamPrice[]) {
 
 async function flushStream() {
   flushTimer = null;
-  if (!streamed.size || !needs || appState !== 'active') return;
+  if (paused || !streamed.size || !needs || appState !== 'active') return;
   const batch = new Map(streamed);
   streamed.clear();
   const now = Date.now();
@@ -169,7 +174,7 @@ function syncStream() {
 }
 
 async function tick(force = false) {
-  if (busy || appState !== 'active') return;
+  if (busy || paused || appState !== 'active') return;
   busy = true;
   const set = useMarketStore.setState;
   try {
@@ -284,6 +289,32 @@ export const useMarketStore = create<MarketState>()((set) => ({
 
   invalidate: () => {
     needs = null;
+  },
+
+  pause: async () => {
+    paused = true;
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = null;
+    streamed.clear();
+    stream?.stop();
+    for (let waited = 0; busy && waited < 15_000; waited += 50) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  },
+
+  resume: () => {
+    paused = false;
+    needs = null;
+    needsAt = 0;
+    needsKey = '';
+    lastSyncAt = 0;
+    lastFetched.clear();
+    streamed.clear();
+    set({ online: null, lastUpdate: null, lastSync: null, syncing: false, streamCount: 0 });
+    readWatchlist()
+      .then((watchlist) => set({ watchlist }))
+      .catch(() => undefined);
+    if (started) tick(true);
   },
 
   addWatch: async (assetId) => {

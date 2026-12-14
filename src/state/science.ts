@@ -136,3 +136,8 @@ export function useFactors(view: PortfolioView, history: AssetHistory | null): F
   }, [history, key, demo]);
   return state;
 }
+
+/** "Her şeyi sıfırla": forget the loaded price histories. */
+export function clearScienceCaches() {
+  historyCache.clear();
+}

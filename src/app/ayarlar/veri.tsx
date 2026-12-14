@@ -27,7 +27,7 @@ import { dataStats, engineSpeedTest, wipeAll, type DataStats } from '@/data/serv
 import { csvFileName, transactionsCsv } from '@/data/view/csv';
 import { pickBackupFile, shareBackupFile } from '@/lib/backupFile';
 import { usePortfolioStore } from '@/state/portfolio';
-import { useSettings } from '@/state/settings';
+import { settingsForBackup, useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import {
@@ -55,22 +55,6 @@ const BACKUP_ERRORS: Record<BackupError, string> = {
 };
 
 /** Settings kept in a backup (appearance and preferences; not the active portfolio). */
-function settingsSnapshot() {
-  const s = useSettings.getState();
-  return {
-    themePreference: s.themePreference,
-    colorBlindSafe: s.colorBlindSafe,
-    privacyMode: s.privacyMode,
-    hapticsEnabled: s.hapticsEnabled,
-    changeDisplay: s.changeDisplay,
-    costMethod: s.costMethod,
-    fees: s.fees,
-    riskFree: s.riskFree,
-    depositRate: s.depositRate,
-    plans: s.plans,
-    goals: s.goals,
-  };
-}
 
 export default function DataScreen() {
   const { colors } = useTheme();
@@ -114,7 +98,7 @@ export default function DataScreen() {
 
   const onExport = () =>
     run('export', async () => {
-      const file = await exportBackup(await getDatabase(), { settings: settingsSnapshot() });
+      const file = await exportBackup(await getDatabase(), { settings: settingsForBackup() });
       await shareBackupFile(backupFileName(), JSON.stringify(file, null, 1));
     });
 
@@ -172,7 +156,7 @@ export default function DataScreen() {
       useSettings.getState().setActivePortfolioId(null);
       setWipeStep(false);
       await reload();
-      toast.show({ message: 'Tüm veriler silindi' });
+      toast.show({ message: 'Kayıtlar silindi' });
     });
 
   const onSpeed = () =>
@@ -299,8 +283,8 @@ export default function DataScreen() {
 
       <Group title="TEHLİKELİ BÖLGE">
         <ListRow
-          title="Tüm verileri sil"
-          subtitle="Bütün portföyler, kayıtlar ve fiyatlar silinir"
+          title="Kayıtları sil"
+          subtitle="Portföyler, kayıtlar ve fiyatlar silinir; ayarlar ve planlar kalır"
           leading={icon(Trash2, colors.down, colors.downSoft)}
           showChevron
           onPress={() => setWipeStep(true)}
@@ -348,8 +332,8 @@ export default function DataScreen() {
       <Sheet
         visible={wipeStep}
         onClose={() => setWipeStep(false)}
-        title="Tüm veriler silinsin mi?"
-        subtitle="Bu işlem geri alınamaz. İstersen önce yedeğini al.">
+        title="Kayıtlar silinsin mi?"
+        subtitle="Bu işlem geri alınamaz. Ayarlar, tema ve planlar kalır. Uygulamayı tamamen ilk haline döndürmek için: Ayarlar › Her şeyi sıfırla.">
         <View style={{ gap: space.sm }}>
           <Button label="Önce yedeği dışa aktar" variant="secondary" onPress={onExport} fullWidth />
           <Button

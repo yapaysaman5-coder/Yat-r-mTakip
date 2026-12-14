@@ -102,3 +102,27 @@ geçmişi bir aydan kısa olduğu için ikisinin aynı olması gerekirdi.
 |---|---|---|
 | 9 günlük geçmiş | Yıllık TWR ve XIRR yok; para ağırlıklı dönem getirisi %10; risk ölçülerinin hepsi boş | ✅ |
 | "% Getiri" grafiği, Tümü | Portföy çizgisi %10'da biter | ✅ |
+
+## Her Şeyi Sıfırla (14 Aralık 2026, kullanıcı isteği)
+
+**İstek:** Ayarlar'a “her şeyi sıfırla” düğmesi; uygulama yeni yüklenmiş hale gelsin.
+
+**Ne yapar** (`src/state/reset.ts`, `src/data/service/starter.ts`):
+1. Fiyat güncellemeleri durur; çalışan bir güncelleme varsa bitmesi beklenir (silinen tablolara yazılmasın).
+2. Veritabanındaki bütün tablolar silinir, şema ilk göçten yeniden kurulur, boş Ana Portföy ve örnek
+   portföy oluşturulur; boşalan yer telefona geri verilir (VACUUM).
+3. Bellekteki önbellekler (sabitlenmiş coin kaynakları, fiyat geçmişi) temizlenir, portföyler yeniden okunur.
+4. Bütün ayarlar varsayılana döner (tema, kilit, gizlilik, hesaplama, planlar, hedefler, “hoş geldin
+   gösterildi”); hoş geldin ekranı açılır.
+5. Fiyat güncellemeleri sıfırdan başlar.
+
+| Test | Beklenen | Sonuç |
+|---|---|---|
+| `reset.test.ts`: bir yıl kullanılmış veritabanı (kendi kaydı, ikinci portföy, fiyatlar, anlık fiyat, bölünme, faktör verisi, değişmiş izleme listesi, önbellek, örnek portföy silinmiş) → sıfırla | Şema, sürüm ve tüm satırlar yeni kurulumla birebir aynı | ✅ |
+| `reset.test.ts`: boş ve zaten yeni veritabanında sıfırla | Yeni kurulumla aynı | ✅ |
+| Web önizleme: Gece tema, gizlilik açık, mevduat %50, bir plan → Ayarlar › Her şeyi sıfırla | “SIFIRLA” yazılmadan düğme kapalı; sonra hoş geldin ekranı; tema Okyanus, gizlilik kapalı, mevduat %40, plan yok | ✅ |
+
+![Her şeyi sıfırla](../onizleme/faz10/4-her-seyi-sifirla.jpg)
+
+**Telefonda kontrol:** kilit açıkken sıfırlamada parmak izi istenmesi; sıfırlamadan sonra ekran
+korumasının kapanması.

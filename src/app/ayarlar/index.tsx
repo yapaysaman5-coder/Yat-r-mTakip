@@ -11,15 +11,17 @@ import {
   Layers,
   LineChart,
   Palette,
+  RotateCcw,
   ShieldCheck,
   Shapes,
   Vibrate,
   Wifi,
   type LucideIcon,
 } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { ResetSheet } from '@/components/ResetSheet';
 import { useSettings } from '@/state/settings';
 import { resolveThemeId, useTheme } from '@/theme/ThemeProvider';
 import { THEMES } from '@/theme/themes';
@@ -36,6 +38,7 @@ export default function SettingsScreen() {
   const setHaptics = useSettings((s) => s.setHapticsEnabled);
   const costMethod = useSettings((s) => s.costMethod);
   const lockEnabled = useSettings((s) => s.lockEnabled);
+  const [resetOpen, setResetOpen] = useState(false);
 
   const themeLabel =
     preference === 'system'
@@ -170,6 +173,16 @@ export default function SettingsScreen() {
         />
       </Group>
 
+      <Group title="SIFIRLAMA">
+        <ListRow
+          title="Her şeyi sıfırla"
+          subtitle="Uygulamayı ilk yüklendiği hale getirir"
+          leading={icon(RotateCcw, colors.down, colors.downSoft)}
+          showChevron
+          onPress={() => setResetOpen(true)}
+        />
+      </Group>
+
       <Group title="HAKKINDA">
         <ListRow
           title="Yatırım Takip"
@@ -183,6 +196,7 @@ export default function SettingsScreen() {
           yalnızca bu telefonda saklanır.
         </Text>
       </Group>
+      <ResetSheet visible={resetOpen} onClose={() => setResetOpen(false)} />
     </Screen>
   );
 }

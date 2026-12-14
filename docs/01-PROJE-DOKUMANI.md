@@ -648,7 +648,8 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 | **Veri ve Bağlantı** | Fiyat yenileme: Canlı / 15 sn / 30 sn / 1 dk / Elle. Mobil veride canlı akış. Gelişmiş: veri kaynağı ve API anahtarları (EVDS, CoinGecko vb.). Önbelleği temizle |
 | **Güvenlik ve Gizlilik** | Face ID / parmak izi kilidi. Otomatik kilit süresi (hemen / 1 dk / 5 dk). Uygulamayı tutarlar gizli aç. Ekran görüntüsünü engelle. Uygulama değiştiricide içeriği bulanıklaştır |
 | **Bildirimler** | Fiyat alarmları. Günlük kapanış özeti (saat seçimi). Büyük hareket uyarısı (%X üzeri). *(P2)* |
-| **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Tüm verileri sil (çift onaylı) |
+| **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
+| **Sıfırlama** | **Her şeyi sıfırla:** uygulama ilk yüklendiği hale döner. Bütün portföyler ve kayıtlar, planlar ve hedefler, tüm ayarlar (tema, kilit, gizlilik, hesaplama), fiyat geçmişi ve izleme listesi silinir; hoş geldin ekranı açılır, boş Ana Portföy ve örnek portföy gelir. Önce yedek alma düğmesi, “SIFIRLA” yazarak onay, kilit açıksa parmak izi / ekran kilidi |
 | **Hakkında** | Sürüm. Veri kaynakları ve gecikme bilgileri. Yasal uyarı. Gizlilik politikası. Lisanslar |
 
 ### 6.9 Para Yatır / Çek, Temettü Formları
@@ -1016,6 +1017,14 @@ bilgilerini uygulamaya üst düzey profesyonel ekleyelim.” Seçenekler A–G'n
 | 58 | **Plan** | Hedefleri kişi yazar; uygulama yalnızca sapmayı ve yeni paranın dağılımını hesaplar |
 | 59 | **Hedef planlama** | Reel (bugünün lirası), aylık lognormal, 4.000 senaryo, sabit tohum |
 | 60 | **Plan ve hedeflerin saklanması** | Ayarlarda, portföy başına; yedek dosyasına dahil |
+
+### 14 Aralık 2026: Her şeyi sıfırla
+
+| # | Karar | Sonuç |
+|---|---|---|
+| 61 | **Fabrika ayarlarına dönüş** | Ayarlar'da “Her şeyi sıfırla”. Veritabanı tabloları silinip şema ilk sürümden yeniden kurulur (yeni kurulumla birebir aynı, testli); ayarlar varsayılana döner; fiyat güncellemeleri sıfırlama boyunca durur |
+| 62 | **Onay** | “SIFIRLA” yazmak zorunlu; uygulama kilidi açıksa cihaz doğrulaması da istenir. Önce yedek alma düğmesi aynı pencerede |
+| 63 | **“Tüm verileri sil”in adı** | Veri ekranındaki düğme “Kayıtları sil” oldu (ayarlar, tema ve planlar kalır); farkı açıkça yazılı |
 
 ---
 
