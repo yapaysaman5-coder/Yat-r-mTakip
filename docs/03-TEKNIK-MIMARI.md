@@ -185,6 +185,8 @@ src/
   ui/charts/                 AreaChart, LineChart, Sparkline, Donut, path ✅
   theme/                     types, themes, tokens, ThemeProvider, contrast ✅
   state/                     Zustand store'ları (settings ✅, portfolio ✅: aktif portföy görünümü,
+                             useDisplayView: ana ekranın ₺/$ görünümü (dolar görünümü görünüm
+                             başına bir kez hesaplanır, WeakMap),
                              market ✅: canlı döngü, izleme listesi, çevrimdışı durumu)
   lib/                       storage (kalıcı ayarlar), haptics, backupFile (paylaş/seç) ✅
   i18n/tr.ts                 arayüz metinleri ✅ (rejections.ts: reddedilen değişikliklerin açıklaması)
@@ -198,7 +200,8 @@ src/
     service/                 kayıt kaydet/sil (kontrollü) · değer önbelleği · yükleme ·
                              yedek · bakım (istatistik, tümünü sil, hız testi)
     demo/                    örnek portföy: kurgusal piyasa, geçmiş, ölçütler, yazma
-    view/                    ekran modeli (saf): özet, varlıklar, geçmiş, grafik, analiz
+    view/                    ekran modeli (saf): özet, varlıklar, geçmiş, grafik, analiz,
+                             dollarView (aynı görünüm dolarla, 02 §20)
     trade.ts                 işlem formu: komisyon, saat, ön izleme (geçmişi yeniden oynatarak)
   data/market/               piyasa verisi ✅ (Faz 4): providers/ (yahoo · binance · coingecko ·
                              isyatirim · tcmb · mock) · instruments · router · session ·
@@ -403,6 +406,12 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
   seçiliyken istenir; açılıştaki 1A grafiği günlük kapanışlarla çizilir.
 - **Kurgusal çubuklar** (`market/synthetic.ts`): yalnızca örnek portföy ve web önizleme için,
   seans saatlerine (`session.ts`) uyar.
+- **Dolar bazında** (02 §20): `loadIntraday(…, { dollars })` Dolar/TL çubuklarını da ister
+  (portföyde dolar varlığı olmasa bile) ve noktaları o anın kuruyla çevirir
+  (`pointsInDollars`). Kur çubuğu yoksa hata verir; grafik günlük dolar görünümünde kalır.
+- **Tutarın para birimi:** `ui/AmountCurrency` bağlamı. Ana ekranın portföy tutarları
+  (`Money`, para türündeki `ChangeBadge`) para birimi verilmediğinde bağlamdan alır;
+  kayıt satırları ve ayrıntıları açıkça TL bağlamında çizilir.
 - **Kayıtlı örnekler:** `binance-klines-5m-BTCUSDT.json`, `binance-klines-1h-BTCUSDT.json` gerçek
   yanıtlardır. Yahoo komut satırına 429 döndüğü için `yahoo-chart-THYAO-5m.json` Yahoo'nun
   biçiminde elle kuruldu.

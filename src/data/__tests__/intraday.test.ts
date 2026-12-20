@@ -10,10 +10,11 @@ import { BAR_MS, MarketError, type Bar, type MarketSource } from '../market/type
 import { upsertAssets } from '../repo/assets';
 import { insertPortfolio } from '../repo/portfolios';
 import { upsertCloses } from '../repo/prices';
-import { BarCache, loadIntraday } from '../service/intraday';
+import { BarCache, loadIntraday, pointsInDollars } from '../service/intraday';
 import { loadPortfolioData } from '../service/load';
 import { saveTransaction } from '../service/transactions';
 import { homeChart, intradayChart, modeValues, periodStats } from '../view/chart';
+import { inDollars } from '../view/dollarView';
 import { buildPortfolioView } from '../view/portfolioView';
 
 /** Wednesday 11 Nov 2026, 16:00 in Istanbul. */
@@ -231,6 +232,46 @@ describe('the portfolio inside the day', () => {
     expect(c.reference).toBeUndefined();
     // Over the same week the hourly and the daily chart agree.
     expect(c.changeAmount).toBeCloseTo(homeChart(view, '1H', NOW.getTime()).changeAmount, 6);
+  });
+});
+
+describe('inside the day, in dollars', () => {
+  it('each moment at that moment’s rate; money in at the rate it came in', () => {
+    const lira = [
+      { t: 0, value: 100_000, cash: 100_000, netInvested: 100_000, flow: 0 },
+      { t: 10, value: 110_000, cash: 60_000, netInvested: 110_000, flow: 10_000 },
+    ];
+    const usd = { start: 40, path: [[5, 50]] as const };
+    expect(pointsInDollars(lira, usd, 2_400)).toEqual([
+      { t: 0, value: 2_500, cash: 2_500, netInvested: 2_400, flow: 0 },
+      { t: 10, value: 2_200, cash: 1_200, netInvested: 2_600, flow: 200 },
+    ]);
+  });
+
+  it('starts at yesterday’s close at yesterday’s rate and ends at the dollar view', async () => {
+    const { db, view } = await setup();
+    const usd = inDollars(view)!;
+    const base = usd.series.dates.indexOf('2026-11-10');
+    // Net invested at the base day: 20.000 TL in on 3 November at 41,5.
+    expect(usd.series.netInvested[base]).toBeCloseTo(20_000 / 41.5, 9);
+    const s = await loadIntraday(db, usd.data, 'day', {
+      router: healthy(),
+      now: NOW.getTime(),
+      dollars: { startNetInvested: usd.series.netInvested[base] },
+    });
+    const p = s.points;
+    expect(p[0].value).toBeCloseTo(20_500 / 42, 9);
+    expect(p.at(-1)!.value).toBeCloseTo(usd.summary.totalValue, 9);
+    // The 50.000 TL came in at 10:00, at that moment's rate (between 42 and 42,5).
+    const dep = p.find((x) => x.flow !== 0)!;
+    const rate = 50_000 / dep.flow;
+    expect(rate).toBeGreaterThan(42);
+    expect(rate).toBeLessThan(42.5);
+    expect(dep.netInvested).toBeCloseTo(20_000 / 41.5 + dep.flow, 9);
+    // Today's dollar gain: the daily figure counts today's money at today's rate instead.
+    const c = homeChart(usd, '1G', NOW.getTime(), s);
+    expect(c.changeAmount).toBeCloseTo(usd.summary.dailyChange + 50_000 / 42.5 - dep.flow, 6);
+    expect(c.base.unit).toBe(usd.series.unitValues[base]);
   });
 });
 

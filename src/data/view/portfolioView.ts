@@ -83,6 +83,11 @@ export interface Summary {
   dailyChangeRatio: number | null;
   /** Value of the open positions per market. */
   allocation: Record<HoldingMarket, number>;
+  /**
+   * Dollar view only (§20): what lira cash lost or gained against the dollar — the part of the
+   * net result no position explains.
+   */
+  cashFxEffect?: number;
 }
 
 export interface HistoryItem {
@@ -157,6 +162,11 @@ export interface PortfolioData {
 
 export interface PortfolioView {
   portfolio: Portfolio;
+  /**
+   * The currency the figures are in. Field names say TRY; in the dollar view (§20) every amount
+   * of the summary, holdings, series and benchmarks is in dollars (history stays in lira).
+   */
+  currency: 'TRY' | 'USD';
   isDemo: boolean;
   /** No records at all. */
   empty: boolean;
@@ -288,6 +298,7 @@ export function buildPortfolioView(data: PortfolioData): PortfolioView {
 
   return {
     portfolio,
+    currency: 'TRY',
     isDemo: portfolio.kind === 'demo',
     empty: txns.length === 0,
     today,

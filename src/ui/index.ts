@@ -1,4 +1,5 @@
 export { AllocationBar, type AllocationSegment } from './AllocationBar';
+export { AmountCurrency, useAmountCurrency } from './AmountCurrency';
 export { AssetAvatar } from './AssetAvatar';
 export { Button, type ButtonVariant } from './Button';
 export { Card, GradientCard } from './Card';

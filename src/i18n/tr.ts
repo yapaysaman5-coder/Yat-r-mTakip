@@ -56,6 +56,7 @@ export const tr = {
     dividends: 'Temettü',
     commissions: 'Komisyon',
     accountFees: 'Hesap ücretleri',
+    cashFxEffect: 'Nakitte kur etkisi',
     preview: 'ÖNİZLEME',
   },
   txn: {

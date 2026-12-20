@@ -67,6 +67,38 @@ export class BarCache {
 /** A daily close is drawn at 18:00 Istanbul (BIST's close; funds are priced once a day). */
 const closeTime = (day: string) => trDayStart(day) + 18 * 3_600_000;
 
+/** The day whose close an intraday chart starts from. */
+export const intradayBaseDay = (today: string, span: IntradaySpan) =>
+  addDays(today, span === 'day' ? -1 : -7);
+
+/** A price path's value at a moment (the last pair at or before it, else its start). */
+function pathAt(p: PricePath, t: number): number {
+  let v = p.start;
+  for (const [at, price] of p.path) {
+    if (at > t) break;
+    v = price;
+  }
+  return v;
+}
+
+/**
+ * The series in dollars (§20): each moment at that moment's Dolar/TL rate, money in and out at
+ * the rate it came in, net invested carrying on from the dollar view's base day.
+ */
+export function pointsInDollars(
+  points: readonly IntradayPoint[],
+  usd: PricePath,
+  startNetInvested: number,
+): IntradayPoint[] {
+  let net = startNetInvested;
+  return points.map((p, k) => {
+    const rate = pathAt(usd, p.t);
+    const flow = k === 0 ? 0 : p.flow / rate;
+    net += flow;
+    return { t: p.t, value: p.value / rate, cash: p.cash / rate, netInvested: net, flow };
+  });
+}
+
 export async function loadIntraday(
   db: SqlDriver,
   data: PortfolioData,
@@ -76,24 +108,30 @@ export async function loadIntraday(
     now = Date.now(),
     illustrative = false,
     cache,
+    dollars,
   }: {
     router: MarketRouter;
     now?: number;
     /** Fictional bars for every asset (the web preview). */
     illustrative?: boolean;
     cache?: BarCache;
+    /** In dollars (§20), with the dollar view's net invested at the base day's close. */
+    dollars?: { startNetInvested: number };
   },
 ): Promise<IntradaySeries> {
   const step = BAR_MS[span];
-  const baseDay = addDays(data.today, span === 'day' ? -1 : -7);
+  const baseDay = intradayBaseDay(data.today, span);
   const t0 = trDayEnd(baseDay);
   const fictional = illustrative || data.portfolio.kind === 'demo';
   const method = data.engine.method;
 
   const held = assetsHeldBetween(data.txns, t0, now, method);
-  const currencies = [...new Set(held.map((id) => data.assets.get(id)?.currency ?? 'TRY'))].filter(
-    (c): c is Exclude<Currency, 'TRY'> => c !== 'TRY',
-  );
+  const currencies = [
+    ...new Set([
+      ...held.map((id) => data.assets.get(id)?.currency ?? 'TRY'),
+      ...(dollars ? ['USD'] : []),
+    ]),
+  ].filter((c): c is Exclude<Currency, 'TRY'> => c !== 'TRY');
   const fxIds = new Map(currencies.map((c) => [c, fxAssetId(data.portfolio.kind, c)]));
 
   // Daily closes from the base day on (and the last one before it).
@@ -219,10 +257,17 @@ export async function loadIntraday(
   }
   const times = [...grid].sort((a, b) => a - b);
 
+  let points = buildIntradaySeries(data.txns, data.assets, prices, fx, times, method);
+  if (dollars) {
+    // Without a rate the chart keeps its daily (dollar) fallback.
+    if (!fx.USD) throw new Error('No Dolar/TL rate for the intraday series');
+    points = pointsInDollars(points, fx.USD, dollars.startNetInvested);
+  }
+
   return {
     span,
     baseDay,
-    points: buildIntradaySeries(data.txns, data.assets, prices, fx, times, method),
+    points,
     missing,
     illustrative: fictional,
     at: now,

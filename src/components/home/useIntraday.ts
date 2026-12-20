@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react';
 import { getDatabase } from '@/data/database';
 import { getMarketRouter, usesMockPrices } from '@/data/market';
 import type { IntradaySpan } from '@/data/market/types';
-import { BarCache, loadIntraday, type IntradaySeries } from '@/data/service/intraday';
+import {
+  BarCache,
+  intradayBaseDay,
+  loadIntraday,
+  type IntradaySeries,
+} from '@/data/service/intraday';
 import type { HomeRange } from '@/data/view/chart';
 import type { PortfolioView } from '@/data/view/portfolioView';
 
@@ -21,7 +26,16 @@ export const spanOf = (range: HomeRange | null): IntradaySpan | null =>
 export function useIntraday(view: PortfolioView, range: HomeRange | null): IntradaySeries | null {
   const span = spanOf(range);
   const [state, setState] = useState<{ key: string; series: IntradaySeries } | null>(null);
-  const key = `${view.portfolio.id}|${span}`;
+  const key = `${view.portfolio.id}|${span}|${view.currency}`;
+  // In dollars: net invested carries on from the dollar view's base day.
+  let startNetInvested: number | null = null;
+  if (span && view.currency === 'USD') {
+    const base = intradayBaseDay(view.today, span);
+    const { dates, netInvested } = view.series;
+    let i = -1;
+    while (i + 1 < dates.length && dates[i + 1] <= base) i++;
+    startNetInvested = i >= 0 ? netInvested[i] : 0;
+  }
 
   useEffect(() => {
     if (!span) return;
@@ -33,8 +47,9 @@ export function useIntraday(view: PortfolioView, range: HomeRange | null): Intra
           router: getMarketRouter(),
           illustrative: usesMockPrices(),
           cache: CACHE,
+          dollars: startNetInvested !== null ? { startNetInvested } : undefined,
         });
-        if (alive) setState({ key: `${view.portfolio.id}|${span}`, series });
+        if (alive) setState({ key, series });
       } catch {
         // Keep the daily fallback; the next refresh tries again.
       }
@@ -42,7 +57,7 @@ export function useIntraday(view: PortfolioView, range: HomeRange | null): Intra
     return () => {
       alive = false;
     };
-  }, [view.data, view.portfolio.id, span]);
+  }, [view.data, key, span, startNetInvested]);
 
   return state && state.key === key ? state.series : null;
 }

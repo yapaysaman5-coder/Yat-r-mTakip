@@ -9,6 +9,7 @@ import {
   type SignMode,
 } from '@/utils/format';
 
+import { useAmountCurrency } from './AmountCurrency';
 import { Text, type TextProps } from './Text';
 
 export interface MoneyProps extends Omit<TextProps, 'children'> {
@@ -26,7 +27,7 @@ export interface MoneyProps extends Omit<TextProps, 'children'> {
 
 export function Money({
   value,
-  currency = 'TRY',
+  currency: own,
   variant = 'numM',
   sign = 'auto',
   compact,
@@ -37,6 +38,8 @@ export function Money({
   ...rest
 }: MoneyProps) {
   const privacy = useSettings((s) => s.privacyMode);
+  const scoped = useAmountCurrency();
+  const currency = own ?? scoped;
   const hidden = sensitive && privacy;
   const text = hidden
     ? `${CURRENCY_SYMBOL[currency]}${MASK}`

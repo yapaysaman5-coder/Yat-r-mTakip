@@ -298,7 +298,7 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Aşama 2 · Gün içi veri: 1G 5 dakikalık, 1H saatlik çubuklar (Yahoo, Binance); o anın adetleriyle değer, günlük getiriyle süreklilik, eksik fiyat uyarısı
 - [x] Günlük açılış/en yüksek/en düşük fiyatların saklanması (şema 3; varlık mum grafiği için)
 - [x] Döviz varlığı: Dolar ve Euro tutulabilir (Döviz sekmesi, rengi, dağılımı, planı; para birimi dağılımında tuttuğu dövizle sayılır)
-- [ ] Dolar bazında gösterim: portföy her günün kuruyla $ olarak
+- [x] Dolar bazında gösterim: ana ekran her günün kuruyla $ (₺/$ anahtarı, dolarla tutulan defter, nakitte kur etkisi, gün içi dahil; BES TL kalır)
 - [ ] Aşama 3 · Tam ekran grafik: yakınlaştırma/kaydırma, cetvel, mum, log ölçek, ölçüt katmanı, göstergeler, hedef çizgisi
 
 ## Faz 11: Yayına Hazırlık

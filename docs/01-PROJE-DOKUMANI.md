@@ -642,7 +642,7 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 | Grup | Ayarlar |
 |---|---|
 | **Görünüm** | Tema: Okyanus, Gece, Gün, Kraliyet veya Sistem (otomatik açık/koyu). Yükseliş/düşüş renkleri: yeşil/kırmızı veya renk körü dostu mavi/turuncu. Sparkline göster. Kompakt liste. Varsayılan grafik aralığı |
-| **Para Birimi ve Biçim** | Ana para birimi (₺ veya $). İkincil para birimini satırlarda göster. Kripto fiyat birimi ($ veya ₺). Büyük sayıları kısalt (₺1,28 Mn) |
+| **Para Birimi ve Biçim** | Ana para birimi (₺ veya $; yapıldı: Görünüm › Para birimi, §6.16). İkincil para birimini satırlarda göster. Kripto fiyat birimi ($ veya ₺). Büyük sayıları kısalt (₺1,28 Mn) |
 | **Portföyler** | Ekle, yeniden adlandır, renk ve simge seç, sırala, arşivle, sil. Varsayılan portföy |
 | **Hesaplama** | Maliyet yöntemi: Ağırlıklı Ortalama / FIFO. Varsayılan komisyonlar (BIST ‰, ABD $ veya %, Kripto %). Otomatik para yatırma kaydı (açık/kapalı). Ana getiri göstergesi: Basit / TWR / XIRR. Risksiz faiz oranı (Sharpe için). Ya Olsaydı ölçüt listesi (seç ve sırala). Mevduat faizi oranı |
 | **Veri ve Bağlantı** | Fiyat yenileme: Canlı / 15 sn / 30 sn / 1 dk / Elle. Mobil veride canlı akış. Gelişmiş: veri kaynağı ve API anahtarları (EVDS, CoinGecko vb.). Önbelleği temizle |
@@ -760,6 +760,23 @@ Döviz, bir hisse gibi alınıp satılan bir varlıktır. Miktar elindeki döviz
 - **Yatırım planı:** Yeni **Döviz** sınıfı. Önceden yazılmış planlarda hedefi 0 sayılır.
 - **Temettü ve bölünme** formları dövizi listelemez.
 - **Örnek portföy:** Kendi kurgusal dolarını (USD/TL) alıp satabilir.
+
+### 6.16 Dolar Bazında Gösterim (20 Aralık 2026)
+
+Ana kartta "TOPLAM DEĞER" satırının sağında **₺ / $** anahtarı (Ayarlar › Görünüm › Para
+birimi ile aynı ayar; son seçim hatırlanır).
+
+- **$ seçilince** toplam değer, bugünkü değişim, grafik (Değer, K/Z, Getiri %; 1G ve 1H
+  dahil), dönem özeti, canlı bütçe ve varlık satırlarının tutarları dolar olur. Her gün kendi
+  kuruyla çevrilir; maliyetler alış günündeki kurla. Böylece "TL'de kârdayım ama dolarda?"
+  sorusu doğrudan cevaplanır.
+- **Bütçe dökümü** bir satır kazanır: **Nakitte kur etkisi** (TL nakdin dolara karşı kaybı
+  ya da kazancı). Kalemler toplamı yine Net K/Z'dir.
+- Satırın alt yazısındaki birim fiyat varlığın kendi para biriminde kalır (THYAO ₺, AAPL $).
+- **TL kalanlar:** BES portföyü, işlem geçmişi ve kayıt ayrıntıları, varlık sayfası, Analiz
+  (orada "Ya Olsaydı?" kendi TL/USD seçimini taşır).
+- Dolar kuru olmayan bir gün varsa anahtar görünmez.
+- Hesap: [02 §20](02-HESAPLAMA-MOTORU.md#20-dolar-bazında-gösterim-20-aralık-2026).
 
 ---
 

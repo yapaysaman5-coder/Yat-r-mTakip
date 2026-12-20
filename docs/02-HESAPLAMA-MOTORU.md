@@ -29,6 +29,7 @@
 17. [BES ve TEFAS Fonları](#17-bes-ve-tefas-fonları-20-aralık-2026)
 18. [Ana Ekran Grafiği](#18-ana-ekran-grafiği-20-aralık-2026)
 19. [Döviz Varlığı](#19-döviz-varlığı-20-aralık-2026)
+20. [Dolar Bazında Gösterim](#20-dolar-bazında-gösterim-20-aralık-2026)
 
 ---
 
@@ -69,7 +70,7 @@
   - ABD hissesi alışında `adet × fiyat × kur + komisyon × kur` kadar ₺ nakitten düşer.
   - Satışta da aynı mantıkla ₺ nakde eklenir.
   - Ayrı bir USD nakit hesabı P2'de gelir.
-- **Dolar bazlı raporlama:** Ana birim $ seçilirse tüm ₺ akışlar kendi tarihlerindeki USD/TRY kuruyla dolara çevrilir. Böylece TL'nin değer kaybı getiriden ayrıştırılmış olur.
+- **Dolar bazlı raporlama:** Ana birim $ seçilirse tüm ₺ akışlar kendi tarihlerindeki USD/TRY kuruyla dolara çevrilir. Böylece TL'nin değer kaybı getiriden ayrıştırılmış olur. Ayrıntılar: [§20](#20-dolar-bazında-gösterim-20-aralık-2026).
 - **Kur kaynağı:**
   - Geçmiş tarihli işlemlerde o günün kapanış kuru önerilir, kullanıcı düzenleyebilir.
   - Canlı değerlemede anlık kur kullanılır.
@@ -820,3 +821,71 @@ gerçekleşen   = satılan × (satış kuru − ort. alış kuru) − komisyon
   dolar 42, euro 48. Dolar: 600 $ × 42 = 25.200 ₺, maliyet 24.000 ₺, açık kâr 1.200 ₺,
   gerçekleşen 400 × 3 = 1.200 ₺. Nakit 54.200 ₺. Para birimi dağılımı: TL 54.200, dolar
   25.200, euro 24.000.
+
+---
+
+## 20. Dolar Bazında Gösterim (20 Aralık 2026)
+
+Kod: `src/data/view/dollarView.ts` (`inDollars`, `dollarRates`), gün içi:
+`src/data/service/intraday.ts` (`pointsInDollars`). Testler: `src/data/__tests__/dollarView.test.ts`,
+`src/data/__tests__/intraday.test.ts`.
+
+Ana ekran TL ya da dolar gösterir (kartın üstündeki **₺ / $** ya da Ayarlar › Görünüm ›
+Para birimi). Dolar, defterin **dolarla tutulmuş hâlidir**; bugünkü kurla bölünmüş TL değildir.
+
+**Kurlar.** Her günün Dolar/TL kapanışı (`usd` ölçüt serisi, portföyün günlerine hizalı).
+Son gün, TL değerin hesaplandığı canlı kurla değiştirilir (tutulan dolar ya da bir dolar
+varlığının kuru); önceki kapanış kuru da oradan gelir. Bir gün bile kursuz ise dolar görünümü
+sunulmaz. **BES** sözleşmesi TL'dir; dolar seçilse de TL kalır.
+
+```
+r(g)              = g gününün kuru (1 $ kaç ₺)
+para girişi $     = tutar ÷ r(giriş günü)           (yatırma, çekme, hesap ücreti)
+TL varlık maliyeti $  = ödenen TL ÷ r(alış günü)     (işlem kuru: fxRate ÷ r)
+dolar varlığı     = kendi dolar fiyatıyla (kur 1)
+değer $           = değer ₺ ÷ r(bugün)
+net yatırılan $   = Σ para girişi $ − Σ para çıkışı $
+net K/Z $         = değer $ − net yatırılan $
+```
+
+Kayıtlar dolarla yeniden işlenir (aynı defter motoru): gerçekleşmemiş ve gerçekleşen kâr,
+temettü, komisyon ve hesap ücretleri dolar karşılıklarıyla çıkar. Varlıkta kur etkisi ayrımı
+yoktur (her şey zaten dolarla ölçülür).
+
+**Nakitte kur etkisi.** TL nakit, dolara karşı değer kaybeder ya da kazanır. Bu, hiçbir
+pozisyonun açıklamadığı kısımdır ve dökümde ayrı satırdır:
+
+```
+nakitte kur etkisi = net K/Z $ − (gerçekleşmemiş + gerçekleşen + temettü − hesap ücretleri)
+```
+
+**Bugün.** Önceki kapanıştaki değer önceki kurla, şimdiki değer şimdiki kurla:
+`değişim $ = değer ₺ ÷ r(şimdi) − başlangıç ₺ ÷ r(önceki) − bugünkü para girişi ₺ ÷ r(şimdi)`.
+Varlık başına: `değer $ − önceki kapanış değeri ₺ ÷ r(önceki)` (alış/satış düzeltmesiyle).
+
+**Seri ve getiri.** Günlük değerler ve nakit o günün kuruyla, akışlar kendi günlerinin kuruyla
+çevrilir; zaman ağırlıklı endeks (§8) dolar değerlerinden yeniden kurulur, dönem getirileri ve
+risk düzeyi buradan çıkar. Karşılaştırma ölçütleri de dolara çevrilir (BIST 100 dolar bazında;
+Dolar/TL düz çizgi olur). İşlem geçmişi TL kalır.
+
+**Gün içi (1G, 1H).** Her an o anın Dolar/TL kuruyla (5 dakikalık / saatlik kur çubukları);
+gün içindeki para girişi o anın kuruyla. Net yatırılan, dolar görünümünün başlangıç günündeki
+değerinden devam eder. Kur çubuğu alınamazsa grafik günlük (dolar) görünüme döner. Günlük
+özet bugünkü girişi bugünkü kurla saydığından, gün içi grafikle arada girişin kur farkı kadar
+küçük bir fark olabilir.
+
+**Örnek.** 2 Kasım: 100.000 ₺ yatır (kur 40 → 2.500 $). 500 THYAO 100'den (50.000 ₺ =
+1.250 $), 10 AAPL 100 $'dan (kur 40). 5 Kasım: kur 45, 200 THYAO 110'dan sat: **TL'de
++2.000 ₺ kâr, dolarda 22.000 ÷ 45 − 500 = −11,11 $ zarar.** Bugün kur 50, THYAO 120, AAPL
+110 $.
+
+| | TL | Dolar |
+|---|---:|---:|
+| Değer | 123.000 ₺ | 2.460 $ |
+| Net yatırılan | 100.000 ₺ | 2.500 $ |
+| Net K/Z | +23.000 ₺ | −40 $ |
+| THYAO açık K/Z (300 ad.) | +6.000 ₺ | 720 − 750 = −30 $ |
+| AAPL açık K/Z | +15.000 ₺ | +100 $ |
+| Gerçekleşen | +2.000 ₺ | −11,11 $ |
+| Nakitte kur etkisi | — | 640 − 738,89 = −98,89 $ |
+

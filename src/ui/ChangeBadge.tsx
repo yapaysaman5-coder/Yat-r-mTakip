@@ -5,6 +5,7 @@ import { useColors } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { formatMoney, formatPercent, MASK, type CurrencyCode, type Numeric } from '@/utils/format';
 
+import { useAmountCurrency } from './AmountCurrency';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 import { Triangle } from './Triangle';
@@ -26,7 +27,7 @@ export interface ChangeBadgeProps {
 export function ChangeBadge({
   value,
   kind = 'percent',
-  currency = 'TRY',
+  currency: own,
   decimals = 2,
   variant = 'soft',
   size = 'sm',
@@ -35,6 +36,8 @@ export function ChangeBadge({
 }: ChangeBadgeProps) {
   const colors = useColors();
   const privacy = useSettings((s) => s.privacyMode);
+  const scoped = useAmountCurrency();
+  const currency = own ?? scoped;
   const n = Number(value);
   const dir = n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
 

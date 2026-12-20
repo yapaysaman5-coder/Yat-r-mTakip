@@ -19,6 +19,7 @@ import {
   type AnalysisOptions,
   type AnalysisView,
 } from '@/data/view/analysisView';
+import { inDollars } from '@/data/view/dollarView';
 import { buildPortfolioView, type PortfolioView } from '@/data/view/portfolioView';
 import type { Transaction } from '@/domain';
 
@@ -152,6 +153,29 @@ export function usePortfolioView(): PortfolioView {
   const view = usePortfolioStore((s) => s.view);
   if (!view) throw new Error('Portfolio view is not loaded yet');
   return view;
+}
+
+/** The dollar view of each loaded view, computed once; null when it cannot be had. */
+const dollarCache = new WeakMap<PortfolioView, PortfolioView | null>();
+function dollarsFor(view: PortfolioView): PortfolioView | null {
+  if (!dollarCache.has(view)) dollarCache.set(view, inDollars(view));
+  return dollarCache.get(view) ?? null;
+}
+
+/** A dollar view is offered: not for a BES (a lira contract), and only with daily rates. */
+export function dollarsAvailable(view: PortfolioView): boolean {
+  return !view.portfolio.bes && dollarsFor(view) !== null;
+}
+
+/**
+ * The home screen's figures in the chosen currency (Ayarlar or the ₺/$ switch on the card):
+ * the dollar view when chosen and available, else the lira one.
+ */
+export function useDisplayView(): PortfolioView {
+  const view = usePortfolioView();
+  const currency = useSettings((s) => s.displayCurrency);
+  if (currency !== 'USD' || view.portfolio.bes) return view;
+  return dollarsFor(view) ?? view;
 }
 
 /** Analiz figures for the active portfolio (TL, money in/out), computed once per loaded view. */

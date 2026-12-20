@@ -27,12 +27,18 @@ import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
 import { BesCard } from '@/components/BesCard';
 import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
-import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
+import {
+  dollarsAvailable,
+  useDisplayView,
+  usePortfolioStore,
+  usePortfolioView,
+} from '@/state/portfolio';
 import { useSettings, type HoldingSort } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, radius, space } from '@/theme/tokens';
 import {
   AllocationBar,
+  AmountCurrency,
   Card,
   ChangeBadge,
   Chip,
@@ -71,7 +77,10 @@ export default function PortfolioScreen() {
   const holdingSort = useSettings((s) => s.holdingSort);
   const cycleSort = useSettings((s) => s.cycleHoldingSort);
 
-  const view = usePortfolioView();
+  // The figures in lira or in dollars (§20); the switch sits on the chart card.
+  const lira = usePortfolioView();
+  const view = useDisplayView();
+  const setDisplayCurrency = useSettings((s) => s.setDisplayCurrency);
   const { summary } = view;
   const online = useMarketStore((s) => s.online);
   const mockPrices = useMarketStore((s) => s.mock);
@@ -140,7 +149,7 @@ export default function PortfolioScreen() {
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
             {compact && !view.empty ? (
               <View style={{ alignItems: 'flex-end' }}>
-                <Money value={summary.totalValue} variant="numM" />
+                <Money value={summary.totalValue} currency={view.currency} variant="numM" />
                 {summary.dailyChangeRatio !== null ? (
                   <Text variant="caption" tone={summary.dailyChange >= 0 ? 'up' : 'down'}>
                     {formatPercent(summary.dailyChangeRatio, { sign: 'always' })} bugün
@@ -173,10 +182,16 @@ export default function PortfolioScreen() {
       {view.empty ? <MarketTicker /> : null}
       {view.empty ? null : (
         <>
-          <PortfolioChartCard view={view} status={heroStatus} />
+          <PortfolioChartCard
+            view={view}
+            status={heroStatus}
+            onCurrency={dollarsAvailable(lira) ? setDisplayCurrency : undefined}
+          />
 
           {view.portfolio.bes ? <BesCard /> : null}
-          <BudgetCard summary={summary} />
+          <AmountCurrency currency={view.currency}>
+            <BudgetCard summary={summary} />
+          </AmountCurrency>
 
           <MarketTicker />
 
@@ -281,23 +296,27 @@ export default function PortfolioScreen() {
                 <View style={{ width: GUTTER - space.sm }} />
               </ScrollView>
               <Card padding={0} style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
-                {holdings.map((h, i) => (
-                  <View key={h.assetId}>
-                    {i > 0 ? (
-                      <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 56 }} />
-                    ) : null}
-                    <HoldingRow
-                      holding={h}
-                      actions={{
-                        onDetail: () => holdingActions.detail(h),
-                        onBuy: () => holdingActions.buy(h),
-                        onSell: () => holdingActions.sell(h),
-                        onDelete: () => void holdingActions.remove(h),
-                        onMenu: () => setMenuFor(h),
-                      }}
-                    />
-                  </View>
-                ))}
+                <AmountCurrency currency={view.currency}>
+                  {holdings.map((h, i) => (
+                    <View key={h.assetId}>
+                      {i > 0 ? (
+                        <View
+                          style={{ height: 1, backgroundColor: colors.border, marginLeft: 56 }}
+                        />
+                      ) : null}
+                      <HoldingRow
+                        holding={h}
+                        actions={{
+                          onDetail: () => holdingActions.detail(h),
+                          onBuy: () => holdingActions.buy(h),
+                          onSell: () => holdingActions.sell(h),
+                          onDelete: () => void holdingActions.remove(h),
+                          onMenu: () => setMenuFor(h),
+                        }}
+                      />
+                    </View>
+                  ))}
+                </AmountCurrency>
               </Card>
             </View>
           ) : null}
@@ -434,6 +453,10 @@ function BudgetBreakdown({ summary }: { summary: Summary }) {
     { label: tr.home.dividends, value: summary.dividends },
     { label: tr.home.accountFees, value: -summary.accountFees },
   ];
+  // In dollars: what lira cash lost or gained against the dollar.
+  if (summary.cashFxEffect !== undefined) {
+    rows.push({ label: tr.home.cashFxEffect, value: summary.cashFxEffect });
+  }
   return (
     <Animated.View entering={FadeIn.duration(220)} style={{ marginTop: space.xs, gap: space.sm }}>
       {rows.map((r) => (

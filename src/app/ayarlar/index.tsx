@@ -40,6 +40,7 @@ export default function SettingsScreen() {
   const lockEnabled = useSettings((s) => s.lockEnabled);
   const [resetOpen, setResetOpen] = useState(false);
 
+  const displayCurrency = useSettings((s) => s.displayCurrency);
   const themeLabel =
     preference === 'system'
       ? `Sistem (${THEMES[resolveThemeId('system', 'dark')].name} / ${THEMES[resolveThemeId('system', 'light')].name})`
@@ -55,8 +56,8 @@ export default function SettingsScreen() {
     <Screen header={<StackHeader title="Ayarlar" />}>
       <Group title="GÖRÜNÜM">
         <ListRow
-          title="Tema"
-          subtitle={themeLabel}
+          title="Tema ve para birimi"
+          subtitle={`${themeLabel} · ${displayCurrency === 'USD' ? 'Dolar ($)' : 'TL (₺)'}`}
           leading={icon(Palette, colors.accent, colors.accentSoft)}
           showChevron
           onPress={() => router.push('/ayarlar/gorunum')}

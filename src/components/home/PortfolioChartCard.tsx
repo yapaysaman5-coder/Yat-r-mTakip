@@ -42,6 +42,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { alpha } from '@/theme/themes';
 import { radius, space } from '@/theme/tokens';
 import {
+  AmountCurrency,
   Card,
   ChangeBadge,
   LiveDot,
@@ -52,7 +53,7 @@ import {
   Text,
   type LiveStatus,
 } from '@/ui';
-import { formatDate, formatPercent, upperTR } from '@/utils/format';
+import { CURRENCY_SYMBOL, formatDate, formatPercent, upperTR } from '@/utils/format';
 
 const RANGES: HomeRange[] = ['1G', '1H', '1A', '3A', '6A', '1Y', 'YB', 'Tümü'];
 export const RANGE_LABEL: Record<HomeRange, string> = {
@@ -73,6 +74,11 @@ const MODES = [
 ] as const;
 
 const CHART_HEIGHT = 216;
+
+const CURRENCIES = [
+  { key: 'TRY', label: '₺' },
+  { key: 'USD', label: '$' },
+] as const;
 
 type Reading =
   { kind: 'period' } | { kind: 'point'; index: number } | { kind: 'measure'; a: number; b: number };
@@ -109,7 +115,16 @@ function duration(ms: number): string {
   return h % 24 ? `${Math.floor(h / 24)} gün ${h % 24} sa` : `${Math.floor(h / 24)} gün`;
 }
 
-export function PortfolioChartCard({ view, status }: { view: PortfolioView; status: LiveStatus }) {
+export function PortfolioChartCard({
+  view,
+  status,
+  onCurrency,
+}: {
+  view: PortfolioView;
+  status: LiveStatus;
+  /** Lira or dollars (§20); absent when the portfolio cannot be shown in dollars. */
+  onCurrency?: (c: PortfolioView['currency']) => void;
+}) {
   const { colors, dark } = useTheme();
   const mode = useSettings((s) => s.homeChartMode);
   const setMode = useSettings((s) => s.setHomeChartMode);
@@ -151,7 +166,13 @@ export function PortfolioChartCard({ view, status }: { view: PortfolioView; stat
       fee: colors.textSecondary,
     },
   };
-  const model = portfolioModel(chart, { mode, palette, events, masked: privacy });
+  const model = portfolioModel(chart, {
+    mode,
+    palette,
+    events,
+    masked: privacy,
+    symbol: CURRENCY_SYMBOL[view.currency],
+  });
   const theme = chartTheme(colors, dark);
   const rangeLabel = custom
     ? `${formatDate(`${custom.from}T12:00:00Z`)} – ${formatDate(`${custom.to}T12:00:00Z`)}`
@@ -168,107 +189,129 @@ export function PortfolioChartCard({ view, status }: { view: PortfolioView; stat
 
   return (
     <Card padding={0}>
-      <CustomRangeSheet
-        visible={customOpen}
-        onClose={() => setCustomOpen(false)}
-        first={view.series.dates[0]}
-        last={view.series.dates[view.series.dates.length - 1]}
-        onApply={(r) => {
-          setCustom(r);
-          setCustomOpen(false);
-        }}
-      />
-      <TxnDetailSheet item={detail} onClose={() => setDetail(null)} />
-      <Sheet
-        visible={!!list}
-        onClose={() => setList(null)}
-        title={list?.title ?? ''}
-        subtitle="O günün kayıtları">
-        <View>
-          {list?.items.map((item) => (
-            <TxnRow
-              key={item.id}
-              txn={item}
-              background={colors.surface}
+      <AmountCurrency currency={view.currency}>
+        <CustomRangeSheet
+          visible={customOpen}
+          onClose={() => setCustomOpen(false)}
+          first={view.series.dates[0]}
+          last={view.series.dates[view.series.dates.length - 1]}
+          onApply={(r) => {
+            setCustom(r);
+            setCustomOpen(false);
+          }}
+        />
+        {/* Records are in lira, whatever the card shows. */}
+        <AmountCurrency currency="TRY">
+          <TxnDetailSheet item={detail} onClose={() => setDetail(null)} />
+          <Sheet
+            visible={!!list}
+            onClose={() => setList(null)}
+            title={list?.title ?? ''}
+            subtitle="O günün kayıtları">
+            <View>
+              {list?.items.map((item) => (
+                <TxnRow
+                  key={item.id}
+                  txn={item}
+                  background={colors.surface}
+                  onPress={() => {
+                    setList(null);
+                    setDetail(item);
+                  }}
+                />
+              ))}
+            </View>
+          </Sheet>
+        </AmountCurrency>
+
+        <View style={{ padding: space.lg, paddingBottom: space.sm, gap: space.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <SegmentedControl
+              options={MODES}
+              value={mode}
+              onChange={(m: ChartMode) => setMode(m)}
+              size="sm"
+              style={{ flex: 1, maxWidth: 260 }}
+            />
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+              <LiveDot status={status} />
+            </View>
+          </View>
+          <Headline
+            view={view}
+            chart={chart}
+            mode={mode}
+            reading={reading}
+            rangeLabel={rangeLabel}
+            aside={
+              onCurrency ? (
+                <SegmentedControl
+                  options={CURRENCIES}
+                  value={view.currency}
+                  onChange={onCurrency}
+                  size="sm"
+                  style={{ width: 84 }}
+                />
+              ) : null
+            }
+          />
+        </View>
+
+        <ChartView
+          model={model}
+          height={CHART_HEIGHT}
+          theme={theme}
+          mode="inspect"
+          dataKey={dataKey}
+          selection={sel}
+          onSelection={(s) => setSelState({ key: dataKey, sel: s })}
+          onMarkers={onMarkers}
+          accessibilityLabel={`${rangeLabel}, ${MODES.find((m) => m.key === mode)?.label} grafiği`}
+          accessibilityHint="Bir parmakla o günü oku, iki parmakla iki gün arasını ölç."
+        />
+        {intraday && intraday.missing.length > 0 ? (
+          <Text variant="caption" tone="tertiary" style={{ paddingHorizontal: space.lg }}>
+            {intraday.missing.map((id) => view.data.assets.get(id)?.symbol ?? id).join(', ')} için
+            gün içi fiyat alınamadı; son fiyatıyla gösteriliyor.
+          </Text>
+        ) : null}
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: space.sm,
+            paddingTop: space.xs,
+            gap: 2,
+          }}>
+          {RANGES.map((r) => (
+            <RangeChip
+              key={r}
+              label={r}
+              selected={!custom && r === range}
               onPress={() => {
-                setList(null);
-                setDetail(item);
+                setCustom(null);
+                setRange(r);
               }}
             />
           ))}
-        </View>
-      </Sheet>
-
-      <View style={{ padding: space.lg, paddingBottom: space.sm, gap: space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <SegmentedControl
-            options={MODES}
-            value={mode}
-            onChange={(m: ChartMode) => setMode(m)}
-            size="sm"
-            style={{ flex: 1, maxWidth: 260 }}
-          />
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <LiveDot status={status} />
-          </View>
-        </View>
-        <Headline view={view} chart={chart} mode={mode} reading={reading} rangeLabel={rangeLabel} />
-      </View>
-
-      <ChartView
-        model={model}
-        height={CHART_HEIGHT}
-        theme={theme}
-        mode="inspect"
-        dataKey={dataKey}
-        selection={sel}
-        onSelection={(s) => setSelState({ key: dataKey, sel: s })}
-        onMarkers={onMarkers}
-        accessibilityLabel={`${rangeLabel}, ${MODES.find((m) => m.key === mode)?.label} grafiği`}
-        accessibilityHint="Bir parmakla o günü oku, iki parmakla iki gün arasını ölç."
-      />
-      {intraday && intraday.missing.length > 0 ? (
-        <Text variant="caption" tone="tertiary" style={{ paddingHorizontal: space.lg }}>
-          {intraday.missing.map((id) => view.data.assets.get(id)?.symbol ?? id).join(', ')} için gün
-          içi fiyat alınamadı; son fiyatıyla gösteriliyor.
-        </Text>
-      ) : null}
-
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: space.sm,
-          paddingTop: space.xs,
-          gap: 2,
-        }}>
-        {RANGES.map((r) => (
           <RangeChip
-            key={r}
-            label={r}
-            selected={!custom && r === range}
-            onPress={() => {
-              setCustom(null);
-              setRange(r);
-            }}
+            label="Özel"
+            icon={CalendarDays}
+            selected={!!custom}
+            onPress={() => setCustomOpen(true)}
           />
-        ))}
-        <RangeChip
-          label="Özel"
-          icon={CalendarDays}
-          selected={!!custom}
-          onPress={() => setCustomOpen(true)}
-        />
-      </View>
+        </View>
 
-      <Readout
-        chart={chart}
-        mode={mode}
-        reading={reading}
-        history={view.history}
-        onClear={clear}
-        onRecord={setDetail}
-      />
+        <Readout
+          chart={chart}
+          mode={mode}
+          reading={reading}
+          history={view.history}
+          onClear={clear}
+          onRecord={setDetail}
+        />
+      </AmountCurrency>
     </Card>
   );
 }
@@ -281,12 +324,15 @@ function Headline({
   mode,
   reading,
   rangeLabel,
+  aside,
 }: {
   view: PortfolioView;
   chart: HomeChart;
   mode: ChartMode;
   reading: Reading;
   rangeLabel: string;
+  /** Beside the label (the ₺/$ switch). */
+  aside?: ReactNode;
 }) {
   const { summary } = view;
   const total = useAnimatedNumber(summary.totalValue);
@@ -410,9 +456,12 @@ function Headline({
 
   return (
     <View style={{ gap: 2 }}>
-      <Text variant="overline" tone="secondary" numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <Text variant="overline" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
+          {label}
+        </Text>
+        {aside}
+      </View>
       {big}
       <View style={{ marginTop: 2 }}>{sub}</View>
     </View>
@@ -615,9 +664,16 @@ function Readout({
       ) : null}
       {records.length > 0 ? (
         <View style={{ marginTop: space.xs, borderRadius: radius.md, overflow: 'hidden' }}>
-          {records.slice(0, 3).map((r) => (
-            <TxnRow key={r.id} txn={r} background={colors.surfaceAlt} onPress={() => onRecord(r)} />
-          ))}
+          <AmountCurrency currency="TRY">
+            {records.slice(0, 3).map((r) => (
+              <TxnRow
+                key={r.id}
+                txn={r}
+                background={colors.surfaceAlt}
+                onPress={() => onRecord(r)}
+              />
+            ))}
+          </AmountCurrency>
           {records.length > 3 ? (
             <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
               +{records.length - 3} kayıt daha

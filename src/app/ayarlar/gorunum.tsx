@@ -15,6 +15,7 @@ import {
   PressableScale,
   Screen,
   SectionHeader,
+  SegmentedControl,
   StackHeader,
   Text,
   Toggle,
@@ -26,6 +27,8 @@ export default function AppearanceScreen() {
   const setPreference = useSettings((s) => s.setThemePreference);
   const colorBlind = useSettings((s) => s.colorBlindSafe);
   const setColorBlind = useSettings((s) => s.setColorBlindSafe);
+  const displayCurrency = useSettings((s) => s.displayCurrency);
+  const setDisplayCurrency = useSettings((s) => s.setDisplayCurrency);
 
   return (
     <Screen header={<StackHeader title="Görünüm" />}>
@@ -80,6 +83,29 @@ export default function AppearanceScreen() {
           <ChangeBadge value={-0.0087} size="md" />
           <ChangeBadge value={12430} kind="money" size="md" />
         </View>
+      </Card>
+
+      <SectionHeader
+        title="PARA BİRİMİ"
+        style={{ paddingHorizontal: space.xs, marginTop: space.sm }}
+      />
+      <Card style={{ gap: space.md }}>
+        <View style={{ gap: 2 }}>
+          <Text variant="callout">Ana ekran</Text>
+          <Text variant="footnote" tone="secondary">
+            Dolar seçilince değer, kâr/zarar ve grafik her günün kendi kuruyla dolara çevrilir;
+            maliyetler alış günündeki kurla. BES ve işlem geçmişi TL kalır. Kartın üstündeki ₺/$ ile
+            de değişir.
+          </Text>
+        </View>
+        <SegmentedControl
+          options={[
+            { key: 'TRY', label: 'Türk lirası (₺)' },
+            { key: 'USD', label: 'ABD doları ($)' },
+          ]}
+          value={displayCurrency}
+          onChange={setDisplayCurrency}
+        />
       </Card>
     </Screen>
   );
