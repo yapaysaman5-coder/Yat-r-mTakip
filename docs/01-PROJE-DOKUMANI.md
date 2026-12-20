@@ -781,7 +781,7 @@ birimi ile aynı ayar; son seçim hatırlanır).
 ### 6.17 Tam Ekran Grafik (20 Aralık 2026)
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
-[onizleme/grafik](onizleme/grafik/) (12–20).
+[onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
@@ -795,13 +795,42 @@ Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Öni
 - **Göstergeler sayfası:** HO 20/50/200, ÜO 20, Bollinger 20, zirveden düşüş; varlıkta ayrıca
   RSI 14. Her birinin yanında ⓘ kısa açıklaması. Getiri modunda **karşılaştır**: BIST 100,
   altın, enflasyon, döviz… (aynı gün %0'dan). Değer modunda **hedef çizgisi** (ilk hedef).
-- **Varlık:** Günlük fiyat mumları, ortalama maliyet çizgisi, alış/satış/temettü rozetleri;
-  fiyat varlığın kendi para biriminde.
+- **Varlık:** Fiyat mumları (1 sa / 4 sa / Gün / Hafta / Ay), ortalama maliyet çizgisi,
+  alış/satış/temettü rozetleri; fiyat varlığın kendi para biriminde (BTC → BTC/USDT, $).
+  Saatlik ve 4 saatlik mumlar son 30 günü gösterir (aralıklar 1G / 1H / 1A); fonların gün içi
+  fiyatı yoktur, günlük mumlar gösterilir. Varlık grafiğinde **çizim araçları** vardır (§6.17.1).
 - **Döndürme:** Ekran telefonun yönünü izler; döndür düğmesi elle çevirir. Yatayda modlar
   başlığa, aralıklar ve araçlar tek satıra geçer.
 - Seçimler hatırlanır (portföy ve varlık için ayrı). Göstergeler ve karşılaştırmalar geçmişi
   anlatır; al-sat önerisi değildir.
 - Hesap: [02 §18.9](02-HESAPLAMA-MOTORU.md#189-tam-ekran-grafik).
+
+#### 6.17.1 Çizim Araçları (20 Aralık 2026)
+
+Varlık grafiğinde araç satırındaki **Çiz** ile açılır. Önizleme: 21–27.
+
+| Araç | Ne yapar | Okunanlar |
+|---|---|---|
+| **Yatay** | Bir fiyat seviyesi | Eksende fiyat; son fiyata uzaklık (%) |
+| **Trend** | İki nokta arası çizgi; istenirse sağa uzar | Seçiliyken iki ucun fiyatı, değişim % ve mum sayısı |
+| **Kanal** | Paralel iki çizgi, arası dolgulu, ortası kesik | Genişlik (% olarak) |
+| **Uzun / Kısa** | Kullanıcının koyduğu giriş, hedef ve stop | R/K oranı, hedef ve stopun %'si ve tutarı (adetle), fiyatın önce hangisine ulaştığı ve kaç mumda |
+
+- **Yerleştirme:** Araç seçilince grafiğe **dokunmak** çizimi okunaklı bir boyutta koyar;
+  **sürüklemek** başlangıçtan bitişe çizer. Araç tek çizimden sonra bırakılır.
+- **Mıknatıs** (varsayılan açık): parmak bir mumun açılış, en yüksek, en düşük ya da kapanışına
+  yakınsa o fiyata yapışır.
+- **Düzenleme:** Dokunmak çizimi seçer. Seçili çizimin tutamaçları sürüklenir, gövdesi
+  sürüklenince bütün çizim taşınır. Sürüklerken tutamacın tarihi ve fiyatı eksende görünür.
+- **Seçili çizim paneli:** Ad ve ölçüler; 5 renk; trend ve kanalda **sağa uzat**; pozisyonda
+  **yönü çevir** (hedef ve stop girişe göre yansır, R/K aynı kalır) ve **adet** (ilk değer
+  eldeki adet). Sil düğmesi; **GERİ AL** ile geri gelir. **Tümünü sil** de geri alınabilir.
+- Çizimler **zamana ve fiyata** bağlıdır: yakınlaştırınca, kaydırınca, mum süresi değişince ya da
+  ekran döndürülünce aynı yerde kalır. Her varlık için ayrı saklanır ve **yedeğe girer**.
+- **Uzun / Kısa** pozisyonun ilk hedef ve stopu yalnızca tutup taşınabilsin diye görünen
+  aralığın 2:1 oranında konur. Seviyeleri kullanıcı belirler; uygulama seviye önermez, yalnızca
+  ölçer. Bu bir hesaplayıcıdır, al-sat tavsiyesi değildir.
+- Hesap: [02 §18.10](02-HESAPLAMA-MOTORU.md#1810-çizim-araçları).
 
 ---
 

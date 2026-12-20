@@ -3,7 +3,8 @@
  * a line, an area or candles, with indicators, comparisons and a goal line. The screen only
  * chooses; everything drawn comes from here, so tests see exactly the same picture.
  */
-import type { DailyClose } from '@/data/market/types';
+import type { Bar, DailyClose } from '@/data/market/types';
+import { trDay } from '@/domain';
 import {
   dayTime,
   modeValues,
@@ -12,7 +13,14 @@ import {
   type HomeChart,
 } from '@/data/view/chart';
 
-import { atCandles, candleOf, toCandles, type CandlePeriod, type Candles } from '../core/candles';
+import {
+  atCandles,
+  candleOf,
+  isIntradayPeriod,
+  toCandles,
+  type CandlePeriod,
+  type Candles,
+} from '../core/candles';
 import { defaultParams, INDICATORS } from '../core/indicators';
 import type {
   ChartModel,
@@ -379,23 +387,52 @@ export interface FullAssetOptions {
   symbol: string;
   /** Average cost per unit: the line is coloured against it. */
   cost?: number | null;
-  /** Records on the asset's days (index into `days`). */
+  /** Records on the asset's points (index into `days`, or into `bars` when those are drawn). */
   events?: readonly ChartEvent[];
+  /**
+   * Hourly bars (the last weeks): with an hourly period (1 sa / 4 sa) and candles, these are
+   * drawn instead of the days.
+   */
+  bars?: readonly Bar[] | null;
 }
+
+/** Whether the asset chart draws hourly bars with these choices. */
+export const drawsBars = (o: Pick<FullAssetOptions, 'type' | 'period' | 'bars'>) =>
+  o.type === 'candles' && isIntradayPeriod(o.period) && !!o.bars && o.bars.length > 1;
 
 /** One asset's daily prices; candles use the days' own open, high and low where stored. */
 export function fullAssetModel(days: readonly DailyClose[], o: FullAssetOptions): FullChart {
   const { palette } = o;
-  const close = days.map((d) => d.close);
-  const type = o.type === 'candles' && days.length < 2 ? 'line' : o.type;
-  const grid = gridFor(
-    days.map((d) => d.date),
-    days.map((d) => dayTime(d.date)),
-    close,
-    type === 'candles',
-    o.period,
-    { open: days.map((d) => d.open), high: days.map((d) => d.high), low: days.map((d) => d.low) },
-  );
+  const bars = drawsBars(o) ? o.bars! : null;
+  const close = bars ? bars.map((b) => b.close) : days.map((d) => d.close);
+  const type = o.type === 'candles' && close.length < 2 ? 'line' : o.type;
+  // Without hourly bars an hourly choice falls back to day candles.
+  const period = bars ? o.period : isIntradayPeriod(o.period) ? 'day' : o.period;
+  const grid = bars
+    ? gridFor(
+        bars.map((b) => trDay(b.t)),
+        bars.map((b) => b.t),
+        close,
+        true,
+        period,
+        {
+          open: bars.map((b) => b.open),
+          high: bars.map((b) => b.high),
+          low: bars.map((b) => b.low),
+        },
+      )
+    : gridFor(
+        days.map((d) => d.date),
+        days.map((d) => dayTime(d.date)),
+        close,
+        type === 'candles',
+        period,
+        {
+          open: days.map((d) => d.open),
+          high: days.map((d) => d.high),
+          low: days.map((d) => d.low),
+        },
+      );
   const drawn = grid.candles ? grid.candles.close : close;
   const format: ValueFormat = { kind: 'money', symbol: o.symbol };
   const cost = o.cost && o.cost > 0 ? o.cost : null;
@@ -455,7 +492,7 @@ export function fullAssetModel(days: readonly DailyClose[], o: FullAssetOptions)
   addIndicators(main, panes, legend, o.indicators, () => drawn, palette);
   const markers = o.events?.length ? eventMarkers(eventsOn(grid, o.events), palette) : undefined;
   return {
-    model: { times: grid.times, interval: 'day', panes, markers },
+    model: { times: grid.times, interval: bars ? 'intraday' : 'day', panes, markers },
     type,
     scale: o.scale,
     candles: grid.candles,

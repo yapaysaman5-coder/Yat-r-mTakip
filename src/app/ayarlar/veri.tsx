@@ -12,6 +12,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { cleanDrawings, type Drawing } from '@/chart/core/drawings';
 import { getDatabase } from '@/data/database';
 import { removeDemo, seedDemo } from '@/data/demo/seed';
 import {
@@ -129,7 +130,18 @@ export default function DataScreen() {
       if (!restore) return;
       await importBackup(await getDatabase(), restore.backup);
       const s = restore.backup.settings;
-      if (s) useSettings.setState({ ...s, activePortfolioId: null });
+      if (s) {
+        // Drawings come back checked, one asset at a time (a file is outside data).
+        const raw = s.chartDrawings;
+        const chartDrawings: Record<string, Drawing[]> = {};
+        if (raw && typeof raw === 'object') {
+          for (const [id, list] of Object.entries(raw)) {
+            const clean = cleanDrawings(list);
+            if (clean.length) chartDrawings[id] = clean;
+          }
+        }
+        useSettings.setState({ ...s, chartDrawings, activePortfolioId: null });
+      }
       setRestore(null);
       await reload();
       toast.show({ message: 'Yedek geri yüklendi', tone: 'success' });

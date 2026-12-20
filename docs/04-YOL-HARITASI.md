@@ -300,6 +300,8 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Döviz varlığı: Dolar ve Euro tutulabilir (Döviz sekmesi, rengi, dağılımı, planı; para birimi dağılımında tuttuğu dövizle sayılır)
 - [x] Dolar bazında gösterim: ana ekran her günün kuruyla $ (₺/$ anahtarı, dolarla tutulan defter, nakitte kur etkisi, gün içi dahil; BES TL kalır)
 - [x] Aşama 3 · Tam ekran grafik: yakınlaştırma/kaydırma, cetvel, mum (gün/hafta/ay), log ve % ölçek, karşılaştırma katmanı, göstergeler (HO, ÜO, Bollinger, zirveden düşüş, RSI), hedef çizgisi; varlık fiyatı mum grafiği; ekranı döndürme ([önizleme](onizleme/grafik/))
+- [x] Çizim araçları (varlık grafiği): yatay çizgi, trend çizgisi, paralel kanal, uzun/kısa pozisyon (R/K, hedef ve stop % ve tutarı, fiyatın önce hangisine ulaştığı); zamana ve fiyata bağlı çapa, mıknatıs, tutamaçla düzenleme, renk, sağa uzatma, geri alınabilir silme; varlık başına saklama ve yedek
+- [x] Varlık grafiğinde 1 saatlik ve 4 saatlik mumlar (son 30 gün; Binance, Yahoo)
 
 ## Faz 11: Yayına Hazırlık
 

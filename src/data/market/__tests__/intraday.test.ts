@@ -12,6 +12,7 @@ import { BAR_MS, MarketError, type Bar, type MarketSource } from '../types';
 import { fakeHttp, fixture } from './fakeHttp';
 
 const DAY = trDayStart('2026-11-09');
+const DAY_MS = 86_400_000;
 
 describe('intraday bars from the sources', () => {
   /**
@@ -47,11 +48,19 @@ describe('intraday bars from the sources', () => {
   it('asks each source for the right interval', async () => {
     const http = fakeHttp([
       [/query1.*THYAO\.IS\?range=2d&interval=5m/, fixture('yahoo-chart-THYAO-5m.json')],
-      [/query1.*THYAO\.IS\?range=7d&interval=60m/, fixture('yahoo-chart-THYAO-5m.json')],
+      [/query1.*THYAO\.IS\?range=(7d|1mo|3mo)&interval=60m/, fixture('yahoo-chart-THYAO-5m.json')],
       [/klines\?symbol=BTCUSDT&interval=5m/, fixture('binance-klines-5m-BTCUSDT.json')],
       [/klines\?symbol=BTCUSDT&interval=1h/, fixture('binance-klines-1h-BTCUSDT.json')],
     ]);
     expect(await yahoo.bars!('THYAO.IS', 'day', DAY, http)).toHaveLength(88);
+    const week = Date.now() - 6 * DAY_MS;
+    await yahoo.bars!('THYAO.IS', 'week', week, http);
+    expect(http.calls.at(-1)).toMatch(/range=7d&interval=60m/);
+    // An asset's hourly candles reach back a month (or three).
+    await yahoo.bars!('THYAO.IS', 'week', Date.now() - 30 * DAY_MS, http);
+    expect(http.calls.at(-1)).toMatch(/range=1mo&interval=60m/);
+    await yahoo.bars!('THYAO.IS', 'week', Date.now() - 60 * DAY_MS, http);
+    expect(http.calls.at(-1)).toMatch(/range=3mo&interval=60m/);
     expect((await yahoo.bars!('THYAO.IS', 'week', 0, http)).length).toBeGreaterThan(88);
     const from = Date.now() - 3_600_000;
     await binance.bars!('BTCUSDT', 'day', from, http);

@@ -105,11 +105,13 @@ Katmanlar, bağımlılık yönü yukarıdan aşağıya:
 | | `core/timeAxis.ts` | İstanbul saatine göre zaman etiketleri; yıl > ay > hafta > gün > saat önceliğiyle çakışmasız seçim |
 | | `core/indicators.ts` | Gösterge kaydı: HO, ÜO, Bollinger, zirveden düşüş, RSI (yenisi tek kayıtla eklenir) |
 | | `core/stats.ts`, `core/markers.ts` | En yüksek/düşük, en derin düşüş, yıllık hız; işaretlerin çakışmadan yerleşmesi |
-| | `core/candles.ts` | Günlük noktaları gün/hafta/ay mumlarına gruplar; her mum hangi günlerden yapıldığını bilir |
+| | `core/candles.ts` | Noktaları 1 sa / 4 sa / gün / hafta / ay mumlarına gruplar; her mum hangi noktalardan yapıldığını bilir |
+| | `core/drawings.ts` | Kullanıcı çizimleri: zaman/fiyat çapası, mıknatıs, tutamaçlar, isabet, taşıma, pozisyon ölçüleri ve sonucu, saklananın denetimi |
 | Modeller | `models/portfolio.ts` | Portföy verisini (`HomeChart`) seçilen moda göre `ChartModel`'e çevirir (ana kart) |
 | | `models/full.ts` | Tam ekran: portföy ve varlık için tür (çizgi/alan/mum), ölçek, göstergeler, karşılaştırma, hedef ve maliyet çizgisi, açıklama listesi |
 | | `models/fullReading.ts` | Görünen pencereyi, imleci ve cetveli kaynak günlere çevirir (üst bilgi) |
 | Çizim | `render/layout.ts`, `render/draw.ts`, `render/theme.ts` | Yerleşim (değer ekseni genişliği en uzun etikete göre), tek worklet'te tüm çizim (Skia `Picture`) |
+| | `render/paint.ts`, `render/drawLayer.ts` | Ortak boya yardımcıları; kullanıcı çizimleri katmanı (seriden sonra, imleçten önce) |
 | Bileşen | `render/ChartView.tsx` | Skia tuvali + Gesture Handler v3; iki etkileşim biçimi (aşağıda) |
 
 **Seri türleri:** çizgi (basamaklı olabilir), alan, taban çizgisi (TradingView "Baseline": bir
@@ -130,6 +132,23 @@ gösterimine uyar). Ekran yönü `expo-screen-orientation` ile açılır: ekrand
 satırına, aralıklar ve araçlar tek satıra geçer; yükseklik grafiğe kalır. Grafik türü, mum
 süresi, ölçek, göstergeler, karşılaştırmalar ve hedef çizgisi ayarlarda saklanır
 (`portfolioChart`, `assetChart`).
+
+**Çizim araçları (§01 6.17.1):** `ChartView`'in `drawings`, `tool`, `magnet`,
+`selectedDrawing` girdileri yalnızca `navigate` modunda çalışır. Parmak hareket ederken çizim
+UI iş parçacığındaki paylaşılan değerde değişir (her kare yeniden çizilir), parmak kalkınca
+`onDrawingCommit` ile ekrana bildirilir; ekran ayarlara yazar (`chartDrawings`, yedeğe girer).
+Araç seçiliyken dokunma ve sürükleme çizer, değilse dokunma seçer; seçili çizimin tutamacı ya
+da gövdesi tutulursa kaydırma yerine düzenleme olur. Araç satırı, seçili çizim paneli ve adet
+sayfası `src/components/chart/DrawingBar.tsx`'tedir.
+
+**Saatlik mumlar:** `src/data/service/assetBars.ts` son 30 günün saatlik çubuklarını
+`router.bars(…, 'week', şimdi − 30 gün)` ile okur (5 dakika önbellek); örnek portföyde
+`syntheticBars` temsili çubuk üretir. `fullAssetModel` saatlik dönem seçiliyse ve çubuk varsa
+onları çizer (`interval: 'intraday'`), yoksa günlük mumlara düşer.
+
+**Görünen pencere bildirimi:** `onViewport` en çok 100 ms'de bir çağrılır, ama son pencere hep
+iletilir (JS tarafında gecikmeli son çağrı). Veri hızlı değiştiğinde üst bilginin eski pencereyi
+okuması böyle önlenir.
 
 **Alt sayfa kaydırma:** `Sheet`'in `scroll` seçeneği uzun içeriği (ör. 12 karşılaştırma) kaydırır;
 sayfa durum çubuğunun altında durur ve tutamaçtan aşağı çekilerek kapanır.

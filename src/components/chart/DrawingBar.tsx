@@ -1,0 +1,457 @@
+/**
+ * Tam ekran grafik › Çiz (docs/01-PROJE-DOKUMANI.md §6.17.1): the drawing tools row, the panel
+ * of the selected drawing and the quantity sheet of a position.
+ *
+ * The chart only measures: a position shows what the levels the user set would mean (R/K, %
+ * and amounts, which one the price reached first); it never suggests a level.
+ */
+import {
+  ArrowDownRight,
+  ArrowRightToLine,
+  ArrowUpDown,
+  ArrowUpRight,
+  Equal,
+  Magnet,
+  Minus,
+  Trash2,
+  TrendingUp,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import {
+  flipped,
+  positionMetrics,
+  positionOutcome,
+  trendChange,
+  type Drawing,
+  type DrawingKind,
+  type PriceSource,
+} from '@/chart/core/drawings';
+import { useTheme } from '@/theme/ThemeProvider';
+import { GUTTER, radius, space } from '@/theme/tokens';
+import { Button, Chip, IconButton, PressableScale, Sheet, Text, TextField } from '@/ui';
+import {
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  formatPrice,
+  formatQuantity,
+  parseNumberInput,
+  type CurrencyCode,
+} from '@/utils/format';
+
+export const DRAW_TOOLS: {
+  kind: DrawingKind;
+  label: string;
+  title: string;
+  icon: LucideIcon;
+  hint: string;
+}[] = [
+  {
+    kind: 'hline',
+    label: 'Yatay',
+    title: 'Yatay çizgi',
+    icon: Minus,
+    hint: 'Bir seviyeye dokun ya da çizgiyi sürükleyerek yerleştir.',
+  },
+  {
+    kind: 'trend',
+    label: 'Trend',
+    title: 'Trend çizgisi',
+    icon: TrendingUp,
+    hint: 'Başlangıçtan bitişe sürükle ya da bir noktaya dokun.',
+  },
+  {
+    kind: 'channel',
+    label: 'Kanal',
+    title: 'Paralel kanal',
+    icon: Equal,
+    hint: 'Taban çizgisini sürükle; sonra ortadaki tutamaçla genişliği ayarla.',
+  },
+  {
+    kind: 'long',
+    label: 'Uzun',
+    title: 'Uzun pozisyon',
+    icon: ArrowUpRight,
+    hint: 'Girişe dokun; hedef ve stop tutamaçlarını sürükleyerek kendi seviyeni koy.',
+  },
+  {
+    kind: 'short',
+    label: 'Kısa',
+    title: 'Kısa pozisyon',
+    icon: ArrowDownRight,
+    hint: 'Girişe dokun; hedef ve stop tutamaçlarını sürükleyerek kendi seviyeni koy.',
+  },
+];
+
+export const toolOf = (kind: DrawingKind) => DRAW_TOOLS.find((t) => t.kind === kind)!;
+
+/** The tools row that takes the place of the chart tools while drawing. */
+export function DrawToolbar({
+  tool,
+  onTool,
+  magnet,
+  onMagnet,
+  count,
+  onClearAll,
+  onDone,
+}: {
+  tool: DrawingKind | null;
+  onTool: (k: DrawingKind | null) => void;
+  magnet: boolean;
+  onMagnet: (v: boolean) => void;
+  count: number;
+  onClearAll: () => void;
+  onDone: () => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      style={{ flexGrow: 0, flexShrink: 0 }}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: space.xs, alignItems: 'center', paddingHorizontal: GUTTER }}>
+      <Chip size="sm" icon={X} label="Bitti" onPress={onDone} accessibilityLabel="Çizimi bitir" />
+      <Bar />
+      {DRAW_TOOLS.map((t) => (
+        <Chip
+          key={t.kind}
+          size="sm"
+          icon={t.icon}
+          label={t.label}
+          selected={tool === t.kind}
+          onPress={() => onTool(tool === t.kind ? null : t.kind)}
+          accessibilityLabel={`Çizim aracı: ${t.title}`}
+        />
+      ))}
+      <Bar />
+      <Chip
+        size="sm"
+        icon={Magnet}
+        label="Mıknatıs"
+        selected={magnet}
+        onPress={() => onMagnet(!magnet)}
+        accessibilityLabel={
+          magnet ? 'Mıknatısı kapat' : 'Mıknatıs: mumların açılış, yüksek, düşük, kapanışına yapış'
+        }
+      />
+      {count > 0 ? (
+        <Chip
+          size="sm"
+          icon={Trash2}
+          label={`Tümünü sil (${count})`}
+          onPress={onClearAll}
+          accessibilityLabel={`Bu grafikteki ${count} çizimi sil`}
+        />
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function Bar() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ width: 1, height: 18, backgroundColor: colors.border, marginHorizontal: 2 }} />
+  );
+}
+
+/**
+ * What the selected drawing says, and what can be changed on it: colour, carrying a line on,
+ * the side and the quantity of a position, deleting it.
+ */
+export function DrawingPanel({
+  drawing,
+  times,
+  prices,
+  last,
+  currency,
+  palette,
+  onChange,
+  onDelete,
+  onClose,
+  onQty,
+}: {
+  drawing: Drawing;
+  times: readonly number[];
+  prices: PriceSource;
+  /** The latest price (for a level's distance). */
+  last: number | null;
+  currency: CurrencyCode;
+  palette: string[];
+  onChange: (d: Drawing) => void;
+  onDelete: () => void;
+  onClose: () => void;
+  onQty: () => void;
+}) {
+  const { colors } = useTheme();
+  const tool = toolOf(drawing.kind);
+  const position = drawing.kind === 'long' || drawing.kind === 'short';
+  const line = drawing.kind === 'trend' || drawing.kind === 'channel';
+  const price = (v: number) => formatPrice(v, currency);
+
+  let facts: ReactNode = null;
+  let grid: ReactNode = null;
+  if (drawing.kind === 'hline') {
+    const level = drawing.points[0].p;
+    facts = (
+      <Fact>
+        {price(level)}
+        {last ? ` · son fiyata ${formatPercent(level / last - 1, { sign: 'always' })}` : ''}
+      </Fact>
+    );
+  } else if (line) {
+    const ch = trendChange(drawing, times);
+    facts = (
+      <Fact>
+        {formatPercent(ch.pct, { sign: 'always' })} · {Math.abs(ch.bars)} mum
+        {drawing.kind === 'channel' ? ' · taban çizgisine göre' : ''}
+      </Fact>
+    );
+  } else if (position) {
+    const m = positionMetrics(drawing);
+    const o = positionOutcome(drawing, times, prices);
+    const state =
+      o.state === 'target'
+        ? `Hedefe ulaştı · ${o.bars} mum`
+        : o.state === 'stop'
+          ? `Stop oldu · ${o.bars} mum`
+          : o.state === 'both'
+            ? 'Aynı mumda ikisi de görüldü'
+            : o.state === 'open'
+              ? `Açık · ${formatPercent(o.openPct, { sign: 'always' })}`
+              : 'Henüz başlamadı';
+    const amount = (v: number | null) =>
+      v === null ? null : formatMoney(v, { currency, sign: 'always', decimals: 0 });
+    facts = (
+      <Fact>
+        Giriş {price(m.entry)} · {state}
+      </Fact>
+    );
+    grid = (
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <Measure
+          label="HEDEF"
+          color={colors.up}
+          value={price(m.target)}
+          change={formatPercent(m.targetPct, { sign: 'always' })}
+          amount={amount(m.targetAmount)}
+        />
+        <Measure
+          label="STOP"
+          color={colors.down}
+          value={price(m.stop)}
+          change={formatPercent(m.stopPct, { sign: 'always' })}
+          amount={amount(m.stopAmount)}
+        />
+        <Measure
+          label="R/K"
+          color={colors.textSecondary}
+          value={m.ratio === null ? '—' : formatNumber(m.ratio, { minDecimals: 2, maxDecimals: 2 })}
+          change={null}
+          amount={drawing.qty ? `${formatQuantity(drawing.qty)} adet` : 'adet yok'}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View
+      style={{
+        marginHorizontal: GUTTER,
+        marginTop: space.xs,
+        paddingVertical: space.xs,
+        paddingHorizontal: space.sm,
+        borderRadius: radius.md,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        gap: space.xs,
+      }}
+      accessibilityLabel={`Seçili çizim: ${tool.title}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="subhead" style={{ fontWeight: '600' }} numberOfLines={1}>
+            {tool.title}
+          </Text>
+          {facts}
+        </View>
+        <IconButton icon={Trash2} accessibilityLabel="Çizimi sil" onPress={onDelete} />
+        <IconButton icon={X} accessibilityLabel="Seçimi kaldır" onPress={onClose} />
+      </View>
+      {grid}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ gap: space.xs, alignItems: 'center' }}>
+        {palette.map((c, i) => (
+          <PressableScale
+            key={c + i}
+            onPress={() => onChange({ ...drawing, color: i })}
+            haptic="selection"
+            accessibilityRole="button"
+            accessibilityState={{ selected: drawing.color === i }}
+            accessibilityLabel={`Renk ${i + 1}`}
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderWidth: 2,
+              borderColor: drawing.color === i ? c : 'transparent',
+            }}>
+            <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c }} />
+          </PressableScale>
+        ))}
+        {line ? (
+          <Chip
+            size="sm"
+            icon={ArrowRightToLine}
+            label="Sağa uzat"
+            selected={!!drawing.extend}
+            onPress={() => onChange({ ...drawing, extend: !drawing.extend })}
+            accessibilityLabel={drawing.extend ? 'Uzatmayı kapat' : 'Çizgiyi sağ kenara uzat'}
+          />
+        ) : null}
+        {position ? (
+          <>
+            <Chip
+              size="sm"
+              icon={ArrowUpDown}
+              label={drawing.kind === 'long' ? 'Kısaya çevir' : 'Uzuna çevir'}
+              onPress={() => onChange(flipped(drawing))}
+              accessibilityLabel="Pozisyonun yönünü çevir"
+            />
+            <Chip
+              size="sm"
+              label={drawing.qty ? `Adet ${formatQuantity(drawing.qty)}` : 'Adet gir'}
+              onPress={onQty}
+              accessibilityLabel="Tutarları görmek için adet gir"
+            />
+          </>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** One measure of a position: its name, price, change and money. */
+function Measure({
+  label,
+  color,
+  value,
+  change,
+  amount,
+}: {
+  label: string;
+  color: string;
+  value: string;
+  change: string | null;
+  amount: string | null;
+}) {
+  return (
+    <View style={{ flex: 1, gap: 1 }}>
+      <Text variant="caption" color={color} style={{ fontWeight: '700' }}>
+        {label}
+      </Text>
+      <Text variant="footnote" numberOfLines={1} style={{ fontWeight: '600' }}>
+        {value}
+        {change ? (
+          <Text variant="footnote" tone="secondary">
+            {` ${change}`}
+          </Text>
+        ) : null}
+      </Text>
+      {amount ? (
+        <Text variant="caption" tone="secondary" numberOfLines={1}>
+          {amount}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function Fact({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="footnote" tone="secondary" numberOfLines={1}>
+      {children}
+    </Text>
+  );
+}
+
+/** How many units a position is for (the amounts at its levels). */
+export function QtySheet({
+  drawing,
+  holding,
+  onClose,
+  onSave,
+}: {
+  drawing: Drawing | null;
+  /** The units held now (offered as a shortcut). */
+  holding: number | null;
+  onClose: () => void;
+  onSave: (qty: number | undefined) => void;
+}) {
+  return (
+    <Sheet
+      visible={!!drawing}
+      onClose={onClose}
+      title="Pozisyon adedi"
+      subtitle="Hedef ve stop tutarları bu adede göre hesaplanır.">
+      {drawing ? (
+        <QtyForm key={drawing.id} drawing={drawing} holding={holding} onSave={onSave} />
+      ) : null}
+    </Sheet>
+  );
+}
+
+function QtyForm({
+  drawing,
+  holding,
+  onSave,
+}: {
+  drawing: Drawing;
+  holding: number | null;
+  onSave: (qty: number | undefined) => void;
+}) {
+  const [text, setText] = useState(
+    drawing.qty ? formatNumber(drawing.qty, { minDecimals: 0, maxDecimals: 8 }) : '',
+  );
+  const value = text.trim() === '' ? NaN : parseNumberInput(text);
+  const bad = text.trim() !== '' && !(value > 0);
+  return (
+    <View style={{ gap: space.md }}>
+      <TextField
+        label="Adet"
+        value={text}
+        onChangeText={setText}
+        keyboardType="decimal-pad"
+        autoFocus
+        error={bad ? 'Sıfırdan büyük bir sayı gir.' : null}
+        hint={holding ? `Elindeki: ${formatQuantity(holding)}` : undefined}
+      />
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {holding ? (
+          <Button
+            label="Elimdeki adet"
+            variant="secondary"
+            onPress={() => setText(formatNumber(holding, { minDecimals: 0, maxDecimals: 8 }))}
+            style={{ flex: 1 }}
+          />
+        ) : null}
+        {drawing.qty ? (
+          <Button
+            label="Adedi kaldır"
+            variant="secondary"
+            onPress={() => onSave(undefined)}
+            style={{ flex: 1 }}
+          />
+        ) : null}
+      </View>
+      <Button label="Kaydet" disabled={bad || !(value > 0)} onPress={() => onSave(value)} />
+    </View>
+  );
+}

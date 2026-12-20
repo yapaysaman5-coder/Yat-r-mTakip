@@ -193,7 +193,11 @@ export const yahoo: MarketSource = {
   },
 
   async bars(ref, span, from, http) {
-    const query = span === 'day' ? 'range=2d&interval=5m' : 'range=7d&interval=60m';
+    // Hourly bars: the shortest range that reaches `from` (a week for the home chart, a month
+    // or three for an asset's hourly candles).
+    const days = (Date.now() - from) / 86_400_000;
+    const range = days <= 7 ? '7d' : days <= 31 ? '1mo' : '3mo';
+    const query = span === 'day' ? 'range=2d&interval=5m' : `range=${range}&interval=60m`;
     const text = await get(
       http,
       `/v8/finance/chart/${encodeURIComponent(ref)}?${query}&includePrePost=false`,

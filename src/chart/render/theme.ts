@@ -17,6 +17,11 @@ export interface ChartTheme {
   /** Text drawn on top of a coloured badge (light and dark versions). */
   onLight: string;
   onDark: string;
+  /** Colours the user picks for their drawings (`Drawing.color` is an index here). */
+  drawings: string[];
+  /** A position's profit and loss zones. */
+  profit: string;
+  loss: string;
 }
 
 export function chartTheme(c: ThemeColors, dark: boolean): ChartTheme {
@@ -31,5 +36,8 @@ export function chartTheme(c: ThemeColors, dark: boolean): ChartTheme {
     surface: c.surface,
     onLight: '#0B1830',
     onDark: '#FFFFFF',
+    drawings: [c.accent, c.market.crypto, c.market.fund, c.market.cash, c.text],
+    profit: c.up,
+    loss: c.down,
   };
 }

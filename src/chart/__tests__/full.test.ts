@@ -15,6 +15,7 @@ import {
 import type { LineSeries, Pane } from '../core/types';
 import {
   candlesAllowed,
+  drawsBars,
   fullAssetModel,
   fullPortfolioModel,
   eventsOn,
@@ -285,6 +286,49 @@ describe('full-screen asset model', () => {
     } as const);
     expect(line.model.panes[0].series[0]).toMatchObject({ kind: 'baseline', base: 10.4 });
     expect(line.model.panes[0].format).toEqual({ kind: 'money', symbol: '$' });
+  });
+  // Six hourly bars from 10:00 UTC: one 1 sa candle each; 4 sa groups 08–12, 12–16 (UTC).
+  const H = 3_600_000;
+  const t0 = Date.parse('2026-12-01T10:00:00Z');
+  const bars = [10, 11, 12, 13, 14, 15].map((c, i) => ({
+    t: t0 + i * H,
+    open: c - 0.5,
+    high: c + 1,
+    low: c - 1,
+    close: c,
+  }));
+  const opts = {
+    type: 'candles',
+    scale: 'linear',
+    indicators: [],
+    palette,
+    symbol: '$',
+    bars,
+  } as const;
+
+  it('hourly candles are the bars; four-hour ones group them in UTC blocks', () => {
+    const h = fullAssetModel(days, { ...opts, period: 'hour' });
+    expect(h.model.interval).toBe('intraday');
+    expect(h.model.times).toEqual(bars.map((b) => b.t));
+    expect(h.candles?.close).toEqual([10, 11, 12, 13, 14, 15]);
+    const h4 = fullAssetModel(days, { ...opts, period: 'hour4' });
+    expect(h4.candles).toMatchObject({
+      open: [9.5, 11.5],
+      high: [12, 16],
+      low: [9, 11],
+      close: [11, 15],
+      first: [0, 2],
+      last: [1, 5],
+    });
+  });
+
+  it('without bars (a fund, no connection) an hourly choice falls back to day candles', () => {
+    expect(drawsBars({ type: 'candles', period: 'hour', bars: [] })).toBe(false);
+    expect(drawsBars({ type: 'line', period: 'hour', bars })).toBe(false);
+    const f = fullAssetModel(days, { ...opts, period: 'hour4', bars: null });
+    expect(f.model.interval).toBe('day');
+    expect(f.candles?.period).toBe('day');
+    expect(f.candles?.close).toEqual([10, 11, 10.5]);
   });
 });
 

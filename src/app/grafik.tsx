@@ -14,6 +14,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import {
   ChevronLeft,
   Info,
+  PenLine,
   Ruler,
   RotateCw,
   SlidersHorizontal,
@@ -23,11 +24,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CandlePeriod } from '@/chart/core/candles';
+import { isIntradayPeriod, type CandlePeriod } from '@/chart/core/candles';
+import type { Drawing, DrawingKind } from '@/chart/core/drawings';
 import { INDICATORS } from '@/chart/core/indicators';
 import type { ScaleMode, Viewport } from '@/chart/core/types';
 import {
   candlesAllowed,
+  drawsBars,
   eventsOn,
   fullAssetModel,
   fullPortfolioModel,
@@ -42,14 +45,18 @@ import {
 import { priceSpan, sourceIndex, sourceRange, visibleRange } from '@/chart/models/fullReading';
 import { markerId } from '@/chart/models/portfolio';
 import { ChartView, NO_SELECTION, type ChartSelection } from '@/chart/render/ChartView';
+import { pricesOf } from '@/chart/render/drawLayer';
 import { chartTheme } from '@/chart/render/theme';
+import { DrawingPanel, DrawToolbar, QtySheet, toolOf } from '@/components/chart/DrawingBar';
 import { TxnRow } from '@/components/history/TxnRow';
 import { useIntraday } from '@/components/home/useIntraday';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
 import { getDatabase } from '@/data/database';
+import { getMarketRouter, usesMockPrices } from '@/data/market';
 import { instrumentFor } from '@/data/market/instruments';
 import type { DailyClose } from '@/data/market/types';
 import { loadDays } from '@/data/repo/prices';
+import { loadAssetBars, type AssetBars } from '@/data/service/assetBars';
 import {
   chartEvents,
   dayTime,
@@ -97,8 +104,27 @@ import {
   type CurrencyCode,
 } from '@/utils/format';
 
+const NO_DRAWINGS: Drawing[] = [];
+
+/** The asset chart's drawings (§6.17.1): kept per asset, the screen edits them. */
+interface DrawSetup {
+  drawings: Drawing[];
+  setDrawings: (list: Drawing[]) => void;
+  /** Units held now: a new position starts with this quantity. */
+  holdingQty: number | null;
+  currency: CurrencyCode;
+  last: number | null;
+}
+
 const RANGES: HomeRange[] = ['1G', '1H', '1A', '3A', '6A', '1Y', 'YB', 'Tümü'];
 const ASSET_RANGES: HomeRange[] = ['1A', '3A', '6A', '1Y', 'YB', 'Tümü'];
+/** With hourly candles: the last day, week or month in view (30 days are loaded). */
+const HOURLY_RANGES: HomeRange[] = ['1G', '1H', '1A'];
+const HOURLY_SPAN: Partial<Record<HomeRange, number>> = {
+  '1G': 86_400_000,
+  '1H': 7 * 86_400_000,
+  '1A': 30 * 86_400_000,
+};
 
 const MODES = [
   { key: 'value', label: 'Değer' },
@@ -112,6 +138,14 @@ const TYPES: { key: ChartType; label: string }[] = [
   { key: 'candles', label: 'Mum' },
 ];
 const PERIODS: { key: CandlePeriod; label: string }[] = [
+  { key: 'day', label: 'Gün' },
+  { key: 'week', label: 'Hafta' },
+  { key: 'month', label: 'Ay' },
+];
+/** An asset can also be read in hourly and four-hour candles (the last 30 days). */
+const ASSET_PERIODS: { key: CandlePeriod; label: string }[] = [
+  { key: 'hour', label: '1 sa' },
+  { key: 'hour4', label: '4 sa' },
   { key: 'day', label: 'Gün' },
   { key: 'week', label: 'Hafta' },
   { key: 'month', label: 'Ay' },
@@ -409,6 +443,13 @@ function spanOf(a: number, b: number, interval: 'day' | 'intraday'): string {
 /** A candle's days: one day, or `7 EYL – 13 EYL 2026` for a week or a month. */
 function candleLabel(full: FullChart, k: number): string {
   const c = full.candles!;
+  if (c.period === 'hour') return upperTR(longDate(c.times[k], 'intraday'));
+  if (c.period === 'hour4') {
+    const start = Math.floor(c.times[k] / (4 * 3_600_000)) * 4 * 3_600_000;
+    return upperTR(
+      `4 saat · ${formatDayMonthShort(start)} ${formatTime(start)}–${formatTime(start + 4 * 3_600_000)}`,
+    );
+  }
   const to = dayTime(c.toDay[k]);
   if (c.period === 'day') return upperTR(longDate(to, 'day'));
   const from = dayTime(c.fromDay[k]);
@@ -475,6 +516,15 @@ function AssetFull({ id }: { id: string }) {
   const [detail, setDetail] = useState<HistoryItem | null>(null);
   const [records, setRecords] = useState<{ title: string; items: HistoryItem[] } | null>(null);
   const [days, setDays] = useState<{ id: string; days: DailyClose[] } | null>(null);
+  const drawings = useSettings((s) => s.chartDrawings[id]) ?? NO_DRAWINGS;
+  const setDrawings = useSettings((s) => s.setDrawings);
+  const [hourlyRange, setHourlyRange] = useState<HomeRange>('1H');
+  const [bars, setBars] = useState<{ id: string; data: AssetBars | null } | null>(null);
+  const hourly = prefs.type === 'candles' && isIntradayPeriod(prefs.period);
+  const market = view.data.assets.get(id)?.market ?? instrumentFor(id)?.market ?? 'BIST';
+  const quoted = view.data.quotes[id]?.price;
+  const livePrice = quoted !== undefined ? Number(quoted) : null;
+  const illustrative = usesMockPrices() || view.data.portfolio.kind === 'demo';
 
   useEffect(() => {
     let alive = true;
@@ -487,6 +537,28 @@ function AssetFull({ id }: { id: string }) {
     };
   }, [id, view]);
 
+  // Hourly bars, only while an hourly period is chosen.
+  useEffect(() => {
+    if (!hourly) return;
+    let alive = true;
+    (async () => {
+      const own = days?.id === id ? days.days : [];
+      const data = await loadAssetBars(id, {
+        router: getMarketRouter(),
+        market,
+        illustrative,
+        closes: new Map(own.map((d) => [d.date, d.close])),
+        price: livePrice,
+      });
+      if (alive) setBars({ id, data });
+    })().catch(() => {
+      if (alive) setBars({ id, data: null });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, hourly, market, illustrative, livePrice, days]);
+
   const stored = view.data.assets.get(id);
   const inst = instrumentFor(id, stored?.name);
   const symbol = inst?.symbol ?? stored?.symbol ?? id;
@@ -495,6 +567,19 @@ function AssetFull({ id }: { id: string }) {
   const list = days?.id === id ? days.days : [];
   const dates = list.map((d) => d.date);
   const index = new Map(dates.map((d, i) => [d, i]));
+  const loaded = bars?.id === id ? bars : null;
+  const hourBars = hourly && loaded?.data ? loaded.data.bars : null;
+  const onBars = drawsBars({ type: prefs.type, period: prefs.period, bars: hourBars });
+  // A record's point: its day, or with hourly bars the bar it fell in.
+  const pointOfRecord = (ts: string): number | undefined => {
+    if (!onBars) return index.get(trDay(ts));
+    const b = hourBars!;
+    const t = new Date(ts).getTime();
+    if (!(t >= b[0].t)) return undefined;
+    let k = 0;
+    while (k + 1 < b.length && b[k + 1].t <= t) k++;
+    return k;
+  };
   const history = view.history.filter((h) => h.assetId === id);
   const events: ChartEvent[] = [];
   for (const h of history) {
@@ -506,7 +591,7 @@ function AssetFull({ id }: { id: string }) {
           : h.type === 'DIVIDEND'
             ? 'dividend'
             : null;
-    const i = index.get(trDay(h.ts));
+    const i = pointOfRecord(h.ts);
     if (!kind || i === undefined) continue;
     const same = events.find((e) => e.index === i && e.kind === kind);
     if (same) same.items.push(h);
@@ -521,14 +606,36 @@ function AssetFull({ id }: { id: string }) {
     symbol: CURRENCY_SYMBOL[currency],
     cost: holding?.avgCost ?? null,
     events,
+    bars: hourBars,
   });
-  const close = list.map((d) => d.close);
-  const startDay = dates.length
-    ? rangeStartIndex(dates, range === '1G' || range === '1H' ? '1A' : range)
-    : 0;
-  const initialSpan = full.candles
-    ? full.candles.last.filter((i) => i >= startDay).length + 1
-    : dates.length - startDay;
+  const close = onBars ? hourBars!.map((b) => b.close) : list.map((d) => d.close);
+  const pointTimes = onBars ? hourBars!.map((b) => b.t) : dates.map(dayTime);
+  const ranges = onBars ? HOURLY_RANGES : ASSET_RANGES;
+  const shownRange = onBars ? hourlyRange : range;
+  let initialSpan: number;
+  if (onBars) {
+    const lastT = pointTimes[pointTimes.length - 1];
+    const from = lastT - (HOURLY_SPAN[hourlyRange] ?? 7 * 86_400_000);
+    initialSpan = full.candles!.times.filter((t) => t >= from).length + 1;
+  } else {
+    const startDay = dates.length
+      ? rangeStartIndex(dates, range === '1G' || range === '1H' ? '1A' : range)
+      : 0;
+    initialSpan = full.candles
+      ? full.candles.last.filter((i) => i >= startDay).length + 1
+      : dates.length - startDay;
+  }
+  const notice = !hourly
+    ? null
+    : !loaded
+      ? 'Saatlik veriler yükleniyor…'
+      : !onBars
+        ? market === 'FUND'
+          ? 'Fonların gün içi fiyatı yok; günlük mumlar gösteriliyor.'
+          : 'Saatlik veriler alınamadı; günlük mumlar gösteriliyor.'
+        : loaded.data?.illustrative
+          ? 'Örnek portföy: saatlik mumlar temsilidir.'
+          : null;
 
   const onMarkers = (ids: string[]) => {
     const hit = eventsOn({ pointOf: (i) => pointOf(full, i) }, events).filter((e) =>
@@ -549,24 +656,26 @@ function AssetFull({ id }: { id: string }) {
     let point: number | null = null;
     if (sel.range && sel.range[0] !== sel.range[1]) {
       [from, to] = sourceRange(full, sel.range[0], sel.range[1]);
-      label = `ÖLÇÜM · ${spanOf(dayTime(dates[from]), dayTime(dates[to]), 'day')}`;
+      label = `ÖLÇÜM · ${spanOf(pointTimes[from], pointTimes[to], onBars ? 'intraday' : 'day')}`;
     } else if (sel.cross !== null) {
       point = sourceIndex(full, sel.cross);
       from = sourceRange(full, a, b)[0];
       to = point;
       label = full.candles
         ? candleLabel(full, sel.cross)
-        : upperTR(longDate(dayTime(dates[point]), 'day'));
+        : upperTR(longDate(pointTimes[point], onBars ? 'intraday' : 'day'));
     } else {
       [from, to] = sourceRange(full, a, b);
-      label = spanOf(dayTime(dates[from]), dayTime(dates[to]), 'day');
+      label = spanOf(pointTimes[from], pointTimes[to], onBars ? 'intraday' : 'day');
     }
     const span = priceSpan(
       close,
       from,
       to,
       full.candles
-        ? { high: list.map((d) => d.high ?? d.close), low: list.map((d) => d.low ?? d.close) }
+        ? onBars
+          ? { high: hourBars!.map((b) => b.high), low: hourBars!.map((b) => b.low) }
+          : { high: list.map((d) => d.high ?? d.close), low: list.map((d) => d.low ?? d.close) }
         : undefined,
     );
     if (!span) return null;
@@ -619,19 +728,28 @@ function AssetFull({ id }: { id: string }) {
       <FullLayout
         title={symbol}
         full={full}
-        dataKey={`${id}|${range}|${full.type}|${prefs.period}|${list.length > 0}`}
+        dataKey={`${id}|${shownRange}|${full.type}|${prefs.period}|${list.length > 0}|${onBars}`}
         initialSpan={initialSpan}
         reading={reading}
         onMarkers={onMarkers}
-        ranges={ASSET_RANGES}
-        range={range}
-        onRange={setRange}
+        ranges={ranges}
+        range={shownRange}
+        onRange={onBars ? setHourlyRange : setRange}
+        periods={ASSET_PERIODS}
+        notice={notice}
         prefs={prefs}
         set={set}
         candles={list.length > 1}
         candlesNote={null}
         scales={['linear', 'log', 'percent']}
         onIndicators={() => setSheet(true)}
+        draw={{
+          drawings,
+          setDrawings: (next) => setDrawings(id, next),
+          holdingQty: holding && holding.quantity > 0 ? holding.quantity : null,
+          currency,
+          last: close.length ? close[close.length - 1] : null,
+        }}
         empty={
           days && list.length < 2
             ? 'Bu varlığın fiyat geçmişi henüz yok; internet bağlantısıyla indirilir.'
@@ -662,6 +780,9 @@ function FullLayout({
   candlesNote,
   scales,
   onIndicators,
+  draw,
+  periods = PERIODS,
+  notice,
   empty,
   accessibilityLabel,
 }: {
@@ -681,6 +802,10 @@ function FullLayout({
   candlesNote: string | null;
   scales: ScaleMode[];
   onIndicators: () => void;
+  draw?: DrawSetup;
+  periods?: { key: CandlePeriod; label: string }[];
+  /** A note under the legend (hourly data loading, illustrative…). */
+  notice?: string | null;
   empty?: string | null;
   accessibilityLabel: string;
 }) {
@@ -690,6 +815,15 @@ function FullLayout({
   const landscape = width > height;
   const rotate = useRotation();
   const [ruler, setRuler] = useState(false);
+  // Drawing: the tools row is open, the tool in hand, the selected drawing, the quantity
+  // sheet's drawing, and the colour new drawings take (the last one picked).
+  const [drawMode, setDrawMode] = useState(false);
+  const [tool, setTool] = useState<DrawingKind | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [qtyFor, setQtyFor] = useState<string | null>(null);
+  const [color, setColor] = useState(0);
+  const magnet = useSettings((s) => s.drawingMagnet);
+  const setMagnet = useSettings((s) => s.setDrawingMagnet);
   const [chartHeight, setChartHeight] = useState(0);
   const [selState, setSelState] = useState<{ key: string; sel: ChartSelection }>({
     key: '',
@@ -699,6 +833,45 @@ function FullLayout({
   const sel = selState.key === dataKey ? selState.sel : NO_SELECTION;
   // Dots and badges sit on the screen background here, not on a card.
   const theme = { ...chartTheme(colors, dark), surface: colors.bg };
+
+  const drawings = draw?.drawings ?? NO_DRAWINGS;
+  const picked = drawings.find((d) => d.id === selected) ?? null;
+  const replace = (d: Drawing) =>
+    draw?.setDrawings(
+      drawings.some((x) => x.id === d.id)
+        ? drawings.map((x) => (x.id === d.id ? d : x))
+        : [...drawings, d],
+    );
+  const onDrawingCommit = (d: Drawing, created: boolean) => {
+    if (!draw) return;
+    let next = d;
+    if (created) {
+      // A new position is for what is held now; the tool is put down after one drawing.
+      if ((d.kind === 'long' || d.kind === 'short') && d.qty === undefined && draw.holdingQty)
+        next = { ...d, qty: draw.holdingQty };
+      setTool(null);
+      setSelected(d.id);
+    }
+    replace(next);
+  };
+  const removeDrawings = (ids: string[]) => {
+    if (!draw || ids.length === 0) return;
+    const before = drawings;
+    draw.setDrawings(drawings.filter((d) => !ids.includes(d.id)));
+    setSelected(null);
+    toast.show({
+      message: ids.length === 1 ? 'Çizim silindi' : `${ids.length} çizim silindi`,
+      actionLabel: 'GERİ AL',
+      onAction: () => draw.setDrawings(before),
+    });
+  };
+  const pickTool = (k: DrawingKind | null) => {
+    setTool(k);
+    if (k) {
+      setRuler(false);
+      setSelected(null);
+    }
+  };
 
   const rangeChips = ranges.map((r) => (
     <PressableScale
@@ -744,7 +917,7 @@ function FullLayout({
       ))}
       <Divider />
       {full.type === 'candles'
-        ? PERIODS.map((p) => (
+        ? periods.map((p) => (
             <Chip
               key={p.key}
               size="sm"
@@ -777,8 +950,35 @@ function FullLayout({
         onPress={() => setRuler((r) => !r)}
         accessibilityLabel={ruler ? 'Cetveli kapat' : 'Cetvel: tek parmakla ölç'}
       />
+      {draw ? (
+        <Chip
+          size="sm"
+          icon={PenLine}
+          label={drawings.length ? `Çiz (${drawings.length})` : 'Çiz'}
+          onPress={() => {
+            setDrawMode(true);
+            setRuler(false);
+          }}
+          accessibilityLabel="Çizim araçları: yatay, trend, kanal, uzun ve kısa pozisyon"
+        />
+      ) : null}
     </>
   );
+  const drawRow = draw ? (
+    <DrawToolbar
+      tool={tool}
+      onTool={pickTool}
+      magnet={magnet}
+      onMagnet={setMagnet}
+      count={drawings.length}
+      onClearAll={() => removeDrawings(drawings.map((d) => d.id))}
+      onDone={() => {
+        setDrawMode(false);
+        setTool(null);
+      }}
+    />
+  ) : null;
+  const drawing = draw && drawMode;
   const row = (children: ReactNode) => (
     <ScrollView
       horizontal
@@ -852,6 +1052,15 @@ function FullLayout({
         ) : null}
       </View>
       <Legend items={full.legend} />
+      {notice ? (
+        <Text
+          variant="caption"
+          tone="tertiary"
+          numberOfLines={1}
+          style={{ paddingHorizontal: GUTTER, paddingTop: 2 }}>
+          {notice}
+        </Text>
+      ) : null}
       <View
         style={{ flex: 1, marginTop: space.xs }}
         onLayout={(e: LayoutChangeEvent) =>
@@ -867,33 +1076,82 @@ function FullLayout({
             height={chartHeight}
             theme={theme}
             mode="navigate"
-            ruler={ruler}
+            ruler={ruler && !tool}
             dataKey={dataKey}
             initialSpan={initialSpan}
             selection={sel}
             onSelection={(s) => setSelState({ key: dataKey, sel: s })}
             onMarkers={onMarkers}
             onViewport={setVp}
+            drawings={draw ? drawings : undefined}
+            tool={tool}
+            magnet={magnet}
+            selectedDrawing={selected}
+            drawingColor={color}
+            onDrawingSelect={setSelected}
+            onDrawingCommit={onDrawingCommit}
             verticalGrid
             layout={{ timeAxis: 22 }}
             accessibilityLabel={accessibilityLabel}
             accessibilityHint={
-              ruler
-                ? 'Tek parmakla iki nokta arasını ölç.'
-                : 'Kaydırarak geçmişe git, iki parmakla yakınlaştır, basılı tutarak oku, çift dokunarak hepsini gör.'
+              tool
+                ? toolOf(tool).hint
+                : ruler
+                  ? 'Tek parmakla iki nokta arasını ölç.'
+                  : 'Kaydırarak geçmişe git, iki parmakla yakınlaştır, basılı tutarak oku, çift dokunarak hepsini gör.'
             }
           />
         ) : null}
       </View>
+      {picked && draw ? (
+        <DrawingPanel
+          drawing={picked}
+          times={full.model.times}
+          prices={pricesOf(full.model)}
+          last={draw.last}
+          currency={draw.currency}
+          palette={theme.drawings}
+          onChange={(d) => {
+            setColor(d.color);
+            replace(d);
+          }}
+          onDelete={() => removeDrawings([picked.id])}
+          onClose={() => setSelected(null)}
+          onQty={() => setQtyFor(picked.id)}
+        />
+      ) : drawing && tool ? (
+        <Text
+          variant="footnote"
+          tone="secondary"
+          numberOfLines={2}
+          style={{ paddingHorizontal: GUTTER, paddingTop: space.xs }}>
+          {toolOf(tool).hint}
+        </Text>
+      ) : null}
+      <QtySheet
+        drawing={drawings.find((d) => d.id === qtyFor) ?? null}
+        holding={draw?.holdingQty ?? null}
+        onClose={() => setQtyFor(null)}
+        onSave={(qty) => {
+          const d = drawings.find((x) => x.id === qtyFor);
+          if (d) {
+            const { qty: _old, ...rest } = d;
+            replace(qty === undefined ? rest : { ...rest, qty });
+          }
+          setQtyFor(null);
+        }}
+      />
       {landscape ? (
         <View style={{ paddingTop: space.xs }}>
-          {row(
-            <>
-              {rangeChips}
-              <Divider />
-              {tools}
-            </>,
-          )}
+          {drawing
+            ? drawRow
+            : row(
+                <>
+                  {rangeChips}
+                  <Divider />
+                  {tools}
+                </>,
+              )}
         </View>
       ) : (
         <View style={{ gap: space.xs, paddingTop: space.xs }}>
@@ -905,7 +1163,7 @@ function FullLayout({
             }}>
             {rangeChips}
           </View>
-          {row(tools)}
+          {drawing ? drawRow : row(tools)}
         </View>
       )}
     </View>

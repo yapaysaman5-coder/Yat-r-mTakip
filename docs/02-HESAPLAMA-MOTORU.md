@@ -821,10 +821,15 @@ hatırlanır (portföy ve varlık için ayrı).
 - **% ölçek:** Etiketler pencerenin ilk görünen noktasından değişimdir: `v / v(ilk) − 1`.
   Pencere kaydıkça 0 noktası da kayar. Getiri modunda bu hep açıktır; log ölçekte de çalışır.
 
-**Mumlar (gün, hafta, ay)**
+**Mumlar (1 saat, 4 saat, gün, hafta, ay)**
 
 Günlük noktalar döneme göre gruplanır. Hafta ISO haftasıdır (pazartesi başlar), ay takvim
-ayıdır.
+ayıdır. Varlıkta saatlik mumlar kaynakların saatlik çubuklarından gelir
+(`src/data/service/assetBars.ts`): son 30 gün, kriptoda Binance `1h`, hisse ve endekste Yahoo
+`60m` (`range` 7 güne kadar `7d`, 31 güne kadar `1mo`, üstü `3mo`). Bir saatlik mum bir
+çubuktur. **4 saatlik** mum, çubukları UTC'ye göre 4 saatlik dilimlere (`⌊t / 4 sa⌋`) toplar;
+borsalar da 4 saatlik mumu böyle keser. Saatlik veri okunamazsa (bağlantı yok, fon) günlük
+mumlar çizilir ve bu yazılır. Örnek portföy ve web önizlemesi temsili çubuk kullanır.
 
 - **Kapanış** dönemin son kapanışıdır.
 - **Açılış** ilk günün kendi açılışıdır. Kaynak vermediyse önceki kapanış, o da yoksa ilk
@@ -883,6 +888,55 @@ dolar bazında gösterimde çizilmez.
 Kayıtlı günlük fiyatlar (açılış, en yüksek, en düşük biliniyorsa onlarla) çizilir. Pozisyon
 varsa ortalama maliyet kesik çizgidir; çizgi türünde renk bu maliyetin üstünde yeşil, altında
 kırmızıdır. Fiyat varlığın kendi para birimindedir.
+
+### 18.10 Çizim Araçları
+
+Kod: `src/chart/core/drawings.ts` (geometri, isabet, mıknatıs, pozisyon hesabı),
+`src/chart/render/drawLayer.ts` (çizim), `src/chart/render/ChartView.tsx` (hareketler),
+`src/components/chart/DrawingBar.tsx` (araç satırı, panel). Testler:
+`src/chart/__tests__/drawings.test.ts`.
+
+**Çapa.** Her nokta bir **an** (`t`, epoch ms) ve bir **fiyat**tır (`p`); ekrandaki piksel
+saklanmaz. An, grafiğin noktaları arasında kesirli bir sıraya çevrilir: iki nokta arasındaki
+an doğrusal olarak araya düşer, son noktadan sonrası son adımların (en çok 20) ortalama
+aralığıyla uzatılır. Bu yüzden çizim yakınlaştırma, kaydırma, mum süresi (1 sa → gün) ve
+ekran yönü değişince aynı ana ve fiyata bağlı kalır. Log ölçekte çizgiler ekrandaki düz
+çizgidir (TradingView gibi).
+
+**Mıknatıs.** Parmağın altındaki an en yakın noktaya yuvarlanır (son noktadan sonra tam adım).
+Mıknatıs açıksa o mumun A/Y/D/K fiyatlarından ekranda 26 px içinde en yakını seçilir, yoksa
+parmağın fiyatı kalır.
+
+**İsabet.** Seçili çizimin tutamaçları önce denenir (24 px), sonra çizimlerin gövdeleri (çizgiye
+14 px; kanal ve pozisyon kutusunun içi), en son çizilen en üsttedir. Gövdeyi sürüklemek
+çizimi tam mum ve ekrandaki fiyat farkı kadar taşır.
+
+**Ölçüler.**
+
+| Çizim | Hesap |
+|---|---|
+| Yatay | Son fiyata uzaklık: `seviye / son − 1` |
+| Trend | `p(sağ) / p(sol) − 1`, mum sayısı = iki ucun sıra farkı |
+| Kanal | Sağ uçta iki çizginin fiyatı: `üst / alt − 1` |
+
+**Pozisyon (Uzun / Kısa).** Giriş `E`, hedef `H`, stop `S`, adet `q` (isteğe bağlı):
+
+- Kazanç mesafesi `|H − E|`, risk `|E − S|`, **R/K** `= |H − E| / |E − S|` (risk 0 ise yok).
+- Hedef % `= |H − E| / E`, stop % `= −|E − S| / E`; tutarlar `q × |H − E|` ve `−q × |E − S|`.
+- Uzunda hedef girişin üstünde, stop altında kalır; kısada tersi. Tutamaçlar bunu bozamaz.
+  Giriş tutamacı hedef ve stopu aynı fark kadar taşır. **Yönü çevir:** `H' = 2E − H`,
+  `S' = 2E − S` (R/K değişmez).
+- **Sonuç:** Giriş mumunun kendisi sayılmaz (işlem kapanışında başlar). Sonraki mumlardan kutunun
+  bitiş anına kadar ilk olarak uzunda `Y ≥ H` (kısada `D ≤ H`) olan mum **hedef**, `D ≤ S`
+  (kısada `Y ≥ S`) olan **stop** sayılır. Bir mum ikisine de ulaştıysa sıra mumdan
+  anlaşılamaz: "aynı mumda ikisi de" yazılır. Hiçbiri yoksa **açık**tır; değişim son okunan
+  kapanışla `±(K − E) / E`. Giriş son noktadan sonraysa "başlamadı".
+- İlk hedef ve stop görünen fiyat aralığının %12 ve %6'sına konur (2:1). Bu yalnızca
+  tutamaçların tutulabilmesi içindir; seviyeyi kullanıcı belirler, uygulama önermez.
+
+**Saklama.** Çizimler ayarlarda varlık kimliğine göre durur (`chartDrawings`) ve yedeğe girer.
+Geri yüklemede her çizim denetlenir (`cleanDrawings`): türü, nokta sayısı, sonlu ve pozitif
+fiyatlar; bozuk olan atlanır. Her şeyi sıfırla çizimleri de siler.
 
 ## 19. Döviz Varlığı (20 Aralık 2026)
 

@@ -13,7 +13,13 @@
  * Plain TypeScript, no drawing.
  */
 
-export type CandlePeriod = 'day' | 'week' | 'month';
+/** `hour` / `hour4`: from intraday bars (4 hours: UTC blocks, as exchanges cut them). */
+export type CandlePeriod = 'hour' | 'hour4' | 'day' | 'week' | 'month';
+
+export const isIntradayPeriod = (p: CandlePeriod): p is 'hour' | 'hour4' =>
+  p === 'hour' || p === 'hour4';
+
+const HOUR = 3_600_000;
 
 export interface CandleInput {
   /** Istanbul day of each point, yyyy-mm-dd. */
@@ -59,6 +65,13 @@ export function periodKey(day: string, period: CandlePeriod): string {
 
 export function toCandles(input: CandleInput, period: CandlePeriod): Candles {
   const { days, times, close } = input;
+  // Intraday periods go by the point's moment, the others by its day.
+  const keyOf = (i: number) =>
+    period === 'hour'
+      ? String(Math.floor(times[i] / HOUR))
+      : period === 'hour4'
+        ? String(Math.floor(times[i] / (4 * HOUR)))
+        : periodKey(days[i], period);
   const out: Candles = {
     period,
     times: [],
@@ -78,12 +91,12 @@ export function toCandles(input: CandleInput, period: CandlePeriod): Candles {
       i++;
       continue;
     }
-    const key = periodKey(days[i], period);
+    const key = keyOf(i);
     const a = i;
     let b = i;
     let hi = -Infinity;
     let lo = Infinity;
-    for (; i < close.length && periodKey(days[i], period) === key; i++) {
+    for (; i < close.length && keyOf(i) === key; i++) {
       const c = close[i];
       if (!isNum(c)) continue;
       b = i;

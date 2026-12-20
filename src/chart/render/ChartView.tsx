@@ -38,6 +38,21 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptics } from '@/lib/haptics';
 
+import {
+  anchorAt,
+  hitTest,
+  moved,
+  newDrawing,
+  timeAfter,
+  withHandle,
+  yOfPrice,
+  priceAtY,
+  indexOfTime,
+  type Anchor,
+  type DrawContext,
+  type Drawing,
+  type DrawingKind,
+} from '../core/drawings';
 import { paneScale, yOf } from '../core/geometry';
 import { markersAt } from '../core/markers';
 import { timeMarks } from '../core/timeAxis';
@@ -54,6 +69,7 @@ import {
   type ViewportLimits,
 } from '../core/viewport';
 import { drawChart } from './draw';
+import { pricesOf } from './drawLayer';
 import { axisWidthFor, layoutChart, MARKER_GAP, type LayoutOptions } from './layout';
 import type { ChartTheme } from './theme';
 
@@ -88,6 +104,21 @@ export interface ChartViewProps {
   highWord?: string;
   lowWord?: string;
   verticalGrid?: boolean;
+  /**
+   * Navigate mode on a price chart: the user's drawings. With `tool`, a tap places that drawing
+   * at a size that reads well and a drag shapes it; without one, a tap selects a drawing and
+   * dragging the selected one's handles or body changes it.
+   */
+  drawings?: readonly Drawing[];
+  tool?: DrawingKind | null;
+  /** Snap to the candles' open, high, low and close. */
+  magnet?: boolean;
+  selectedDrawing?: string | null;
+  /** Colour of a new drawing (index into the theme's drawing colours). */
+  drawingColor?: number;
+  onDrawingSelect?: (id: string | null) => void;
+  /** A drawing was made (`created`) or changed by a finger. */
+  onDrawingCommit?: (d: Drawing, created: boolean) => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
 }
@@ -164,6 +195,13 @@ export function ChartView({
   highWord = 'En yüksek',
   lowWord = 'En düşük',
   verticalGrid = false,
+  drawings,
+  tool = null,
+  magnet = true,
+  selectedDrawing = null,
+  drawingColor = 0,
+  onDrawingSelect,
+  onDrawingCommit,
   accessibilityLabel,
   accessibilityHint,
 }: ChartViewProps) {
@@ -195,8 +233,20 @@ export function ChartView({
   const panStart = useSharedValue<Viewport>({ from: 0, to: 1 });
   const decayFrom = useSharedValue(0);
   const decaying = useSharedValue(false);
-  const lastNotice = useSharedValue(0);
   const gestureOn = useSharedValue(false);
+  // Drawings: the list (edited here while a finger moves), the selected one, the tool, and
+  // what the finger is doing to them (0 nothing, 1 a handle, 2 the body, 3 a new drawing).
+  const drawingsOn = !!drawings && mode === 'navigate';
+  const drawingsSV = useSharedValue<readonly Drawing[]>(drawings ?? []);
+  const selectedSV = useSharedValue(selectedDrawing ?? '');
+  const toolSV = useSharedValue<string>(tool ?? '');
+  const magnetSV = useSharedValue(magnet);
+  const colorSV = useSharedValue(drawingColor);
+  const editMode = useSharedValue(0);
+  const editHandle = useSharedValue(-1);
+  const editStart = useSharedValue<Drawing | null>(null);
+  const editDraft = useSharedValue<Drawing | null>(null);
+  const editAnchor = useSharedValue<Anchor>({ t: 0, p: 0 });
   const previous = useRef<{ model: ChartModel; vp: Viewport; width: number } | null>(null);
 
   // New data: reset the window and morph from the old line.
@@ -251,6 +301,17 @@ export function ChartView({
     if (selection.cross === null) crossMode.set(false);
   }, [selection.cross, selection.range, cross, rangeA, rangeB, crossMode]);
 
+  // The parent's drawings, tool and selection (it changes them only between gestures).
+  useEffect(() => {
+    if (editMode.get() === 0) drawingsSV.set(drawings ?? []);
+  }, [drawings, drawingsSV, editMode]);
+  useEffect(() => {
+    selectedSV.set(selectedDrawing ?? '');
+    toolSV.set(tool ?? '');
+    magnetSV.set(magnet);
+    colorSV.set(drawingColor);
+  }, [selectedDrawing, tool, magnet, drawingColor, selectedSV, toolSV, magnetSV, colorSV]);
+
   // Momentum after a fling.
   useAnimatedReaction(
     () => decayFrom.get(),
@@ -261,23 +322,72 @@ export function ChartView({
     },
   );
 
-  // Tell the parent where the window is (throttled).
+  // Gesture worklets call back into JavaScript; they read the latest props from here.
+  const latest = useRef({
+    model,
+    width,
+    onSelection,
+    onMarkers,
+    onDrawingSelect,
+    onDrawingCommit,
+    onViewport,
+  });
+  useEffect(() => {
+    latest.current = {
+      model,
+      width,
+      onSelection,
+      onMarkers,
+      onDrawingSelect,
+      onDrawingCommit,
+      onViewport,
+    };
+  });
+
+  // Tell the parent where the window is: at most every 100 ms, and always the last one (a new
+  // series right after another must not leave the parent reading the old window).
+  const vpNotice = useRef<{ at: number; pending: Viewport | null; timer: number | null }>({
+    at: 0,
+    pending: null,
+    timer: null,
+  });
+  const noticeViewport = (v: Viewport) => {
+    const n = vpNotice.current;
+    n.pending = v;
+    const wait = 100 - (Date.now() - n.at);
+    const send = () => {
+      n.timer = null;
+      const p = n.pending;
+      n.pending = null;
+      if (!p) return;
+      n.at = Date.now();
+      latest.current.onViewport?.(p);
+    };
+    if (wait <= 0) send();
+    else if (n.timer === null) n.timer = setTimeout(send, wait) as unknown as number;
+  };
+  useEffect(() => {
+    const n = vpNotice.current;
+    return () => {
+      if (n.timer !== null) clearTimeout(n.timer);
+    };
+  }, []);
+  const reportsViewport = !!onViewport;
   useAnimatedReaction(
     () => vp.get(),
     (v) => {
-      if (!onViewport) return;
-      const now = Date.now();
-      if (now - lastNotice.get() < 100) return;
-      lastNotice.set(now);
-      scheduleOnRN(onViewport, v);
+      if (reportsViewport) scheduleOnRN(noticeViewport, v);
     },
   );
 
-  // Gesture worklets call back into JavaScript; they read the latest props from here.
-  const latest = useRef({ model, width, onSelection, onMarkers });
-  useEffect(() => {
-    latest.current = { model, width, onSelection, onMarkers };
-  });
+  const selectDrawing = (id: string) => {
+    latest.current.onDrawingSelect?.(id || null);
+    haptics.selection();
+  };
+  const commitDrawing = (d: Drawing, created: boolean) => {
+    latest.current.onDrawingCommit?.(d, created);
+    haptics.selection();
+  };
 
   const notify = (c: number, a: number, b: number) => {
     latest.current.onSelection({
@@ -302,6 +412,59 @@ export function ChartView({
     'worklet';
     const l = layoutChart(modelSV.get(), widthSV.get(), height, options);
     return { l, plot: l.panes[0] };
+  };
+
+  /** The main pane's mapping, as the drawings need it. */
+  const drawCtx = (): DrawContext => {
+    'worklet';
+    const { plot } = plotOf();
+    const m = modelSV.get();
+    const s = paneScale(
+      m.panes[0],
+      vp.get(),
+      m.times.length,
+      plot.y,
+      plot.height,
+      PAD_TOP,
+      PAD_BOTTOM,
+    );
+    return { times: m.times, vp: vp.get(), plot, s };
+  };
+
+  const putDraft = (d: Drawing) => {
+    'worklet';
+    const list = drawingsSV.get();
+    const at = list.findIndex((x) => x.id === d.id);
+    drawingsSV.set(at >= 0 ? list.map((x) => (x.id === d.id ? d : x)) : [...list, d]);
+    editDraft.set(d);
+  };
+
+  /** A drawing being made by a drag from `a` to `b`. */
+  const shapeFromDrag = (
+    kind: DrawingKind,
+    a: Anchor,
+    b: Anchor,
+    c: DrawContext,
+    id: string,
+  ): Drawing => {
+    'worklet';
+    const base = newDrawing(kind, a, c, id, colorSV.get(), Date.now());
+    if (kind === 'hline') return { ...base, points: [{ t: a.t, p: b.p }] };
+    if (kind === 'trend') return { ...base, points: [a, b] };
+    if (kind === 'channel') {
+      // The parallel line starts a little above the base; its handle then sets the width.
+      const mid = { t: (a.t + b.t) / 2, p: (a.p + b.p) / 2 };
+      const y = yOfPrice(mid.p, c) - c.s.height * 0.12;
+      return { ...base, points: [a, b, { t: mid.t, p: priceAtY(y, c) }] };
+    }
+    const end =
+      indexOfTime(c.times, b.t) > indexOfTime(c.times, a.t) ? b.t : timeAfter(c.times, a.t, 1);
+    return { ...base, points: [a, { t: end, p: a.p }] };
+  };
+
+  const newId = () => {
+    'worklet';
+    return `d${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
   };
 
   const setCross = (x: number) => {
@@ -389,6 +552,25 @@ export function ChartView({
       cancelAnimation(decayFrom);
       decaying.set(false);
       panStart.set(vp.get());
+      editMode.set(0);
+      editDraft.set(null);
+      if (drawingsOn) {
+        const c = drawCtx();
+        if (toolSV.get() !== '') {
+          // A new drawing: it appears once the finger moves (a tap is handled by the tap).
+          editAnchor.set(anchorAt(e.x, e.y, c, pricesOf(modelSV.get()), magnetSV.get()));
+          editMode.set(3);
+          return;
+        }
+        const hit = hitTest(drawingsSV.get(), selectedSV.get(), e.x, e.y, c);
+        if (hit && hit.id === selectedSV.get()) {
+          const d = drawingsSV.get().find((x) => x.id === hit.id) ?? null;
+          editStart.set(d);
+          editHandle.set(hit.handle);
+          editMode.set(hit.handle >= 0 ? 1 : 2);
+          return;
+        }
+      }
       if (ruler && !crossMode.get()) {
         const { plot } = plotOf();
         const i = nearestIndex(e.x, vp.get(), plot, limitsSV.get().count);
@@ -399,6 +581,30 @@ export function ChartView({
     },
     onUpdate: (e) => {
       'worklet';
+      const edit = editMode.get();
+      if (edit !== 0) {
+        const c = drawCtx();
+        const at = anchorAt(e.x, e.y, c, pricesOf(modelSV.get()), magnetSV.get());
+        if (edit === 3) {
+          const kind = toolSV.get() as DrawingKind;
+          const id = editDraft.get()?.id ?? newId();
+          const d = shapeFromDrag(kind, editAnchor.get(), at, c, id);
+          if (!editDraft.get()) {
+            selectedSV.set(id);
+            editHandle.set(kind === 'hline' ? 0 : 1);
+          }
+          putDraft(d);
+          return;
+        }
+        const start = editStart.get();
+        if (!start) return;
+        putDraft(
+          edit === 1
+            ? withHandle(start, editHandle.get(), at)
+            : moved(start, start, e.translationX, e.translationY, c),
+        );
+        return;
+      }
       if (crossMode.get()) {
         setCross(e.x);
         return;
@@ -417,6 +623,8 @@ export function ChartView({
     },
     onDeactivate: (e) => {
       'worklet';
+      // A drawing being shaped has no momentum; the finalize below saves it.
+      if (editMode.get() !== 0) return;
       if (crossMode.get() || ruler) return;
       const { plot } = plotOf();
       const v = vp.get();
@@ -439,6 +647,18 @@ export function ChartView({
           },
         ),
       );
+    },
+    onFinalize: () => {
+      'worklet';
+      // Save what the finger shaped. A touch that never became a drag leaves nothing (the
+      // tap handles it).
+      const edit = editMode.get();
+      if (edit === 0) return;
+      const d = editDraft.get();
+      editMode.set(0);
+      editHandle.set(-1);
+      editDraft.set(null);
+      if (d) scheduleOnRN(commitDrawing, d, edit === 3);
     },
   });
 
@@ -463,6 +683,8 @@ export function ChartView({
     maxDistance: 12,
     onActivate: (e) => {
       'worklet';
+      // A finger held on a drawing (or with a tool) is about to shape it, not to read.
+      if (editMode.get() !== 0) return;
       crossMode.set(true);
       setCross(e.x);
     },
@@ -477,6 +699,31 @@ export function ChartView({
       if (l.markerY > 0 && e.y >= l.markerY && e.y < l.timeY && modelSV.get().markers?.length) {
         scheduleOnRN(tapMarkers, e.x);
         return;
+      }
+      if (drawingsOn) {
+        const c = drawCtx();
+        const kind = toolSV.get();
+        if (kind !== '') {
+          const at = anchorAt(e.x, e.y, c, pricesOf(modelSV.get()), magnetSV.get());
+          const d = newDrawing(kind as DrawingKind, at, c, newId(), colorSV.get(), Date.now());
+          drawingsSV.set([...drawingsSV.get(), d]);
+          selectedSV.set(d.id);
+          scheduleOnRN(commitDrawing, d, true);
+          return;
+        }
+        const hit = hitTest(drawingsSV.get(), selectedSV.get(), e.x, e.y, c);
+        if (hit) {
+          if (hit.id !== selectedSV.get()) {
+            selectedSV.set(hit.id);
+            scheduleOnRN(selectDrawing, hit.id);
+          }
+          return;
+        }
+        if (selectedSV.get() !== '') {
+          selectedSV.set('');
+          scheduleOnRN(selectDrawing, '');
+          return;
+        }
       }
       clear();
     },
@@ -520,6 +767,15 @@ export function ChartView({
           highWord,
           lowWord,
           verticalGrid,
+          drawings: drawingsOn
+            ? {
+                drawings: drawingsSV.get(),
+                selected: selectedSV.get(),
+                handle: editMode.get() === 1 || editMode.get() === 3 ? editHandle.get() : -1,
+                moving: editMode.get() === 2,
+                crossLabels: marksSV.get().cross,
+              }
+            : undefined,
         });
       },
       { width: Math.max(1, w), height },

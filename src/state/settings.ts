@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { kvStorage } from '@/lib/storage';
 import type { EngineOptions } from '@/data/engine';
 import type { CandlePeriod } from '@/chart/core/candles';
+import type { Drawing } from '@/chart/core/drawings';
 import type { ScaleMode } from '@/chart/core/types';
 import type { ChartType, IndicatorChoice } from '@/chart/models/full';
 import type { ChartMode } from '@/data/view/chart';
@@ -93,6 +94,10 @@ interface SettingsState {
   plans: Record<string, InvestmentPlan>;
   /** Goals per portfolio (Hedef planlama). */
   goals: Record<string, Goal[]>;
+  /** Tam ekran grafik: the user's drawings on each asset's chart (by asset id). */
+  chartDrawings: Record<string, Drawing[]>;
+  /** Drawings snap to the candles' open, high, low and close. */
+  drawingMagnet: boolean;
 
   setThemePreference: (preference: ThemePreference) => void;
   setColorBlindSafe: (value: boolean) => void;
@@ -117,6 +122,8 @@ interface SettingsState {
   setActivePortfolioId: (id: string | null) => void;
   setPlan: (portfolioId: string, plan: InvestmentPlan | null) => void;
   setGoals: (portfolioId: string, goals: Goal[]) => void;
+  setDrawings: (assetId: string, drawings: Drawing[]) => void;
+  setDrawingMagnet: (v: boolean) => void;
 }
 
 export const useSettings = create<SettingsState>()(
@@ -146,6 +153,8 @@ export const useSettings = create<SettingsState>()(
       activePortfolioId: null,
       plans: {},
       goals: {},
+      chartDrawings: {},
+      drawingMagnet: true,
 
       setThemePreference: (themePreference) => set({ themePreference }),
       setColorBlindSafe: (colorBlindSafe) => set({ colorBlindSafe }),
@@ -184,6 +193,14 @@ export const useSettings = create<SettingsState>()(
           return { plans };
         }),
       setGoals: (id, goals) => set((s) => ({ goals: { ...s.goals, [id]: goals } })),
+      setDrawings: (id, drawings) =>
+        set((s) => {
+          const chartDrawings = { ...s.chartDrawings };
+          if (drawings.length) chartDrawings[id] = drawings;
+          else delete chartDrawings[id];
+          return { chartDrawings };
+        }),
+      setDrawingMagnet: (drawingMagnet) => set({ drawingMagnet }),
     }),
     {
       name: 'settings',
@@ -214,6 +231,8 @@ export const useSettings = create<SettingsState>()(
         activePortfolioId: s.activePortfolioId,
         plans: s.plans,
         goals: s.goals,
+        chartDrawings: s.chartDrawings,
+        drawingMagnet: s.drawingMagnet,
       }),
     },
   ),
@@ -234,6 +253,7 @@ export function settingsForBackup() {
     depositRate: s.depositRate,
     plans: s.plans,
     goals: s.goals,
+    chartDrawings: s.chartDrawings,
   };
 }
 
