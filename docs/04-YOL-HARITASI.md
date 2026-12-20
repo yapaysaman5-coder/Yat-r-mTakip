@@ -299,7 +299,7 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Günlük açılış/en yüksek/en düşük fiyatların saklanması (şema 3; varlık mum grafiği için)
 - [x] Döviz varlığı: Dolar ve Euro tutulabilir (Döviz sekmesi, rengi, dağılımı, planı; para birimi dağılımında tuttuğu dövizle sayılır)
 - [x] Dolar bazında gösterim: ana ekran her günün kuruyla $ (₺/$ anahtarı, dolarla tutulan defter, nakitte kur etkisi, gün içi dahil; BES TL kalır)
-- [ ] Aşama 3 · Tam ekran grafik: yakınlaştırma/kaydırma, cetvel, mum, log ölçek, ölçüt katmanı, göstergeler, hedef çizgisi
+- [x] Aşama 3 · Tam ekran grafik: yakınlaştırma/kaydırma, cetvel, mum (gün/hafta/ay), log ve % ölçek, karşılaştırma katmanı, göstergeler (HO, ÜO, Bollinger, zirveden düşüş, RSI), hedef çizgisi; varlık fiyatı mum grafiği; ekranı döndürme ([önizleme](onizleme/grafik/))
 
 ## Faz 11: Yayına Hazırlık
 

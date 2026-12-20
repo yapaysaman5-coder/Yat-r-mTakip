@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -27,6 +27,11 @@ export interface SheetProps {
   title?: string;
   subtitle?: string;
   children?: ReactNode;
+  /**
+   * Long content: the sheet stops below the status bar and its content scrolls; it is then
+   * dragged closed by the handle and the title.
+   */
+  scroll?: boolean;
 }
 
 const CLOSE_DISTANCE = 110;
@@ -34,11 +39,12 @@ const CLOSE_VELOCITY = 900;
 
 /**
  * Bottom sheet: springs up from the bottom, closes on backdrop tap, Android back,
- * or a downward drag.
+ * or a downward drag (`scroll`: content taller than the screen scrolls).
  */
-export function Sheet({ visible, onClose, title, subtitle, children }: SheetProps) {
+export function Sheet({ visible, onClose, title, subtitle, children, scroll }: SheetProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const screen = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
   const [height, setHeight] = useState(0);
   const progress = useSharedValue(0);
@@ -85,6 +91,44 @@ export function Sheet({ visible, onClose, title, subtitle, children }: SheetProp
 
   if (!mounted) return null;
 
+  const frame = {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingHorizontal: GUTTER,
+    paddingBottom: insets.bottom + space.xl,
+    boxShadow: softShadow(colors.shadow, 3),
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: colors.border,
+  };
+  const head = (
+    <>
+      <View style={{ alignItems: 'center', paddingTop: space.sm + 2, paddingBottom: space.md }}>
+        <View
+          style={{
+            width: 42,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: colors.borderStrong,
+          }}
+        />
+      </View>
+      {title ? (
+        <View style={{ marginBottom: space.lg, gap: 2 }}>
+          <Text variant="title2" accessibilityRole="header">
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="footnote" tone="secondary">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+
   return (
     <Modal
       visible
@@ -110,50 +154,36 @@ export function Sheet({ visible, onClose, title, subtitle, children }: SheetProp
           />
         </Animated.View>
         <View style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
-          <GestureDetector gesture={pan}>
+          {scroll ? (
             <Animated.View
               onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
               accessibilityViewIsModal
               style={[
-                {
-                  backgroundColor: colors.surface,
-                  borderTopLeftRadius: radius.xl,
-                  borderTopRightRadius: radius.xl,
-                  paddingHorizontal: GUTTER,
-                  paddingBottom: insets.bottom + space.xl,
-                  boxShadow: softShadow(colors.shadow, 3),
-                  borderWidth: 1,
-                  borderBottomWidth: 0,
-                  borderColor: colors.border,
-                },
+                frame,
+                { maxHeight: screen.height - insets.top - space.lg, paddingBottom: 0 },
                 sheetStyle,
               ]}>
-              <View
-                style={{ alignItems: 'center', paddingTop: space.sm + 2, paddingBottom: space.md }}>
-                <View
-                  style={{
-                    width: 42,
-                    height: 5,
-                    borderRadius: 3,
-                    backgroundColor: colors.borderStrong,
-                  }}
-                />
-              </View>
-              {title ? (
-                <View style={{ marginBottom: space.lg, gap: 2 }}>
-                  <Text variant="title2" accessibilityRole="header">
-                    {title}
-                  </Text>
-                  {subtitle ? (
-                    <Text variant="footnote" tone="secondary">
-                      {subtitle}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-              {children}
+              <GestureDetector gesture={pan}>
+                <View>{head}</View>
+              </GestureDetector>
+              <ScrollView
+                style={{ flexGrow: 0, flexShrink: 1 }}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
+                {children}
+              </ScrollView>
             </Animated.View>
-          </GestureDetector>
+          ) : (
+            <GestureDetector gesture={pan}>
+              <Animated.View
+                onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+                accessibilityViewIsModal
+                style={[frame, sheetStyle]}>
+                {head}
+                {children}
+              </Animated.View>
+            </GestureDetector>
+          )}
         </View>
       </GestureHandlerRootView>
     </Modal>

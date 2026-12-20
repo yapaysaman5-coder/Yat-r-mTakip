@@ -7,7 +7,7 @@
  * highest and last point (M4): what is drawn is identical to drawing every point, so peaks
  * and dips are never smoothed away.
  */
-import { formatTick, logTicks, niceStep, niceTicks, valueToY } from './scale';
+import { formatTick, formatValue, logTicks, niceStep, niceTicks, valueToY } from './scale';
 import type { Pane, Rect, Series, Viewport } from './types';
 import { barSpacing, visibleIndices, xOf } from './viewport';
 
@@ -18,14 +18,17 @@ export interface PathSink {
   addRect(rect: { x: number; y: number; width: number; height: number }): unknown;
 }
 
-/** Vertical mapping of one pane. In percent mode values stay raw; only the labels change. */
+/**
+ * Vertical mapping of one pane. In percent mode (and on a `relative` pane) values stay raw;
+ * only the labels change.
+ */
 export interface PaneScale {
   min: number;
   max: number;
   top: number;
   height: number;
   log: boolean;
-  /** Percent mode: the value that reads as 0 % (first visible point); 0 otherwise. */
+  /** Percent mode / relative pane: the value that reads as 0 % (first visible point); 0 otherwise. */
   pctBase: number;
 }
 
@@ -39,10 +42,10 @@ const isNum = (v: number) => {
   return v === v && v !== Infinity && v !== -Infinity;
 };
 
-function extendRange(values: readonly number[], a: number, b: number, r: number[]) {
+function extendRange(values: readonly number[], a: number, b: number, r: number[], k = 1) {
   'worklet';
   for (let i = a; i <= b; i++) {
-    const v = values[i];
+    const v = values[i] * k;
     if (isNum(v)) {
       if (v < r[0]) r[0] = v;
       if (v > r[1]) r[1] = v;
@@ -50,7 +53,7 @@ function extendRange(values: readonly number[], a: number, b: number, r: number[
   }
 }
 
-function seriesRange(s: Series, a: number, b: number, r: number[]) {
+function seriesRange(s: Series, a: number, b: number, r: number[], k = 1) {
   'worklet';
   if (s.kind === 'candles') {
     extendRange(s.low, a, b, r);
@@ -60,8 +63,21 @@ function seriesRange(s: Series, a: number, b: number, r: number[]) {
     if (r[0] > 0) r[0] = 0;
     if (r[1] < 0) r[1] = 0;
   } else {
-    extendRange(s.values, a, b, r);
+    extendRange(s.values, a, b, r, k);
   }
+}
+
+/** Labels written as the change from the first visible point. */
+export function isRelative(pane: Pane): boolean {
+  'worklet';
+  return pane.scale === 'percent' || pane.relative === true;
+}
+
+function firstVisibleOf(values: readonly number[], vp: Viewport, count: number): number {
+  'worklet';
+  const start = Math.max(0, Math.ceil(vp.from - 1e-9));
+  for (let i = start; i < count; i++) if (isNum(values[i])) return values[i];
+  return NaN;
 }
 
 /** First finite value of the pane's first series inside the window (percent mode's 0 %). */
@@ -69,10 +85,27 @@ export function firstVisible(pane: Pane, vp: Viewport, count: number): number {
   'worklet';
   const s = pane.series[0];
   if (!s) return 0;
-  const values = s.kind === 'candles' ? s.close : s.values;
-  const start = Math.max(0, Math.ceil(vp.from - 1e-9));
-  for (let i = start; i < count; i++) if (isNum(values[i])) return values[i];
-  return 0;
+  const v = firstVisibleOf(s.kind === 'candles' ? s.close : s.values, vp, count);
+  return isNum(v) ? v : 0;
+}
+
+/**
+ * A comparison line's factor: it starts where the pane's first series is at the window's left
+ * edge (NaN when either has no visible value). 1 for any other series.
+ */
+export function compareFactor(pane: Pane, series: Series, vp: Viewport, count: number): number {
+  'worklet';
+  if (series.kind !== 'line' || !series.compare) return 1;
+  const main = firstVisible(pane, vp, count);
+  const own = firstVisibleOf(series.values, vp, count);
+  return isNum(own) && own !== 0 && main !== 0 ? main / own : NaN;
+}
+
+/** A value as the pane writes it: its own format, or the change from the window's start. */
+export function labelOf(v: number, pane: Pane, s: PaneScale): string {
+  'worklet';
+  if (isRelative(pane) && s.pctBase > 0) return formatValue(v / s.pctBase - 1, { kind: 'percent' });
+  return formatValue(v, pane.format);
 }
 
 /**
@@ -91,7 +124,10 @@ export function paneScale(
   'worklet';
   const [a, b] = visibleIndices(vp, count);
   const r = [Infinity, -Infinity];
-  for (const s of pane.series) seriesRange(s, a, b, r);
+  for (const s of pane.series) {
+    const k = compareFactor(pane, s, vp, count);
+    if (isNum(k)) seriesRange(s, a, b, r, k);
+  }
   const dataSpan = r[1] - r[0];
   // Bases (net invested, zero): kept in view, unless (soft) they would squash the line.
   const extra = [Infinity, -Infinity];
@@ -149,7 +185,7 @@ export function paneScale(
     min -= padBottom * per;
     max += padTop * per;
   }
-  const pctBase = pane.scale === 'percent' ? firstVisible(pane, vp, count) : 0;
+  const pctBase = isRelative(pane) ? firstVisible(pane, vp, count) : 0;
   return { min, max, top, height, log, pctBase };
 }
 
@@ -164,7 +200,8 @@ export function valueTicks(pane: Pane, s: PaneScale, gap: number): AxisTick[] {
   'worklet';
   const count = Math.max(2, Math.floor(s.height / gap));
   const out: AxisTick[] = [];
-  if (pane.scale === 'percent' && s.pctBase > 0) {
+  // Round changes from the window's start (on a log scale they are placed by the log map).
+  if (isRelative(pane) && s.pctBase > 0) {
     const lo = s.min / s.pctBase - 1;
     const hi = s.max / s.pctBase - 1;
     const step = niceStep(hi - lo, count);
@@ -198,6 +235,8 @@ export function traceLine(
   plot: Rect,
   s: PaneScale,
   step = false,
+  /** Every value times this (a comparison line, see `compareFactor`). */
+  k = 1,
 ): [number, number] {
   'worklet';
   const [a, b] = visibleIndices(vp, values.length);
@@ -215,7 +254,7 @@ export function traceLine(
   let drawnX = NaN;
   const emit = (i: number) => {
     const x = xOf(i, vp, plot);
-    const y = yOf(values[i], s);
+    const y = yOf(values[i] * k, s);
     if (!started) {
       sink.moveTo(x, y);
       started = true;
@@ -243,7 +282,7 @@ export function traceLine(
     }
     if (step) {
       const x = xOf(i, vp, plot);
-      const y = yOf(v, s);
+      const y = yOf(v * k, s);
       if (!started) {
         sink.moveTo(x, y);
         started = true;

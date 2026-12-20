@@ -3,6 +3,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { kvStorage } from '@/lib/storage';
 import type { EngineOptions } from '@/data/engine';
+import type { CandlePeriod } from '@/chart/core/candles';
+import type { ScaleMode } from '@/chart/core/types';
+import type { ChartType, IndicatorChoice } from '@/chart/models/full';
 import type { ChartMode } from '@/data/view/chart';
 import { DEFAULT_FEES, type FeeSettings } from '@/data/fees';
 import type { Goal } from '@/data/view/goalView';
@@ -19,6 +22,36 @@ export type HoldingSort = 'value' | 'dailyPercent' | 'totalPercent' | 'name';
 
 const HOLDING_SORT_CYCLE: HoldingSort[] = ['value', 'dailyPercent', 'totalPercent', 'name'];
 
+/** Tam ekran grafik: the last choices (one set for the portfolio, one for assets). */
+export interface FullChartPrefs {
+  type: ChartType;
+  scale: ScaleMode;
+  period: CandlePeriod;
+  indicators: IndicatorChoice[];
+  /** Benchmarks drawn in Getiri mode. */
+  compare: string[];
+  /** Değer mode: the first goal's target as a line. */
+  goal: boolean;
+}
+
+export const DEFAULT_PORTFOLIO_CHART: FullChartPrefs = {
+  type: 'line',
+  scale: 'linear',
+  period: 'week',
+  indicators: [],
+  compare: ['xu100'],
+  goal: true,
+};
+
+export const DEFAULT_ASSET_CHART: FullChartPrefs = {
+  type: 'candles',
+  scale: 'linear',
+  period: 'day',
+  indicators: [{ id: 'sma', params: { n: 50 } }],
+  compare: [],
+  goal: false,
+};
+
 interface SettingsState {
   themePreference: ThemePreference;
   colorBlindSafe: boolean;
@@ -31,6 +64,8 @@ interface SettingsState {
   homeChartMode: ChartMode;
   /** The home screen in lira or in dollars, each day at its own rate (§20). */
   displayCurrency: 'TRY' | 'USD';
+  portfolioChart: FullChartPrefs;
+  assetChart: FullChartPrefs;
   /** Yearly net deposit rate for the "Mevduat" comparison (0.4 = %40). */
   depositRate: number;
   /** "Ya Olsaydı?" in TL or in US dollars. */
@@ -67,6 +102,7 @@ interface SettingsState {
   cycleHoldingSort: () => void;
   setHomeChartMode: (m: ChartMode) => void;
   setDisplayCurrency: (c: 'TRY' | 'USD') => void;
+  setChartPrefs: (which: 'portfolioChart' | 'assetChart', p: Partial<FullChartPrefs>) => void;
   setDepositRate: (rate: number) => void;
   setCostMethod: (m: EngineOptions['method']) => void;
   setFees: (f: FeeSettings) => void;
@@ -94,6 +130,8 @@ export const useSettings = create<SettingsState>()(
       holdingSort: 'value',
       homeChartMode: 'value',
       displayCurrency: 'TRY',
+      portfolioChart: DEFAULT_PORTFOLIO_CHART,
+      assetChart: DEFAULT_ASSET_CHART,
       depositRate: 0.4,
       whatIfCurrency: 'TRY',
       whatIfBasis: 'flows',
@@ -125,6 +163,7 @@ export const useSettings = create<SettingsState>()(
         }),
       setHomeChartMode: (homeChartMode) => set({ homeChartMode }),
       setDisplayCurrency: (displayCurrency) => set({ displayCurrency }),
+      setChartPrefs: (which, p) => set((s) => ({ [which]: { ...s[which], ...p } })),
       setDepositRate: (depositRate) => set({ depositRate }),
       setCostMethod: (costMethod) => set({ costMethod }),
       setFees: (fees) => set({ fees }),
@@ -159,6 +198,8 @@ export const useSettings = create<SettingsState>()(
         holdingSort: s.holdingSort,
         homeChartMode: s.homeChartMode,
         displayCurrency: s.displayCurrency,
+        portfolioChart: s.portfolioChart,
+        assetChart: s.assetChart,
         depositRate: s.depositRate,
         whatIfCurrency: s.whatIfCurrency,
         whatIfBasis: s.whatIfBasis,

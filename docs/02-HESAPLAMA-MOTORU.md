@@ -798,6 +798,92 @@ Kod: `src/domain/intraday.ts` (hesap), `src/data/service/intraday.ts` (fiyatlar)
   kapalıyken bile kurgusal fiyat değişmişse bu hareket bütün güne yayılır. Gerçek varlıklar
   için kurgusal çubuk asla kullanılmaz.
 
+### 18.9 Tam Ekran Grafik
+
+Kod: `src/chart/core/candles.ts` (mumlar), `src/chart/models/full.ts` (çizim modeli),
+`src/chart/models/fullReading.ts` (üst bilgi), `src/app/grafik.tsx` (ekran). Testler:
+`src/chart/__tests__/full.test.ts`.
+
+Ana karttaki ve varlık sayfasındaki genişlet düğmesiyle açılır. Tek parmak pencereyi kaydırır,
+iki parmak yakınlaştırır, basılı tutmak noktayı okur, çift dokunmak hepsini gösterir. Cetvel
+açıkken tek parmak iki nokta arasını ölçer. Grafik türü, mum süresi, ölçek ve göstergeler
+hatırlanır (portföy ve varlık için ayrı).
+
+**Grafik türü ve ölçek**
+
+| Mod | Çizgi / Alan | Mum | Ölçek |
+|---|---|---|---|
+| Değer | Çizgi net yatırılana göre renklenir; alan tek renk. Net yatırılan kesik çizgi | Yok | Doğrusal, log, % |
+| K/Z | Çizgi 0'a göre renklenir | K/Z serisinin mumları | Doğrusal |
+| Getiri % | Birim değer `U` tek renk; eksen penceredeki ilk noktadan % | `U` mumları | Doğrusal, log |
+
+- Değer modunda mum çizilmez: para girişi ve çıkışı mumu yükseliş ya da düşüş gibi gösterirdi.
+- **% ölçek:** Etiketler pencerenin ilk görünen noktasından değişimdir: `v / v(ilk) − 1`.
+  Pencere kaydıkça 0 noktası da kayar. Getiri modunda bu hep açıktır; log ölçekte de çalışır.
+
+**Mumlar (gün, hafta, ay)**
+
+Günlük noktalar döneme göre gruplanır. Hafta ISO haftasıdır (pazartesi başlar), ay takvim
+ayıdır.
+
+- **Kapanış** dönemin son kapanışıdır.
+- **Açılış** ilk günün kendi açılışıdır. Kaynak vermediyse önceki kapanış, o da yoksa ilk
+  kapanış kullanılır. Portföy serisinin açılışı yoktur; mumlar birbirine bağlanır.
+- **En yüksek / en düşük** günlerin kendi en yüksek ve en düşükleridir; bilinmiyorsa kapanışlar
+  kullanılır. Gövdenin içine düşmez.
+- Bir mum, çizildiği **kapanış** noktasını temsil eder. Okuma, cetvel ve % ekseninin 0'ı bu
+  noktadan ölçülür; üst bilgi ile eksen her zaman aynı değişimi okur.
+- Penceredeki **en yüksek ve en düşük** etiketleri mumda fitillerden okunur.
+- Mumun okumasında açılış (A), en yüksek (Y), en düşük (D), kapanış (K) ve mumun değişimi
+  yazılır. K/Z mumunda değişim tutardır (`K − A`), Getiri mumunda yüzdedir (`K / A − 1`).
+- Aynı mumun farklı günlerindeki aynı tür kayıtlar tek rozette birleşir; dokununca hepsi
+  listelenir.
+
+**Üst bilgi**
+
+| Durum | Ölçülen aralık | Yazılanlar |
+|---|---|---|
+| Seçim yok | Görünen pencerenin ilk ve son noktası | Değer / K/Z / getiri, gün sayısı, en derin düşüş |
+| Basılı tutma | Pencerenin ilk noktasından o noktaya | O noktanın değeri ("pencere başından"), mumda A/Y/D/K |
+| Cetvel | İki nokta arası | §18.5'teki ölçüm, 90 gün ve üzerinde yıllık hız |
+
+Hesap §18.4 ve §18.5'tekiyle aynıdır: K/Z'ye para hareketi girmez, getiri zaman ağırlıklıdır.
+Varlıkta fiyattan okunur: `fiyat(b) − fiyat(a)`, `fiyat(b) / fiyat(a) − 1`.
+
+**Göstergeler** (`src/chart/core/indicators.ts`)
+
+| Gösterge | Formül | Yer |
+|---|---|---|
+| Hareketli ortalama (HO n) | Son `n` değerin ortalaması | Fiyatın üstünde |
+| Üssel ortalama (ÜO n) | `e(t) = e(t−1) + k × (v(t) − e(t−1))`, `k = 2/(n+1)`; ilk değer HO n | Fiyatın üstünde |
+| Bollinger (BB n) | HO n ± 2 × standart sapma (son `n` değer) | Fiyatın üstünde |
+| Zirveden düşüş | `v(t) / max(v(0..t)) − 1` | Alt panel |
+| RSI n (yalnız varlık) | Wilder ortalamasıyla `100 − 100 / (1 + ort. artış / ort. azalış)`; 30 ve 70 çizgili | Alt panel |
+
+- Göstergeler grafiğin çizdiği noktalarla hesaplanır: mum seçiliyse mum kapanışlarıyla.
+- Portföyde **zirveden düşüş**, değerle değil birim değerle (`U`) ölçülür. Para yatırmak
+  yükseliş, çekmek düşüş sayılmaz.
+- Göstergeler geçmişi anlatır; al-sat sinyali olarak sunulmaz.
+
+**Karşılaştırma (Getiri modu)**
+
+Seçilen göstergeler (BIST 100, altın, enflasyon, döviz…) aynı günlerin fiyatlarıyla çizilir.
+Her çizgi, pencerenin ilk görünen noktasında portföyle aynı yerden başlar:
+`çizgi(t) = P(t) × U(ilk) / P(ilk)`. Böylece eksendeki % ikisi için de aynı günden ölçülür.
+Dolar bazında gösterimde karşılaştırmalar da dolara çevrilir (§20). Bu bir karşılaştırmadır,
+tavsiye değildir.
+
+**Hedef çizgisi (Değer modu)**
+
+Plan › Hedefler'deki ilk hedefin tutarı yatay çizgi olarak çizilir. Hedef lira cinsindendir;
+dolar bazında gösterimde çizilmez.
+
+**Varlık grafiği**
+
+Kayıtlı günlük fiyatlar (açılış, en yüksek, en düşük biliniyorsa onlarla) çizilir. Pozisyon
+varsa ortalama maliyet kesik çizgidir; çizgi türünde renk bu maliyetin üstünde yeşil, altında
+kırmızıdır. Fiyat varlığın kendi para birimindedir.
+
 ## 19. Döviz Varlığı (20 Aralık 2026)
 
 Kod: `src/data/view/assetKind.ts`. Testler: `src/data/__tests__/currency.test.ts`.

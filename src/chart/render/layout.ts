@@ -97,10 +97,15 @@ export function axisWidthFor(
 ): number {
   let widest = 0;
   for (const pane of model.panes) {
+    const relative = pane.scale === 'percent' || pane.relative;
     for (const series of pane.series) {
       const [lo, hi] = seriesExtremes(series);
       if (!Number.isFinite(lo)) continue;
-      for (const v of [lo, hi]) widest = Math.max(widest, measure(formatValue(v, pane.format)));
+      // A relative pane writes changes; the widest is about the whole range's change.
+      const texts = relative
+        ? [formatValue(lo > 0 ? hi / lo - 1 : 0, { kind: 'percent' }), '-%99,99']
+        : [lo, hi].map((v) => formatValue(v, pane.format));
+      for (const t of texts) widest = Math.max(widest, measure(t));
     }
     for (const l of pane.lines ?? []) {
       if (l.label) widest = Math.max(widest, measure(l.label));

@@ -37,6 +37,12 @@ export interface LineSeries extends LineStyle {
   values: readonly number[];
   /** Hold the value until the next point (net invested, a target that changes). */
   step?: boolean;
+  /**
+   * A comparison (TradingView's "compare"): drawn from where the pane's first series is at the
+   * window's left edge, so both start together and only their moves differ. Moves with the
+   * window; the values themselves can be in any unit (an index, a price in another currency).
+   */
+  compare?: boolean;
 }
 
 /** A line with a soft fill below it. */
@@ -104,6 +110,11 @@ export interface Pane {
   series: Series[];
   format: ValueFormat;
   scale?: ScaleMode;
+  /**
+   * Write values as the change from the first visible point (as the `percent` scale does), on
+   * a linear or log scale. For a return index, whose own numbers mean nothing.
+   */
+  relative?: boolean;
   /** Levels that must stay inside the value range (0 for a P/L chart). */
   include?: number[];
   /**

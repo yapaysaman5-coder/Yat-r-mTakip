@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CircleAlert, Scissors, Star } from 'lucide-react-native';
+import { CircleAlert, Maximize2, Scissors, Star } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -278,6 +278,15 @@ export default function AssetScreen() {
               />
             ))}
           </View>
+          {values.length > 1 ? (
+            <IconButton
+              icon={Maximize2}
+              size={34}
+              variant="plain"
+              accessibilityLabel="Tam ekran grafik: mum, göstergeler, ölçüm"
+              onPress={() => router.push({ pathname: '/grafik', params: { varlik: id } })}
+            />
+          ) : null}
         </View>
         <View
           style={{

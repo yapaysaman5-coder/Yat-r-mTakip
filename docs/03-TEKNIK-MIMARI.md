@@ -105,13 +105,34 @@ Katmanlar, bağımlılık yönü yukarıdan aşağıya:
 | | `core/timeAxis.ts` | İstanbul saatine göre zaman etiketleri; yıl > ay > hafta > gün > saat önceliğiyle çakışmasız seçim |
 | | `core/indicators.ts` | Gösterge kaydı: HO, ÜO, Bollinger, zirveden düşüş, RSI (yenisi tek kayıtla eklenir) |
 | | `core/stats.ts`, `core/markers.ts` | En yüksek/düşük, en derin düşüş, yıllık hız; işaretlerin çakışmadan yerleşmesi |
-| Modeller | `models/portfolio.ts` | Portföy verisini (`HomeChart`) seçilen moda göre `ChartModel`'e çevirir |
+| | `core/candles.ts` | Günlük noktaları gün/hafta/ay mumlarına gruplar; her mum hangi günlerden yapıldığını bilir |
+| Modeller | `models/portfolio.ts` | Portföy verisini (`HomeChart`) seçilen moda göre `ChartModel`'e çevirir (ana kart) |
+| | `models/full.ts` | Tam ekran: portföy ve varlık için tür (çizgi/alan/mum), ölçek, göstergeler, karşılaştırma, hedef ve maliyet çizgisi, açıklama listesi |
+| | `models/fullReading.ts` | Görünen pencereyi, imleci ve cetveli kaynak günlere çevirir (üst bilgi) |
 | Çizim | `render/layout.ts`, `render/draw.ts`, `render/theme.ts` | Yerleşim (değer ekseni genişliği en uzun etikete göre), tek worklet'te tüm çizim (Skia `Picture`) |
 | Bileşen | `render/ChartView.tsx` | Skia tuvali + Gesture Handler v3; iki etkileşim biçimi (aşağıda) |
 
 **Seri türleri:** çizgi (basamaklı olabilir), alan, taban çizgisi (TradingView "Baseline": bir
 seviyenin ya da serinin üstü yeşil, altı kırmızı), mum, sütun. Ölçek doğrusal, log ya da yüzde
 olabilir. Bir grafik birden çok bölmeden oluşabilir (ör. altta zirveden düşüş, RSI).
+
+**Göreli bölme ve karşılaştırma (Aşama 3):**
+- `Pane.relative`: etiketler pencerenin ilk görünen noktasından % değişimdir; doğrusal ve log
+  ölçekte çalışır. Getiri modu bunu kullanır.
+- `LineSeries.compare`: çizgi, pencerenin sol kenarında bölmenin ilk serisiyle aynı yerden
+  başlayacak bir katsayıyla çizilir. Katsayı her karede UI iş parçacığında yeniden hesaplanır;
+  pencere kaydıkça karşılaştırma da kayar.
+- Mum serisinde penceredeki en yüksek ve en düşük fitillerden okunur.
+
+**Tam ekran ekranı (`src/app/grafik.tsx`):** `?varlik=<id>` ile varlık, yoksa portföy (₺/$
+gösterimine uyar). Ekran yönü `expo-screen-orientation` ile açılır: ekranda kilit kalkar,
+çıkarken dikeye döner; döndür düğmesi yataya ya da dikeye kilitler. Yatayda modlar başlık
+satırına, aralıklar ve araçlar tek satıra geçer; yükseklik grafiğe kalır. Grafik türü, mum
+süresi, ölçek, göstergeler, karşılaştırmalar ve hedef çizgisi ayarlarda saklanır
+(`portfolioChart`, `assetChart`).
+
+**Alt sayfa kaydırma:** `Sheet`'in `scroll` seçeneği uzun içeriği (ör. 12 karşılaştırma) kaydırır;
+sayfa durum çubuğunun altında durur ve tutamaçtan aşağı çekilerek kapanır.
 
 **Etkileşim:**
 - `inspect` (kartlar): tek parmak o noktayı okur (artı imleç), iki parmak iki nokta arasını

@@ -19,7 +19,9 @@ import {
 } from '@shopify/react-native-skia';
 
 import {
+  compareFactor,
   extremesIn,
+  labelOf,
   paneScale,
   traceArea,
   traceBand,
@@ -32,7 +34,7 @@ import {
   type PaneScale,
 } from '../core/geometry';
 import { placeMarkers } from '../core/markers';
-import { formatValue, yToValue } from '../core/scale';
+import { yToValue } from '../core/scale';
 import { pickTicks, type TimeMarks } from '../core/timeAxis';
 import type { ChartModel, Pane, Rect, Series, Viewport } from '../core/types';
 import { xOf } from '../core/viewport';
@@ -166,13 +168,15 @@ function drawSeries(
   frame: Frame,
   plot: Rect,
   s: PaneScale,
+  k = 1,
 ) {
   'worklet';
   const vp = frame.vp;
   switch (series.kind) {
     case 'line': {
+      if (!(k === k)) return; // a comparison with nothing visible
       const b = Skia.PathBuilder.Make();
-      traceLine(b, values ?? series.values, vp, plot, s, series.step);
+      traceLine(b, values ?? series.values, vp, plot, s, series.step, k);
       canvas.drawPath(b.build(), stroke(series.color, series.width ?? 1.6, series.dash));
       return;
     }
@@ -343,9 +347,6 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
     for (const y of taken) if (Math.abs(y - t.y) < room) covered = true;
     if (!covered) canvas.drawText(t.label, axisX + 6, t.y + font.getSize() * 0.36, textPaint, font);
   }
-  if (pane.title) {
-    canvas.drawText(pane.title, plot.x + 2, plot.y + font.getSize() + 1, textPaint, font);
-  }
 
   // Series, clipped to the pane.
   canvas.save();
@@ -359,7 +360,15 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
       isMain && k === 0 && series.kind !== 'candles' && series.kind !== 'histogram'
         ? morphed(series.values, frame, plot, s)
         : null;
-    drawSeries(canvas, series, values, frame, plot, s);
+    drawSeries(
+      canvas,
+      series,
+      values,
+      frame,
+      plot,
+      s,
+      compareFactor(pane, series, frame.vp, count),
+    );
   });
   for (const l of pane.lines ?? []) {
     const y = yOf(l.value, s);
@@ -375,6 +384,17 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
   }
   canvas.restore();
 
+  // A lower pane's name, over its lines on a patch of the background.
+  if (pane.title) {
+    const w = font.measureText(pane.title).width;
+    const h = font.getSize();
+    canvas.drawRRect(
+      Skia.RRectXY(Skia.XYWHRect(plot.x + 4, plot.y + 1, w + 8, h + 5), 4, 4),
+      fill(theme.surface),
+    );
+    canvas.drawText(pane.title, plot.x + 8, plot.y + h + 2, textPaint, font);
+  }
+
   const first = pane.series[0];
   if (!first) return s;
   const values = readValues(first);
@@ -382,16 +402,21 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
 
   // Highest and lowest point of the window, labelled.
   if (pane.extremes && !morphing) {
-    const [hi, lo] = extremesIn(values, frame.vp);
+    // Candles are read at their wicks: the highest high and the lowest low.
+    const highs = first.kind === 'candles' ? first.high : values;
+    const lows = first.kind === 'candles' ? first.low : values;
+    const hi = extremesIn(highs, frame.vp)[0];
+    const lo = extremesIn(lows, frame.vp)[1];
     const marks: [number, boolean][] = [
       [hi, true],
       [lo, false],
     ];
     for (const [i, high] of marks) {
-      if (i < 0 || (high === false && lo === hi)) continue;
+      if (i < 0 || (high === false && lo === hi && highs === lows)) continue;
+      const v = high ? highs[i] : lows[i];
       const x = xOf(i, frame.vp, plot);
-      const y = yOf(values[i], s);
-      const text = `${high ? frame.highWord : frame.lowWord} ${formatValue(values[i], pane.format)} · ${frame.marks.short[i]}`;
+      const y = yOf(v, s);
+      const text = `${high ? frame.highWord : frame.lowWord} ${labelOf(v, pane, s)} · ${frame.marks.short[i]}`;
       const w = textWidth(font, text) + 12;
       const ty = high ? y - 9 : y + 9 + font.getSize() * 0.7;
       let left = x - w / 2;
@@ -448,7 +473,7 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
       }
       pill(
         canvas,
-        formatValue(values[i], pane.format),
+        labelOf(values[i], pane, s),
         axisX + 2,
         y,
         c,
@@ -560,7 +585,7 @@ export function drawChart(canvas: SkCanvas, frame: Frame) {
       canvas.drawCircle(x, y, 5, fill(c));
       pill(
         canvas,
-        formatValue(v, model.panes[0].format),
+        labelOf(v, model.panes[0], mainScale),
         layout.plotX + layout.plotWidth + 2,
         y,
         theme.pill,
@@ -582,7 +607,7 @@ export function drawChart(canvas: SkCanvas, frame: Frame) {
       canvas.drawCircle(x, py, 3.5, fill(colorAt(series, i)));
       pill(
         canvas,
-        formatValue(pv, pane.format),
+        labelOf(pv, pane, scales[k]),
         layout.plotX + layout.plotWidth + 2,
         py,
         theme.pill,

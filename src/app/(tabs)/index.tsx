@@ -186,6 +186,7 @@ export default function PortfolioScreen() {
             view={view}
             status={heroStatus}
             onCurrency={dollarsAvailable(lira) ? setDisplayCurrency : undefined}
+            onExpand={() => router.push('/grafik')}
           />
 
           {view.portfolio.bes ? <BesCard /> : null}

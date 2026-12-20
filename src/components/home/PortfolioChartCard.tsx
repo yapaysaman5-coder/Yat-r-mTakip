@@ -8,7 +8,7 @@
  * - Two fingers: the measurement between two days.
  * The reading stays after the finger lifts; × or a tap on the chart clears it.
  */
-import { CalendarDays, X, type LucideIcon } from 'lucide-react-native';
+import { CalendarDays, Maximize2, X, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -45,6 +45,7 @@ import {
   AmountCurrency,
   Card,
   ChangeBadge,
+  IconButton,
   LiveDot,
   Money,
   PressableScale,
@@ -119,11 +120,14 @@ export function PortfolioChartCard({
   view,
   status,
   onCurrency,
+  onExpand,
 }: {
   view: PortfolioView;
   status: LiveStatus;
   /** Lira or dollars (§20); absent when the portfolio cannot be shown in dollars. */
   onCurrency?: (c: PortfolioView['currency']) => void;
+  /** Opens the full-screen chart. */
+  onExpand?: () => void;
 }) {
   const { colors, dark } = useTheme();
   const mode = useSettings((s) => s.homeChartMode);
@@ -233,8 +237,24 @@ export function PortfolioChartCard({
               size="sm"
               style={{ flex: 1, maxWidth: 260 }}
             />
-            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: space.xs,
+              }}>
               <LiveDot status={status} />
+              {onExpand ? (
+                <IconButton
+                  icon={Maximize2}
+                  size={32}
+                  variant="plain"
+                  accessibilityLabel="Tam ekran grafik: mum, göstergeler, karşılaştırma"
+                  onPress={onExpand}
+                />
+              ) : null}
             </View>
           </View>
           <Headline

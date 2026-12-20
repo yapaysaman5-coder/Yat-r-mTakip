@@ -137,7 +137,7 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 | **Geri alma (Undo)** | Silme sonrası 5 saniye "Geri Al" çubuğu | P0 |
 | **Sıralama ve filtre** | Değer, günlük %, toplam K/Z, ada göre sıralama. Piyasaya göre filtreleme | P0 |
 | **Satırda mini grafik (sparkline)** | Son 7 günün eğilimi | P1 |
-| **Yatay tam ekran grafik** | Telefonu yan çevirince eksenli, detaylı grafik ve mum grafik | P1 |
+| **Yatay tam ekran grafik** | Telefonu yan çevirince eksenli, detaylı grafik ve mum grafik (yapıldı: §6.17) | P1 |
 | **İzleme listesi** | Sahip olunmayan ama takip edilen varlıklar | P1 |
 | **Hedef dağılım ve dengeleme** | "BIST %50 / ABD %30 / Kripto %20" hedefi koyup sapmayı görme | P2 |
 | **Fiyat alarmları ve günlük özet bildirimi** | Uygulama arka plandayken sınırlı çalışır (bkz. 03-TEKNIK-MIMARI) | P2 |
@@ -364,7 +364,7 @@ Kilit Ekranı (Face ID)
 - **Fiyat grafiği:**
   - Alış noktaları ▲ yeşil, satış noktaları ▼ kırmızı işaretlenir. İşarete dokununca işlem detayı açılır.
   - Ortalama maliyet kesikli yatay çizgiyle gösterilir. Fiyatın maliyetin üstünde mi altında mı olduğu bir bakışta görülür.
-  - Çizgi ve mum grafik arasında geçiş yapılabilir.
+  - Çizgi ve mum grafik arasında geçiş yapılabilir (tam ekranda, §6.17).
 - **ABD hisselerinde** ek satırlar bulunur:
   - Kur etkisi ve fiyat etkisi ayrımı. Örnek: *"Kazancın ₺18.200'ü hisseden, ₺9.400'ü dolardan."*
   - Bunlara ek olarak USD bazında K/Z.
@@ -778,6 +778,31 @@ birimi ile aynı ayar; son seçim hatırlanır).
 - Dolar kuru olmayan bir gün varsa anahtar görünmez.
 - Hesap: [02 §20](02-HESAPLAMA-MOTORU.md#20-dolar-bazında-gösterim-20-aralık-2026).
 
+### 6.17 Tam Ekran Grafik (20 Aralık 2026)
+
+Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
+[onizleme/grafik](onizleme/grafik/) (12–20).
+
+- **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
+  çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
+- **Üst bilgi:** Seçim yokken görünen dönemin değişimi (gün sayısı, en derin düşüş). Basılı
+  tutunca o noktanın değeri, pencere başından değişimi; mumda açılış, en yüksek, en düşük,
+  kapanış.
+- **Portföy:** Değer / K/Z / Getiri % ve ₺ / $ ana kartla aynı ayardır. Aralıklar 1G…Tümü;
+  pencere seçilen aralıkta açılır, daha eskiye kaydırılabilir.
+- **Araç satırı:** Çizgi / Alan / Mum; mumda Gün / Hafta / Ay; Doğrusal / Log / %. Değer
+  modunda mum yoktur (para girişi yükseliş gibi görünürdü). Gün içinde mum yoktur.
+- **Göstergeler sayfası:** HO 20/50/200, ÜO 20, Bollinger 20, zirveden düşüş; varlıkta ayrıca
+  RSI 14. Her birinin yanında ⓘ kısa açıklaması. Getiri modunda **karşılaştır**: BIST 100,
+  altın, enflasyon, döviz… (aynı gün %0'dan). Değer modunda **hedef çizgisi** (ilk hedef).
+- **Varlık:** Günlük fiyat mumları, ortalama maliyet çizgisi, alış/satış/temettü rozetleri;
+  fiyat varlığın kendi para biriminde.
+- **Döndürme:** Ekran telefonun yönünü izler; döndür düğmesi elle çevirir. Yatayda modlar
+  başlığa, aralıklar ve araçlar tek satıra geçer.
+- Seçimler hatırlanır (portföy ve varlık için ayrı). Göstergeler ve karşılaştırmalar geçmişi
+  anlatır; al-sat önerisi değildir.
+- Hesap: [02 §18.9](02-HESAPLAMA-MOTORU.md#189-tam-ekran-grafik).
+
 ---
 
 ## 7. Grafik Tasarımı
@@ -821,11 +846,11 @@ profesyonel bir yatırım uygulaması ciddiyetinde bir grafik.
 2. **İki parmakla dokun:** İki nokta arası ölçüm yapılır. Aradaki alan renklenir ve iki tarih arası değişim (₺ ve %) gösterilir.
 3. **Parmağı kaldır:** Değerler yumuşak animasyonla canlı duruma döner.
 4. **Mod anahtarı:** `Değer ₺` · `Getiri %` · `K/Z ₺`.
-5. **Telefonu yan çevir:** Tam ekran detay modu açılır. Bu modda eksenler, ızgara ve (varlıklar için) mum grafik bulunur, yakınlaştırma ve kaydırma yapılabilir.
+5. **Tam ekran:** Karttaki genişlet düğmesi tam ekran grafiği açar; telefon yan çevrilince yatay olur. Bu modda eksenler, ızgara, mum grafik, göstergeler ve karşılaştırma bulunur, yakınlaştırma ve kaydırma yapılabilir (§6.17).
 
 ### Teknik
 
-- **Çizim:** SVG + Reanimated (Faz 5'te Skia yerine seçildi, gerekçe Teknik Mimari §2'de). Eğri UI iş parçacığında üretilir, animasyonlar Reanimated ile yapılır. Animasyon UI iş parçacığında çalıştığı için JavaScript meşgulken bile 60/120 fps korunur.
+- **Çizim:** Kendi grafik motorumuz (`src/chart`, 20 Aralık 2026): Skia ile GPU'da, UI iş parçacığında çizilir. Faz 5'teki SVG çizimi bunun yerini aldı (Teknik Mimari §2.1). JavaScript meşgulken bile 60/120 fps korunur.
 - **Ekran okuyucu:** Grafik için "Son 1 ayda %3,1 yükseliş, en yüksek ₺1.301.200" gibi bir özet metin sağlanır.
 
 ---
