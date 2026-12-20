@@ -44,6 +44,23 @@ export interface SourceHistory {
   dividends: DividendInfo[];
 }
 
+/** A bar inside the day: the interval starting at `t` (epoch ms). */
+export interface Bar {
+  t: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
+/**
+ * Intraday spans: `day` = today (Istanbul) in 5-minute bars, `week` = the last 7 days in
+ * hourly bars.
+ */
+export type IntradaySpan = 'day' | 'week';
+
+export const BAR_MS: Record<IntradaySpan, number> = { day: 5 * 60_000, week: 60 * 60_000 };
+
 /** One source's adapter. `ref` is the instrument's code at that source (THYAO.IS, BTCUSDT…). */
 export interface MarketSource {
   id: SourceId;
@@ -51,6 +68,11 @@ export interface MarketSource {
   quotes(refs: readonly string[], http: Http): Promise<Map<string, SourceQuote>>;
   /** Daily closes for [from, to] (Istanbul days, inclusive). */
   history(ref: string, from: string, to: string, http: Http): Promise<SourceHistory>;
+  /**
+   * Bars from `from` (epoch ms) to now, ascending. Sources without intraday data leave it out.
+   * A session that has not opened yet gives no bars (not an error).
+   */
+  bars?(ref: string, span: IntradaySpan, from: number, http: Http): Promise<Bar[]>;
 }
 
 /** Fetches a URL and returns the body text; throws a MarketError on any failure. */

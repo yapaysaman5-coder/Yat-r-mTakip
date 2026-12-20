@@ -20,6 +20,8 @@ import { chartTheme } from '@/chart/render/theme';
 import { CustomRangeSheet } from '@/components/HeroParts';
 import { TxnRow } from '@/components/history/TxnRow';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
+
+import { useIntraday } from './useIntraday';
 import {
   benchmarkChange,
   chartEvents,
@@ -88,6 +90,25 @@ const shortDay = (t: number) => {
   return `${s[0]} ${s[1].slice(0, 3)} ${s[2]}`;
 };
 
+/** A point's moment, as short as the chart allows: "14:35", "18 Ara 14:35", "18 Ara". */
+function moment(chart: HomeChart, i: number, withYear = false): string {
+  const t = chart.times[i];
+  const time = longDate(t, 'intraday').split(' ').pop() ?? '';
+  if (chart.span === 'day') return time;
+  const day = shortDay(t);
+  if (chart.span === 'week') return `${day.replace(/ \d{4}$/, '')} ${time}`;
+  return withYear ? day : day.replace(/ \d{4}$/, '');
+}
+
+/** "45 dk", "2 sa 15 dk", "3 gün 4 sa". */
+function duration(ms: number): string {
+  const min = Math.round(ms / 60_000);
+  if (min < 60) return `${min} dk`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return min % 60 ? `${h} sa ${min % 60} dk` : `${h} sa`;
+  return h % 24 ? `${Math.floor(h / 24)} gün ${h % 24} sa` : `${Math.floor(h / 24)} gün`;
+}
+
 export function PortfolioChartCard({ view, status }: { view: PortfolioView; status: LiveStatus }) {
   const { colors, dark } = useTheme();
   const mode = useSettings((s) => s.homeChartMode);
@@ -99,9 +120,13 @@ export function PortfolioChartCard({ view, status }: { view: PortfolioView; stat
   const [detail, setDetail] = useState<HistoryItem | null>(null);
   const [list, setList] = useState<{ title: string; items: HistoryItem[] } | null>(null);
 
-  const chart = custom ? customChart(view, custom.from, custom.to) : homeChart(view, range);
+  const intraday = useIntraday(view, custom ? null : range);
+  const chart = custom
+    ? customChart(view, custom.from, custom.to)
+    : homeChart(view, range, undefined, intraday);
   const events = chartEvents(chart, view.history);
-  const dataKey = `${view.portfolio.id}|${custom ? `${custom.from}~${custom.to}` : range}|${mode}`;
+  // The detailed intraday line arriving is a new shape (it grows out of the two-point one).
+  const dataKey = `${view.portfolio.id}|${custom ? `${custom.from}~${custom.to}` : range}|${mode}|${intraday ? 'i' : 'd'}`;
   const [selState, setSelState] = useState<{ key: string; sel: ChartSelection }>({
     key: '',
     sel: NO_SELECTION,
@@ -202,6 +227,12 @@ export function PortfolioChartCard({ view, status }: { view: PortfolioView; stat
         accessibilityLabel={`${rangeLabel}, ${MODES.find((m) => m.key === mode)?.label} grafiği`}
         accessibilityHint="Bir parmakla o günü oku, iki parmakla iki gün arasını ölç."
       />
+      {intraday && intraday.missing.length > 0 ? (
+        <Text variant="caption" tone="tertiary" style={{ paddingHorizontal: space.lg }}>
+          {intraday.missing.map((id) => view.data.assets.get(id)?.symbol ?? id).join(', ')} için gün
+          içi fiyat alınamadı; son fiyatıyla gösteriliyor.
+        </Text>
+      ) : null}
 
       <View
         style={{
@@ -259,7 +290,7 @@ function Headline({
 }) {
   const { summary } = view;
   const total = useAnimatedNumber(summary.totalValue);
-  const intraday = chart.interval === 'intraday';
+  const today = chart.span === 'day';
 
   let label: string;
   let big: ReactNode;
@@ -284,7 +315,7 @@ function Headline({
           <ChangeBadge value={p.sinceStart.ratio} size="md" />
         ) : null}
         <Text variant="footnote" tone="secondary">
-          {intraday ? 'dünkü kapanıştan' : 'dönem başından'}
+          {today ? 'dünkü kapanıştan' : 'dönem başından'}
         </Text>
       </Row>
     );
@@ -293,9 +324,7 @@ function Headline({
     if (!m) return null;
     const from = chart.times[m.from];
     const to = chart.times[m.to];
-    label = intraday
-      ? `ÖLÇÜM · ${upperTR(longDate(from, 'intraday').split(' ').pop() ?? '')} → ${upperTR(longDate(to, 'intraday').split(' ').pop() ?? '')}`
-      : `ÖLÇÜM · ${upperTR(shortDay(from))} → ${upperTR(shortDay(to))}`;
+    label = `ÖLÇÜM · ${upperTR(moment(chart, m.from, true))} → ${upperTR(moment(chart, m.to, true))}`;
     big =
       mode === 'return' ? (
         <BigPercent value={m.ratio} />
@@ -310,7 +339,7 @@ function Headline({
           <ChangeBadge value={m.ratio} size="md" />
         ) : null}
         <Text variant="footnote" tone="secondary">
-          {intraday ? 'arada' : `${m.days} gün`}
+          {chart.interval === 'day' ? `${m.days} gün` : duration(to - from)}
           {m.annual !== null ? ` · yıllık hızı ${formatPercent(m.annual, { sign: 'always' })}` : ''}
         </Text>
       </Row>
@@ -329,7 +358,7 @@ function Headline({
             bugün
           </Text>
         </Row>
-        {intraday ? null : (
+        {today ? null : (
           <Text variant="footnote" tone="secondary">
             {rangeLabel}: {chart.changeAmount >= 0 ? 'kâr ' : 'zarar '}
             <Money value={Math.abs(chart.changeAmount)} variant="numS" tone="primary" />
@@ -430,11 +459,9 @@ function Readout({
   onRecord: (h: HistoryItem) => void;
 }) {
   const { colors } = useTheme();
-  const intraday = chart.interval === 'intraday';
-  const short = (i: number) =>
-    intraday
-      ? (longDate(chart.times[i], 'intraday').split(' ').pop() ?? '')
-      : shortDay(chart.times[i]).replace(/ \d{4}$/, '');
+  const today = chart.span === 'day';
+  const week = chart.span === 'week';
+  const short = (i: number) => moment(chart, i);
   const modeCell = (v: number, colorize = mode !== 'value') =>
     mode === 'return' ? (
       <Pct value={v} />
@@ -456,10 +483,10 @@ function Readout({
         { label: 'Değer', value: <Money value={p.value} variant="numS" /> },
         { label: 'Net yatırılan', value: <Money value={p.netInvested} variant="numS" /> },
         {
-          label: intraday ? 'Dünkü kapanıştan' : 'O gün',
+          label: today ? 'Dünkü kapanıştan' : week ? 'O saat' : 'O gün',
           value: p.day ? (
             <Money value={p.day.amount} variant="numS" colorize sign="always" />
-          ) : intraday ? (
+          ) : today ? (
             <Money value={p.sinceStart.amount} variant="numS" colorize sign="always" />
           ) : (
             <Dash />
@@ -487,7 +514,7 @@ function Readout({
         {
           label: 'Yıllık hız',
           value: m.annual === null ? <Dash /> : <Pct value={m.annual} />,
-          note: m.annual === null && !intraday ? '90 günden kısa' : undefined,
+          note: m.annual === null && chart.interval === 'day' ? '90 günden kısa' : undefined,
         },
         { label: 'En yüksek', value: modeCell(m.high, false) },
         { label: 'En düşük', value: modeCell(m.low, false) },
@@ -500,21 +527,27 @@ function Readout({
     title = 'Dönem özeti';
     if (st) {
       cells = [
-        intraday
+        today
           ? { label: 'Dünkü kapanış', value: <Money value={chart.base.value} variant="numS" /> }
           : { label: 'Dönem başı', value: modeCell(st.open, false) },
         { label: 'En yüksek', value: modeCell(st.high, false), note: short(st.highIndex) },
         { label: 'En düşük', value: modeCell(st.low, false), note: short(st.lowIndex) },
         { label: 'En derin düşüş', value: <Pct value={st.maxDrawdown} plain /> },
-        intraday
+        today
           ? { label: 'Şu an', value: modeCell(st.close, false) }
-          : { label: 'Yükselen gün', value: <Text variant="numS">{st.up}</Text> },
-        intraday
+          : {
+              label: week ? 'Yükselen saat' : 'Yükselen gün',
+              value: <Text variant="numS">{st.up}</Text>,
+            },
+        today
           ? {
               label: 'Değişim',
               value: <Money value={chart.changeAmount} variant="numS" colorize sign="always" />,
             }
-          : { label: 'Düşen gün', value: <Text variant="numS">{st.down}</Text> },
+          : {
+              label: week ? 'Düşen saat' : 'Düşen gün',
+              value: <Text variant="numS">{st.down}</Text>,
+            },
       ];
     }
   }

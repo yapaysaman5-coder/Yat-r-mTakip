@@ -88,7 +88,16 @@ describe('home chart', () => {
     expect(modeValues(day, 'return').at(-1)).toBeCloseTo(day.changeRatio!, 12);
     expect(readPoint(day, 0, 'value', view.history)!.day).toBeNull();
     expect(chartEvents(day, view.history)).toEqual([]);
-    expect(intradayChart(view, []).values).toEqual([]);
+    expect(
+      intradayChart(view, {
+        span: 'day',
+        baseDay: '2026-11-08',
+        points: [],
+        missing: [],
+        illustrative: false,
+        at: 0,
+      }).values,
+    ).toEqual([]);
   });
 });
 

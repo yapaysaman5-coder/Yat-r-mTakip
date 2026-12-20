@@ -259,6 +259,7 @@ interface MarketSource {
   id: 'yahoo' | 'binance' | 'coingecko' | 'isyatirim' | 'tcmb' | 'mock';
   quotes(refs: string[], http: Http): Promise<Map<string, SourceQuote>>;
   history(ref: string, from: string, to: string, http: Http): Promise<SourceHistory>;
+  bars?(ref: string, span: 'day' | 'week', from: number, http: Http): Promise<Bar[]>; // §6.8
 }
 // SourceQuote: fiyat, önceki kapanış, zaman, gecikme (dk), gün sonu mu
 // SourceHistory: günlük kapanışlar (İstanbul günleri), bölünmeler, temettüler
@@ -372,6 +373,28 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
   belirlendiği için saatte bir yoklanır.
 - **HTTP istemcisi** artık `json` gövdeli POST da yapar.
 - **Web önizleme:** CORS yüzünden kurgusal fonlar ve fiyatlar.
+
+### 6.8 Gün İçi Çubuklar (20 Aralık 2026)
+
+1G ve 1H grafikleri için açılış/en yüksek/en düşük/kapanış çubukları. Hesap: [02 §18.8](02-HESAPLAMA-MOTORU.md#188-gün-içi-1g-ve-1h).
+
+| Kaynak | 1G (5 dk) | 1H (1 sa) |
+|---|---|---|
+| **Yahoo** | `v8/finance/chart/<sembol>?range=2d&interval=5m&includePrePost=false` | `range=7d&interval=60m` |
+| **Binance** | `api/v3/klines?symbol=<P>&interval=5m&startTime=<t0>&limit=…` | `interval=1h` |
+| **TEFAS** | — (günde bir fiyat; günlük kapanışlar kullanılır) | — |
+
+- **Yönlendirici** (`MarketRouter.bars`): kaynakları sırayla dener. Yanıt veren bir kaynağın
+  boş cevabı geçerlidir (seans dışı). Ölçek ve çarpan aynı uygulanır: EUR/USDT × USD/TRY gibi
+  çarpılan bir enstrümanda her çubuk, o andaki ya da hemen önceki çarpan çubuğuyla çarpılır.
+- **Ayrıştırma:** Yahoo'nun boş (null) kapanışlı çubukları ve `t0`'dan önceki çubuklar atılır.
+- **Önbellek** (`BarCache`, bellek içi): 1G 60 sn, 1H 5 dk. Çubuklar yalnızca 1G ya da 1H
+  seçiliyken istenir; açılıştaki 1A grafiği günlük kapanışlarla çizilir.
+- **Kurgusal çubuklar** (`market/synthetic.ts`): yalnızca örnek portföy ve web önizleme için,
+  seans saatlerine (`session.ts`) uyar.
+- **Kayıtlı örnekler:** `binance-klines-5m-BTCUSDT.json`, `binance-klines-1h-BTCUSDT.json` gerçek
+  yanıtlardır. Yahoo komut satırına 429 döndüğü için `yahoo-chart-THYAO-5m.json` Yahoo'nun
+  biçiminde elle kuruldu.
 
 ## 7. Canlı Güncelleme Mekanizması (Faz 4 ✅)
 

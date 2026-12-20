@@ -16,9 +16,10 @@ import {
   maxDrawdownIn,
   upDownSteps,
 } from '@/chart/core/stats';
-import { trDay, trDayStart } from '@/domain';
+import { addDays, trDay, trDayStart, unitize } from '@/domain';
 
-import { bridge } from '../demo/market';
+import type { IntradaySeries } from '../service/intraday';
+
 import {
   rangeFromInception,
   rangeStartIndex,
@@ -68,6 +69,8 @@ export interface HomeChart {
   changeAmount: number;
   /** "1G": the previous close, drawn as a dashed line. */
   reference?: number;
+  /** Intraday charts: today in 5-minute steps or the week hourly. */
+  span?: 'day' | 'week';
 }
 
 const EMPTY: HomeChart = {
@@ -128,8 +131,16 @@ function dailySlice(view: PortfolioView, a: number, b: number, inception: boolea
  * runs from the previous close to now; until intraday prices are loaded it has the two ends
  * (the example portfolio shows an illustrative path).
  */
-export function homeChart(view: PortfolioView, range: HomeRange, now = Date.now()): HomeChart {
-  if (range === '1G') return todayChart(view, now);
+export function homeChart(
+  view: PortfolioView,
+  range: HomeRange,
+  now = Date.now(),
+  intraday?: IntradaySeries | null,
+): HomeChart {
+  if (range === '1G') {
+    return intraday?.span === 'day' ? intradayChart(view, intraday) : todayChart(view, now);
+  }
+  if (range === '1H' && intraday?.span === 'week') return intradayChart(view, intraday);
   const { dates } = view.series;
   if (dates.length === 0) return EMPTY;
   return dailySlice(
@@ -155,57 +166,62 @@ export function customChart(view: PortfolioView, from: string, to: string): Home
   return dailySlice(view, a, b, false);
 }
 
-/** Intraday points (epoch ms, value) as a chart measured from the previous close. */
-export function intradayChart(
-  view: PortfolioView,
-  points: readonly { t: number; value: number }[],
-): HomeChart {
-  const { totalValue, dailyChange, netInvested } = view.summary;
-  const start = totalValue - dailyChange;
-  if (points.length === 0) return EMPTY;
-  const values = points.map((p) => p.value);
-  const startUnit = start > 0 ? start : values[0] || 1;
-  const units = values.map((v) => v / startUnit);
-  const prevUnit = view.series.unitValues.at(-2) ?? 1;
-  const peakBefore =
-    view.series.unitValues.length > 1 ? Math.max(...view.series.unitValues.slice(0, -1)) : 1;
-  // The day's index continues the daily one so "distance from the peak" stays comparable.
-  const scaled = units.map((u) => u * prevUnit);
-  let peak = peakBefore;
-  const peaks = scaled.map((u) => (peak = Math.max(peak, u)));
-  const base: ChartBase = { value: start, netInvested, unit: prevUnit };
+/**
+ * An intraday series (today in 5-minute steps, the last week hourly) as a chart measured
+ * from the base day's close. The time-weighted index carries on from the daily one, so
+ * returns and the distance from the peak stay comparable with the daily ranges.
+ */
+export function intradayChart(view: PortfolioView, s: IntradaySeries): HomeChart {
+  const pts = s.points;
+  if (pts.length === 0) return EMPTY;
+  const { dates, unitValues } = view.series;
+  let bi = -1;
+  for (let i = 0; i < dates.length && dates[i] <= s.baseDay; i++) bi = i;
+  const baseUnit = bi >= 0 ? unitValues[bi] : 1;
+  const first = pts[0];
+  const units = unitize(
+    pts.map((p) => ({ date: String(p.t), value: p.value, flow: p.flow })),
+    { units: first.value > 0 && baseUnit > 0 ? first.value / baseUnit : 0, unitValue: baseUnit },
+  ).map((u) => u.unitValue);
+  let peak = bi >= 0 ? Math.max(...unitValues.slice(0, bi + 1)) : -Infinity;
+  const peaks = units.map((u) => (peak = Math.max(peak, u)));
+  const base: ChartBase = { value: first.value, netInvested: first.netInvested, unit: baseUnit };
+  const last = pts[pts.length - 1];
   return {
     interval: 'intraday',
-    times: points.map((p) => p.t),
-    days: points.map(() => ''),
-    values,
-    netInvested: values.map(() => netInvested),
-    flows: values.map(() => 0),
-    units: scaled,
+    times: pts.map((p) => p.t),
+    days: pts.map(() => ''),
+    values: pts.map((p) => p.value),
+    netInvested: pts.map((p) => p.netInvested),
+    flows: pts.map((p) => p.flow),
+    units,
     peaks,
     base,
-    inception: false,
+    inception: bi < 0,
     prev: base,
-    changeRatio: start > 0 ? values[values.length - 1] / start - 1 : null,
-    changeAmount: values[values.length - 1] - start,
-    reference: start,
+    changeRatio: baseUnit > 0 ? units[units.length - 1] / baseUnit - 1 : null,
+    changeAmount: last.value - last.netInvested - (first.value - first.netInvested),
+    reference: s.span === 'day' && first.value > 0 ? first.value : undefined,
+    span: s.span,
   };
 }
 
-/** "1G" before intraday prices arrive: the two ends (an illustrative path for the example). */
+/** "1G" until the intraday prices arrive: yesterday's close and now. */
 function todayChart(view: PortfolioView, now: number): HomeChart {
-  const { totalValue, dailyChange } = view.summary;
+  const { totalValue, dailyChange, netInvested, cash } = view.summary;
   const start = totalValue - dailyChange;
-  const pts =
-    !view.isDemo || start <= 0 || totalValue <= 0
-      ? [start, totalValue]
-      : bridge(Number(view.today.replaceAll('-', '')) % 100_000, start, totalValue, 0.0016, 60);
   const t0 = trDayStart(view.today);
-  const t1 = Math.max(t0 + 60_000, now);
-  return intradayChart(
-    view,
-    pts.map((value, i) => ({ t: t0 + ((t1 - t0) * i) / Math.max(1, pts.length - 1), value })),
-  );
+  return intradayChart(view, {
+    span: 'day',
+    baseDay: addDays(view.today, -1),
+    points: [
+      { t: t0, value: start, cash, netInvested, flow: 0 },
+      { t: Math.max(t0 + 60_000, now), value: totalValue, cash, netInvested, flow: 0 },
+    ],
+    missing: [],
+    illustrative: false,
+    at: now,
+  });
 }
 
 // ── Modes ─────────────────────────────────────────────────────────────────────
@@ -277,7 +293,7 @@ export interface PointReading {
   modeValue: number;
   /** Since the start of the range, money in and out taken out. */
   sinceStart: { amount: number; ratio: number | null };
-  /** Against the point before (that day); null for the very first one without history. */
+  /** Against the point before (that day, or that hour in the week); null without one. */
   day: { amount: number; ratio: number | null } | null;
   /** Below the highest return-index level reached so far (≤ 0). */
   fromPeak: number;
@@ -295,8 +311,9 @@ export function readPoint(
   const v = c.values[i];
   const n = c.netInvested[i];
   const prev = i > 0 ? { value: c.values[i - 1], unit: c.units[i - 1] } : c.prev;
+  // Daily charts: that day; the hourly week: that hour. Today's 5-minute steps: none.
   const day =
-    c.interval === 'day' && prev
+    (c.interval === 'day' || c.span === 'week') && prev
       ? {
           amount: v - prev.value - c.flows[i],
           ratio: prev.unit > 0 ? c.units[i] / prev.unit - 1 : null,

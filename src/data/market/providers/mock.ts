@@ -1,6 +1,8 @@
 import { addDays, daysBetween } from '@/domain';
 
 import { mulberry32 } from '../../demo/market';
+import type { Venue } from '../session';
+import { syntheticBars } from '../synthetic';
 import { trDay } from '../time';
 import { EMPTY_HISTORY, type MarketSource, type SourceQuote } from '../types';
 
@@ -93,4 +95,26 @@ export const mock: MarketSource = {
       .map(([date, close]) => ({ date, close }));
     return { ...EMPTY_HISTORY, closes };
   },
+
+  async bars(ref, span, from) {
+    const now = Date.now();
+    const w = walk(ref, trDay(now));
+    return syntheticBars({
+      key: ref,
+      venue: venueOfRef(ref),
+      span,
+      from,
+      now,
+      closeOn: (d) => w.get(d),
+      price: w.get(trDay(now))!,
+    });
+  },
 };
+
+/** Trading hours of a source code (for the fictional bars). */
+function venueOfRef(ref: string): Venue {
+  if (ref.endsWith('.IS')) return 'BIST';
+  if (ref.endsWith('=X') || ref.endsWith('=F')) return 'FX';
+  if (ref.endsWith('USDT') || ref.endsWith('TRY')) return 'CRYPTO';
+  return 'NYSE';
+}

@@ -220,12 +220,20 @@ export function ChartView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataKey]);
 
-  // Same series, new numbers (a live price): no morph, keep the window.
+  // Same series, new numbers (a live price): no morph. A card keeps showing everything; full
+  // screen keeps its window (following the end when it was there).
   useEffect(() => {
+    const before = limitsSV.get();
     modelSV.set(model);
     marksSV.set(marks);
     limitsSV.set(limits);
-    vp.set(clampViewport(vp.get(), limits));
+    if (mode === 'inspect') vp.set(fitAll(limits));
+    else {
+      const v = vp.get();
+      const atEnd = v.to >= before.count - 1;
+      const grow = atEnd ? limits.count - before.count : 0;
+      vp.set(clampViewport({ from: v.from + grow, to: v.to + grow }, limits));
+    }
     if (previous.current) previous.current = { model, vp: vp.get(), width };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model]);

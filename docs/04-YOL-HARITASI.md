@@ -295,7 +295,8 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 
 - [x] Grafik motoru: model, ölçek (doğrusal/log/yüzde), görünüm penceresi, zaman ekseni, göstergeler, işaretler, Skia çizimi, dokunma hareketleri
 - [x] Aşama 1 · Ana kart: Değer / K/Z / Getiri % anahtarı (son seçim hatırlanır), net yatırılana göre renklenen bant, en yüksek/en düşük, işlem rozetleri, nokta dökümü, iki parmakla ölçüm, dönem özeti
-- [ ] Aşama 2 · Gün içi veri: 1G 5 dakikalık, 1H saatlik; günlük açılış/en yüksek/en düşük fiyatların saklanması
+- [x] Aşama 2 · Gün içi veri: 1G 5 dakikalık, 1H saatlik çubuklar (Yahoo, Binance); o anın adetleriyle değer, günlük getiriyle süreklilik, eksik fiyat uyarısı
+- [ ] Günlük açılış/en yüksek/en düşük fiyatların saklanması (varlık mum grafiği için)
 - [ ] Döviz varlığı: Dolar ve Euro tutulabilsin
 - [ ] Dolar bazında gösterim: portföy her günün kuruyla $ olarak
 - [ ] Aşama 3 · Tam ekran grafik: yakınlaştırma/kaydırma, cetvel, mum, log ölçek, ölçüt katmanı, göstergeler, hedef çizgisi

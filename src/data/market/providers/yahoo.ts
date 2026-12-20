@@ -2,6 +2,7 @@ import { parseJson } from '../http';
 import { trDay, unixStart } from '../time';
 import {
   MarketError,
+  type Bar,
   type Http,
   type MarketSource,
   type SourceHistory,
@@ -30,7 +31,14 @@ interface ChartResult {
     chartPreviousClose?: number;
   };
   timestamp?: number[];
-  indicators?: { quote?: { close?: (number | null)[] }[] };
+  indicators?: {
+    quote?: {
+      open?: (number | null)[];
+      high?: (number | null)[];
+      low?: (number | null)[];
+      close?: (number | null)[];
+    }[];
+  };
   events?: {
     splits?: Record<string, { date: number; numerator: number; denominator: number }>;
     dividends?: Record<string, { date: number; amount: number }>;
@@ -97,6 +105,34 @@ export function parseChartHistory(text: string): SourceHistory {
   };
 }
 
+/**
+ * Intraday bars (`interval=5m` / `60m`). Yahoo leaves gaps as nulls (no trade in that bar);
+ * those are skipped. Only bars from `from` on are kept (a closed market answers with its
+ * last session).
+ */
+export function parseChartBars(text: string, from: number): Bar[] {
+  const r = result(text);
+  const times = r.timestamp ?? [];
+  const q = r.indicators?.quote?.[0] ?? {};
+  const out: Bar[] = [];
+  times.forEach((t, i) => {
+    const close = q.close?.[i];
+    if (close === null || close === undefined || !(close > 0)) return;
+    const ms = t * 1000;
+    if (ms < from) return;
+    const pick = (v: number | null | undefined) =>
+      v !== null && v !== undefined && v > 0 ? v : close;
+    out.push({
+      t: ms,
+      open: pick(q.open?.[i]),
+      high: pick(q.high?.[i]),
+      low: pick(q.low?.[i]),
+      close,
+    });
+  });
+  return out;
+}
+
 async function get(http: Http, path: string) {
   let last: unknown;
   for (const host of HOSTS) {
@@ -145,5 +181,14 @@ export const yahoo: MarketSource = {
     );
     const h = parseChartHistory(text);
     return { ...h, closes: h.closes.filter((c) => c.date >= from && c.date <= to) };
+  },
+
+  async bars(ref, span, from, http) {
+    const query = span === 'day' ? 'range=2d&interval=5m' : 'range=7d&interval=60m';
+    const text = await get(
+      http,
+      `/v8/finance/chart/${encodeURIComponent(ref)}?${query}&includePrePost=false`,
+    );
+    return parseChartBars(text, from);
   },
 };

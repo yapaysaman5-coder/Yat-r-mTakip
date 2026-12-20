@@ -370,17 +370,15 @@ describe('time axis', () => {
     expect(m.weights).toEqual([WEIGHT.year, WEIGHT.year, WEIGHT.day, WEIGHT.week, WEIGHT.month]);
     expect(m.labels).toEqual(['2025', '2026', '2 Oca', '5 Oca', 'Şub']);
     expect(m.cross[3]).toBe('5 Oca 2026');
-    const intra = timeMarks(
-      [
-        Date.parse('2026-12-18T07:00:00Z'),
-        Date.parse('2026-12-18T07:30:00Z'),
-        Date.parse('2026-12-18T07:45:00Z'),
-        Date.parse('2026-12-18T07:50:00Z'),
-        Date.parse('2026-12-18T08:05:00Z'),
-        Date.parse('2026-12-19T07:00:00Z'),
-      ],
-      'intraday',
-    );
+    const intraTimes = [
+      Date.parse('2026-12-18T07:00:00Z'),
+      Date.parse('2026-12-18T07:30:00Z'),
+      Date.parse('2026-12-18T07:45:00Z'),
+      Date.parse('2026-12-18T07:50:00Z'),
+      Date.parse('2026-12-18T08:05:00Z'),
+      Date.parse('2026-12-19T07:00:00Z'),
+    ];
+    const intra = timeMarks(intraTimes, 'intraday');
     expect(intra.weights).toEqual([
       WEIGHT.year,
       WEIGHT.halfHour,
@@ -391,6 +389,9 @@ describe('time axis', () => {
     ]);
     expect(intra.labels).toEqual(['18 Ara', '10:30', '10:45', '10:50', '11:05', '19 Ara']);
     expect(intra.cross[1]).toBe('18 Ara 10:30');
+    // Over several days the label next to a value says the day too; inside one day, the clock.
+    expect(intra.short[1]).toBe('18 Ara 10:30');
+    expect(timeMarks(intraTimes.slice(0, 5), 'intraday').short[1]).toBe('10:30');
     expect(longDate(day('2026-09-08'), 'day')).toBe('8 Eylül 2026 Salı');
     expect(longDate(Date.parse('2026-12-18T12:35:00Z'), 'intraday')).toBe(
       '18 Aralık 2026 Cuma 15:35',

@@ -213,9 +213,9 @@ Her gün d için (ilk işlemden bugüne):
 ```
 
 - **Tatil ve hafta sonu:** Fiyatı olmayan günlerde **son geçerli kapanış** kullanılır. Örneğin bayramda BIST fiyatı sabit kalır, kripto değişmeye devam eder.
-- **Gün içi aralıklar (1G, 1H):**
-  - Varlıkların 5 dk / 30 dk'lık fiyatları ortak bir zaman ızgarasına hizalanır.
-  - Eksik noktalarda son fiyat taşınır.
+- **Gün içi aralıklar (1G, 1H):** 1G 5 dakikalık, 1H saatlik fiyatlarla çizilir. Varlıkların
+  fiyatları ortak bir zaman ızgarasına hizalanır; eksik noktalarda son fiyat taşınır. Ayrıntı:
+  §18.8.
 - **Fiyatı hiç olmayan varlık:** Veri kaynağında henüz kapanış yoksa varlık **en son işlem fiyatıyla** değerlenir; ilk kapanış gelince o kullanılır.
 - **Önbellek (Faz 3 ✅):**
   - Günlük değerler cihazda saklanır (`portfolio_snapshot`).
@@ -756,3 +756,41 @@ yatırma > ücret. Halka, orada birden çok kayıt olduğunu gösterir. Dokununc
 
 Getiri modunda aynı günlerin BIST 100 değişimi yazılır: `P(son) / P(ilk) − 1`. Bu bir
 karşılaştırmadır, tavsiye değildir.
+
+### 18.8 Gün İçi (1G ve 1H)
+
+Kod: `src/domain/intraday.ts` (hesap), `src/data/service/intraday.ts` (fiyatlar). Testler:
+`src/data/__tests__/intraday.test.ts`.
+
+| Aralık | Fiyat adımı | Başlangıç (`t0`) | Taban |
+|---|---|---|---|
+| **1G** | 5 dakika | Dünün kapanışı (İstanbul 24:00) | Dünkü kapanış değeri, "Dün" çizgisi |
+| **1H** | 1 saat | 7 gün önceki günün kapanışı | O günün değeri |
+
+- **Fiyat yolu:** Her varlık için `t0`'daki fiyat, ardından her çubuğun **bitişinde** kapanışı,
+  en sonda da güncel fiyat. Başlangıç fiyatı 1G'de kaynağın "önceki kapanışı", 1H'de o günün
+  kayıtlı kapanışıdır; yoksa ilk çubuğun açılışı.
+- **Adetler o anın adetleri:** Her noktada `t` anına kadarki işlemler defterden yeniden
+  oynatılır. Öğlen alınan hisse öğlene kadar değere girmez; yatırılan para o andan itibaren
+  nakittir. İlk noktada `t0` anındaki işlem sayılmaz (önceki günün kapanışına aittir).
+- **Değer:** `V(t) = Σ adet_i(t) × fiyat_i(t) × kur_i(t) + nakit(t)`. Kur da aynı yolla (Dolar/TL
+  çubukları) izlenir.
+- **Getiri sürekliliği:** Birim değer, günlük serinin `t0` günündeki birim değerinden devam eder
+  (`unitize(noktalar, başlangıç)`). Böylece 1G getirisi, ana ekrandaki "bugün" getirisiyle ve
+  1A grafiğinin son gününün hareketiyle aynı hesaptır; zirveden uzaklık da ilk kayıttan beri
+  en yüksek düzeye göre ölçülür.
+- **Çubuğu olmayan varlık:**
+  - Fonlar günde bir fiyatlanır: `t0`'dan sonraki her kapanış o günün 18:00'inde (İstanbul)
+    yola eklenir.
+  - Kaynağı yanıt vermeyen varlık son fiyatıyla sabit kalır, grafiğin altında
+    "… için gün içi fiyat alınamadı" yazılır. Grafik uydurulmaz.
+  - Seans dışında çubuk gelmez; fiyat son kapanışta düz kalır.
+- **Önbellek:** Çubuklar telefonda kısa süre tutulur: 1G 60 sn, 1H 5 dk.
+- **Okuma:** Nokta dökümünde saat yazılır ("O saat", 1H'de "18 Ara 14:35"); ölçümde süre
+  ("2 sa 15 dk"); dönem özetinde yükselen ve düşen **saat** sayılır. Yıllık hız gün içinde
+  gösterilmez.
+- **Örnek portföy ve web önizleme:** Fiyatlar kurgusaldır. Her gün, önceki kapanıştan o günün
+  kapanışına (bugün: güncel fiyata) seans saatleri içinde tohumlu rastgele bir köprü çizilir.
+  Saatlik çubuklar 5 dakikalıklardan türetilir; aynı gün 1G'de ve 1H'de aynı görünür. Piyasa
+  kapalıyken bile kurgusal fiyat değişmişse bu hareket bütün güne yayılır. Gerçek varlıklar
+  için kurgusal çubuk asla kullanılmaz.

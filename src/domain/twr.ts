@@ -22,10 +22,12 @@ export interface UnitPoint {
 
 export function unitize(
   points: readonly { date: string; value: number; flow: number }[],
+  /** Carry on from an earlier point (an intraday series after the daily one). */
+  start: { units: number; unitValue: number } = { units: 0, unitValue: 1 },
 ): UnitPoint[] {
   const out: UnitPoint[] = [];
-  let units = 0;
-  let unitValue = 1;
+  let units = start.units;
+  let unitValue = start.unitValue;
   for (const p of points) {
     const inflow = Math.max(0, p.flow);
     const outflow = Math.max(0, -p.flow);

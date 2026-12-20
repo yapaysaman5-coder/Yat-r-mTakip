@@ -61,6 +61,13 @@ export function timeMarks(times: readonly number[], interval: Interval): TimeMar
   const labels: string[] = [];
   const cross: string[] = [];
   const short: string[] = [];
+  // An intraday chart over several days writes the day next to the clock.
+  const dayOf = (t: number) => {
+    const p = parts(t);
+    return `${p.y}-${p.m}-${p.d}`;
+  };
+  const manyDays =
+    interval === 'intraday' && times.length > 1 && dayOf(times[0]) !== dayOf(times.at(-1)!);
   let prev: Parts | null = null;
   for (const t of times) {
     const p = parts(t);
@@ -93,7 +100,13 @@ export function timeMarks(times: readonly number[], interval: Interval): TimeMar
         ? `${p.d} ${MONTHS[p.m]} ${p.y}`
         : `${p.d} ${MONTHS[p.m]} ${pad(p.h)}:${pad(p.min)}`,
     );
-    short.push(interval === 'day' ? `${p.d} ${MONTHS[p.m]}` : `${pad(p.h)}:${pad(p.min)}`);
+    short.push(
+      interval === 'day'
+        ? `${p.d} ${MONTHS[p.m]}`
+        : manyDays
+          ? `${p.d} ${MONTHS[p.m]} ${pad(p.h)}:${pad(p.min)}`
+          : `${pad(p.h)}:${pad(p.min)}`,
+    );
     prev = p;
   }
   return { weights, labels, cross, short };

@@ -5,6 +5,7 @@
 export * from './autoRecords';
 export * from './decimal';
 export * from './inflation';
+export * from './intraday';
 export * from './ledger';
 export * from './lttb';
 export * from './metrics';

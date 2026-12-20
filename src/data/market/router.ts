@@ -2,10 +2,13 @@ import { addDays } from '@/domain';
 
 import type { Instrument, SourceRef } from './instruments';
 import { instrumentFor } from './instruments';
+import { venueOf } from './session';
 import {
   MarketError,
+  type Bar,
   type DailyClose,
   type Http,
+  type IntradaySpan,
   type MarketSource,
   type SourceHistory,
   type SourceId,
@@ -177,6 +180,63 @@ export class MarketRouter {
     }
     throw last;
   }
+
+  /**
+   * Intraday bars from `from` on, from the first source that has intraday data. No bars
+   * from a source that answered (a market that has not opened today) is a valid answer.
+   * Funds have no intraday prices: an empty list.
+   */
+  async bars(
+    inst: Instrument,
+    span: IntradaySpan,
+    from: number,
+  ): Promise<{ bars: Bar[]; source: SourceId | null }> {
+    if (venueOf(inst) === 'TEFAS') return { bars: [], source: null };
+    let last: unknown = null;
+    let answered: SourceId | null = null;
+    for (const ref of inst.sources) {
+      const src = this.sources[ref.source];
+      if (!src?.bars || !this.available(ref.source)) continue;
+      try {
+        let bars = await src.bars(ref.ref, span, from, this.http);
+        this.ok(ref.source);
+        answered ??= ref.source;
+        if (bars.length === 0) continue;
+        if (ref.scale) bars = bars.map((b) => scaleBar(b, ref.scale!));
+        if (ref.times) {
+          const dep = instrumentFor(ref.times);
+          if (!dep) continue;
+          const m = await this.bars(dep, span, from - 24 * 3_600_000);
+          bars = multiplyBars(bars, m.bars);
+          if (bars.length === 0) continue;
+        }
+        return { bars, source: ref.source };
+      } catch (e) {
+        last = e;
+        if (!(e instanceof MarketError && e.kind === 'not_found')) this.fail(ref.source, e);
+      }
+    }
+    if (answered) return { bars: [], source: answered };
+    if (last) throw last;
+    return { bars: [], source: null };
+  }
+}
+
+function scaleBar(b: Bar, f: number): Bar {
+  return { t: b.t, open: b.open * f, high: b.high * f, low: b.low * f, close: b.close * f };
+}
+
+/**
+ * Multiplies each bar by the other series' close at that moment (the last bar at or before
+ * it; the first one for bars before it starts). An index in USD × USD/TRY.
+ */
+export function multiplyBars(bars: readonly Bar[], by: readonly Bar[]): Bar[] {
+  if (by.length === 0) return [];
+  let j = 0;
+  return bars.map((b) => {
+    while (j + 1 < by.length && by[j + 1].t <= b.t) j++;
+    return scaleBar(b, by[j].close);
+  });
 }
 
 function derive(q: SourceQuote, ref: SourceRef, known: Map<string, Quote>): SourceQuote {

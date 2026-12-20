@@ -1,8 +1,10 @@
 import { parseJson } from '../http';
 import { trDay, trDayEnd, trDayStart } from '../time';
 import {
+  BAR_MS,
   EMPTY_HISTORY,
   MarketError,
+  type Bar,
   type Http,
   type MarketSource,
   type SourceQuote,
@@ -61,6 +63,21 @@ export function parseKlines(text: string): { date: string; close: number }[] {
   const rows = parseJson<Kline[]>(text, 'Binance');
   if (!Array.isArray(rows)) throw new MarketError('format', 'Binance: beklenmeyen yanıt');
   return rows.map((k) => ({ date: trDay(k[0]), close: Number(k[4]) }));
+}
+
+/** Intraday candles as bars (open time, OHLC). */
+export function parseKlineBars(text: string): Bar[] {
+  const rows = parseJson<Kline[]>(text, 'Binance');
+  if (!Array.isArray(rows)) throw new MarketError('format', 'Binance: beklenmeyen yanıt');
+  return rows
+    .map((k) => ({
+      t: k[0],
+      open: Number(k[1]),
+      high: Number(k[2]),
+      low: Number(k[3]),
+      close: Number(k[4]),
+    }))
+    .filter((b) => b.close > 0);
 }
 
 /** Reads `/api/v3/ticker/price` (one symbol). */
@@ -124,5 +141,16 @@ export const binance: MarketSource = {
       start = trDayStart(page[page.length - 1].date) + 86_400_000;
     }
     return { ...EMPTY_HISTORY, closes };
+  },
+
+  async bars(ref, span, from, http) {
+    const interval = span === 'day' ? '5m' : '1h';
+    // A full day is 288 five-minute bars and a week 168 hourly ones: one request each.
+    const limit = Math.min(1000, Math.ceil((Date.now() - from) / BAR_MS[span]) + 2);
+    const text = await get(
+      http,
+      `/api/v3/klines?symbol=${ref}&interval=${interval}&startTime=${from}&limit=${Math.max(1, limit)}`,
+    );
+    return parseKlineBars(text).filter((b) => b.t >= from);
   },
 };
