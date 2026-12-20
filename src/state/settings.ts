@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { kvStorage } from '@/lib/storage';
 import type { EngineOptions } from '@/data/engine';
+import type { ChartMode } from '@/data/view/chart';
 import { DEFAULT_FEES, type FeeSettings } from '@/data/fees';
 import type { Goal } from '@/data/view/goalView';
 import type { InvestmentPlan } from '@/data/view/planView';
@@ -26,6 +27,8 @@ interface SettingsState {
   hapticsEnabled: boolean;
   changeDisplay: ChangeDisplay;
   holdingSort: HoldingSort;
+  /** How the home card's chart reads the portfolio (Değer / K/Z / Getiri); the last choice. */
+  homeChartMode: ChartMode;
   /** Yearly net deposit rate for the "Mevduat" comparison (0.4 = %40). */
   depositRate: number;
   /** "Ya Olsaydı?" in TL or in US dollars. */
@@ -60,6 +63,7 @@ interface SettingsState {
   setHapticsEnabled: (value: boolean) => void;
   cycleChangeDisplay: () => void;
   cycleHoldingSort: () => void;
+  setHomeChartMode: (m: ChartMode) => void;
   setDepositRate: (rate: number) => void;
   setCostMethod: (m: EngineOptions['method']) => void;
   setFees: (f: FeeSettings) => void;
@@ -85,6 +89,7 @@ export const useSettings = create<SettingsState>()(
       hapticsEnabled: true,
       changeDisplay: 'dailyPercent',
       holdingSort: 'value',
+      homeChartMode: 'value',
       depositRate: 0.4,
       whatIfCurrency: 'TRY',
       whatIfBasis: 'flows',
@@ -114,6 +119,7 @@ export const useSettings = create<SettingsState>()(
           const i = HOLDING_SORT_CYCLE.indexOf(s.holdingSort);
           return { holdingSort: HOLDING_SORT_CYCLE[(i + 1) % HOLDING_SORT_CYCLE.length] };
         }),
+      setHomeChartMode: (homeChartMode) => set({ homeChartMode }),
       setDepositRate: (depositRate) => set({ depositRate }),
       setCostMethod: (costMethod) => set({ costMethod }),
       setFees: (fees) => set({ fees }),
@@ -146,6 +152,7 @@ export const useSettings = create<SettingsState>()(
         hapticsEnabled: s.hapticsEnabled,
         changeDisplay: s.changeDisplay,
         holdingSort: s.holdingSort,
+        homeChartMode: s.homeChartMode,
         depositRate: s.depositRate,
         whatIfCurrency: s.whatIfCurrency,
         whatIfBasis: s.whatIfBasis,

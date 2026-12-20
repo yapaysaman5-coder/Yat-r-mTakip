@@ -1,0 +1,155 @@
+/**
+ * Grafik motoru: veri modeli (docs/03-TEKNIK-MIMARI.md §6.8).
+ *
+ * The engine draws any number of panes that share one time axis. Every series of a chart has
+ * one value per point of `times`; a missing value is `NaN` (a gap, or an indicator that has
+ * not warmed up yet). Positions on the time axis are point indices, so days without trading
+ * take no room (as on TradingView), and a window can start or end between two points.
+ *
+ * Everything in `core/` is plain TypeScript: no React, no drawing. Functions that run on the
+ * UI thread while a finger moves are marked as worklets.
+ */
+
+/** Whole days (one point per day) or points inside days (minutes, hours). */
+export type Interval = 'day' | 'intraday';
+
+/** How the numbers on a value axis are written. */
+export type ValueFormat =
+  /** `masked`: amounts hidden (privacy mode); the shape still shows. */
+  | { kind: 'money'; symbol: string; masked?: boolean }
+  | { kind: 'percent' }
+  | { kind: 'number'; decimals?: number };
+
+/** Mapping of values to the pane's height. `percent`: change from the first visible point. */
+export type ScaleMode = 'linear' | 'log' | 'percent';
+
+export interface LineStyle {
+  color: string;
+  width?: number;
+  /** Dash pattern in pixels, e.g. [4, 5]. */
+  dash?: number[];
+}
+
+/** A plain line. */
+export interface LineSeries extends LineStyle {
+  kind: 'line';
+  id: string;
+  values: readonly number[];
+  /** Hold the value until the next point (net invested, a target that changes). */
+  step?: boolean;
+}
+
+/** A line with a soft fill below it. */
+export interface AreaSeries extends LineStyle {
+  kind: 'area';
+  id: string;
+  values: readonly number[];
+  fill: string;
+}
+
+/**
+ * A line coloured by which side of a base it is on (TradingView's "Baseline"), with the area
+ * between the two filled. The base can be a fixed level (0 for P/L) or a series of its own
+ * (net invested), drawn as a step line.
+ */
+export interface BaselineSeries {
+  kind: 'baseline';
+  id: string;
+  values: readonly number[];
+  base: number | readonly number[];
+  up: string;
+  down: string;
+  upFill: string;
+  downFill: string;
+  width?: number;
+  /** How the base itself is drawn (omit to draw no base line). */
+  baseLine?: LineStyle;
+}
+
+/** Open / high / low / close bars (candles). */
+export interface CandleSeries {
+  kind: 'candles';
+  id: string;
+  open: readonly number[];
+  high: readonly number[];
+  low: readonly number[];
+  close: readonly number[];
+  up: string;
+  down: string;
+}
+
+/** Vertical bars from zero (volume, daily P/L). Colour per sign. */
+export interface HistogramSeries {
+  kind: 'histogram';
+  id: string;
+  values: readonly number[];
+  up: string;
+  down: string;
+}
+
+export type Series = LineSeries | AreaSeries | BaselineSeries | CandleSeries | HistogramSeries;
+
+/** A horizontal line across a pane (target, previous close, zero). */
+export interface HorizontalLine extends LineStyle {
+  id: string;
+  value: number;
+  /** Written on the value axis in a small box. */
+  label?: string;
+}
+
+export interface Pane {
+  id: string;
+  /** Share of the plot height; the main pane is usually 1 and a lower pane 0.25–0.35. */
+  weight: number;
+  series: Series[];
+  format: ValueFormat;
+  scale?: ScaleMode;
+  /** Levels that must stay inside the value range (0 for a P/L chart). */
+  include?: number[];
+  /**
+   * The series whose base is kept in view only when it does not squash the line (a net
+   * invested line far below the value would flatten the chart). Default: always included.
+   */
+  softBase?: boolean;
+  lines?: HorizontalLine[];
+  /** Mark the highest and lowest visible point of the first series with labels. */
+  extremes?: boolean;
+  /** Show the last value of the first series on the axis. */
+  lastValue?: boolean;
+  /** A short title written at the top left of the pane ("Zirveden düşüş"). */
+  title?: string;
+}
+
+/** Something that happened at a point (a deposit, a purchase, a dividend…). */
+export interface Marker {
+  id: string;
+  index: number;
+  /** One character drawn in the badge: "+", "−", "A", "S", "T". */
+  glyph: string;
+  color: string;
+  /** When several markers share a spot, the highest priority one is drawn. */
+  priority: number;
+}
+
+/** Everything the engine needs to draw a chart. */
+export interface ChartModel {
+  /** Epoch ms of each point, ascending. */
+  times: readonly number[];
+  interval: Interval;
+  panes: Pane[];
+  markers?: Marker[];
+}
+
+/** The visible window, in point indices (fractional). `to` may pass the last point. */
+export interface Viewport {
+  from: number;
+  to: number;
+}
+
+/** A rectangle in pixels. */
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}

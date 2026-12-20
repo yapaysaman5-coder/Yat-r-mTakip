@@ -4,7 +4,6 @@ import {
   ArrowUpDown,
   ArrowUpFromLine,
   Bell,
-  CalendarDays,
   ChevronDown,
   Eye,
   EyeOff,
@@ -23,15 +22,12 @@ import { HoldingRow } from '@/components/HoldingRow';
 import { MarketTicker } from '@/components/MarketTicker';
 import { PortfolioSheet } from '@/components/PortfolioSheet';
 import { PreviewNote } from '@/components/PreviewNote';
-import { customChart, homeChart, type HomeRange } from '@/data/view/chart';
 import type { Holding, Summary } from '@/data/view/portfolioView';
 import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
 import { BesCard } from '@/components/BesCard';
-import { CustomRangeSheet, ReadOut } from '@/components/HeroParts';
-import { useAnimatedNumber } from '@/lib/useAnimatedNumber';
+import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
-import { FinChart, type FinChartSelection } from '@/ui/charts/FinChart';
 import { useSettings, type HoldingSort } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, radius, space } from '@/theme/tokens';
@@ -40,7 +36,6 @@ import {
   Card,
   ChangeBadge,
   Chip,
-  GradientCard,
   IconButton,
   IconWell,
   LiveDot,
@@ -51,19 +46,7 @@ import {
   Text,
   toast,
 } from '@/ui';
-import { formatDate, formatPercent } from '@/utils/format';
-
-const RANGES: HomeRange[] = ['1G', '1H', '1A', '3A', '6A', '1Y', 'YB', 'Tümü'];
-const RANGE_LABEL: Record<HomeRange, string> = {
-  '1G': 'Bugün',
-  '1H': 'Son 1 hafta',
-  '1A': 'Son 1 ay',
-  '3A': 'Son 3 ay',
-  '6A': 'Son 6 ay',
-  '1Y': 'Son 1 yıl',
-  YB: 'Yılbaşından beri',
-  Tümü: 'Başlangıçtan beri',
-};
+import { formatPercent } from '@/utils/format';
 
 type MarketFilter = 'all' | 'bist' | 'us' | 'crypto' | 'fund';
 
@@ -81,7 +64,6 @@ export default function PortfolioScreen() {
   const { colors } = useTheme();
   const privacy = useSettings((s) => s.privacyMode);
   const togglePrivacy = useSettings((s) => s.togglePrivacyMode);
-  const [range, setRange] = useState<HomeRange>('1A');
   const [filter, setFilter] = useState<MarketFilter>('all');
   const [picker, setPicker] = useState(false);
   const [menuFor, setMenuFor] = useState<Holding | null>(null);
@@ -94,20 +76,10 @@ export default function PortfolioScreen() {
   const online = useMarketStore((s) => s.online);
   const mockPrices = useMarketStore((s) => s.mock);
   const heroStatus = view.isDemo || mockPrices ? 'sample' : online === false ? 'offline' : 'live';
-  const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [sel, setSel] = useState<FinChartSelection>({ index: null, range: null });
   const [compact, setCompact] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const refreshMarket = useMarketStore((s) => s.refreshNow);
   const reload = usePortfolioStore((s) => s.reload);
-  const series = custom ? customChart(view, custom.from, custom.to) : homeChart(view, range);
-  const animatedTotal = useAnimatedNumber(summary.totalValue);
-  const readIndex = sel.index !== null && sel.index < series.values.length ? sel.index : null;
-  const readRange = sel.range && sel.range[1] < series.values.length ? sel.range : null;
-  const rangeLabel = custom
-    ? `${formatDate(`${custom.from}T12:00:00Z`)} – ${formatDate(`${custom.to}T12:00:00Z`)}`
-    : RANGE_LABEL[range];
   const holdings = view.holdings
     .filter((h) => filter === 'all' || h.market === filter)
     .sort(SORTERS[holdingSort]);
@@ -196,120 +168,12 @@ export default function PortfolioScreen() {
       }>
       <PortfolioSheet visible={picker} onClose={() => setPicker(false)} />
       <HoldingMenu holding={menuFor} onClose={() => setMenuFor(null)} />
-      <CustomRangeSheet
-        visible={customOpen}
-        onClose={() => setCustomOpen(false)}
-        first={view.series.dates[0]}
-        last={view.series.dates[view.series.dates.length - 1]}
-        onApply={(r) => {
-          setCustom(r);
-          setCustomOpen(false);
-        }}
-      />
       {view.isDemo ? <PreviewNote /> : null}
       {view.empty ? <EmptyPortfolio /> : null}
       {view.empty ? <MarketTicker /> : null}
       {view.empty ? null : (
         <>
-          <GradientCard colors={colors.heroGradient} padding={0}>
-            <View style={{ padding: space.xl, paddingBottom: space.sm, gap: space.xs }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}>
-                <Text variant="overline" color={colors.heroTextSecondary}>
-                  {tr.home.totalValue}
-                </Text>
-                <View
-                  style={{
-                    paddingHorizontal: space.sm + 2,
-                    paddingVertical: 4,
-                    borderRadius: radius.pill,
-                    backgroundColor: colors.heroGlass,
-                  }}>
-                  <LiveDot status={heroStatus} onHero />
-                </View>
-              </View>
-              <Money
-                value={
-                  readIndex !== null
-                    ? series.values[readIndex]
-                    : readRange
-                      ? series.values[readRange[1]]
-                      : animatedTotal
-                }
-                variant="hero"
-                color={colors.heroText}
-              />
-              {readIndex !== null || readRange ? (
-                <ReadOut chart={series} index={readIndex} range={readRange} />
-              ) : (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.sm,
-                    flexWrap: 'wrap',
-                  }}>
-                  <ChangeBadge value={summary.dailyChange} kind="money" variant="hero" size="md" />
-                  {summary.dailyChangeRatio !== null ? (
-                    <ChangeBadge value={summary.dailyChangeRatio} variant="hero" size="md" />
-                  ) : null}
-                  <Text variant="footnote" color={colors.heroTextSecondary}>
-                    {tr.home.today}
-                  </Text>
-                </View>
-              )}
-              <Text variant="footnote" color={colors.heroTextSecondary} style={{ marginTop: 2 }}>
-                {rangeLabel}{' '}
-                <Text variant="numS" color={colors.heroText}>
-                  {series.changeRatio === null
-                    ? '—'
-                    : formatPercent(series.changeRatio, { sign: 'always' })}
-                </Text>
-              </Text>
-            </View>
-            <FinChart
-              values={series.values}
-              baseline={series.baseline}
-              height={140}
-              lineColor={colors.chartLine}
-              fillColor={colors.chartFill}
-              baselineColor={colors.heroTextSecondary}
-              guideColor={colors.heroText}
-              onSelect={setSel}
-              accessibilityLabel={`${rangeLabel} değer grafiği`}
-            />
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingHorizontal: space.sm,
-                paddingTop: space.sm,
-                paddingBottom: space.md,
-                gap: 2,
-              }}>
-              {RANGES.map((r) => (
-                <HeroRangeChip
-                  key={r}
-                  label={r}
-                  selected={!custom && r === range}
-                  onPress={() => {
-                    setCustom(null);
-                    setRange(r);
-                  }}
-                />
-              ))}
-              <HeroRangeChip
-                label="Özel"
-                icon={CalendarDays}
-                selected={!!custom}
-                onPress={() => setCustomOpen(true)}
-              />
-            </View>
-          </GradientCard>
+          <PortfolioChartCard view={view} status={heroStatus} />
 
           {view.portfolio.bes ? <BesCard /> : null}
           <BudgetCard summary={summary} />
@@ -426,47 +290,6 @@ export default function PortfolioScreen() {
         </>
       )}
     </Screen>
-  );
-}
-
-function HeroRangeChip({
-  label,
-  icon: Icon,
-  selected,
-  onPress,
-}: {
-  label: string;
-  icon?: LucideIcon;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  const color = selected ? colors.heroText : colors.heroTextSecondary;
-  return (
-    <PressableScale
-      onPress={onPress}
-      haptic="selection"
-      scaleTo={0.92}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      style={{
-        flex: Icon ? 0 : label.length > 2 ? 1.5 : 1,
-        width: Icon ? 32 : undefined,
-        height: 32,
-        borderRadius: radius.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: selected ? colors.heroGlass : 'transparent',
-      }}>
-      {Icon ? (
-        <Icon size={17} color={color} strokeWidth={2.3} />
-      ) : (
-        <Text variant="numS" color={color}>
-          {label}
-        </Text>
-      )}
-    </PressableScale>
   );
 }
 

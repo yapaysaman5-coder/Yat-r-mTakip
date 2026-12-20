@@ -45,7 +45,7 @@ Sürümler 8 Kasım 2026'da npm'den kontrol edilmiştir. Yerel modüller `npx ex
 |---|---|---|
 | Çatı ✅ | `expo` (React Native 0.88, React 19.3) | 58.0.x |
 | Gezinme (dosya tabanlı, alt bar) ✅ | `expo-router` | 58.x |
-| GPU çizim (FinChart, Faz 5) | `@shopify/react-native-skia` | 2.14 |
+| GPU çizim: kendi grafik motorumuz ✅ (bkz. §2.1) | `@shopify/react-native-skia` | 2.14.0 |
 | Statik grafikler ve simgeler ✅ | `react-native-svg` | 15.16 |
 | Grafik ölçek ve eğri hesapları | Kendi `monotonePath` yardımcımız ✅, gerekirse `d3-scale` | — |
 | Animasyon (UI iş parçacığında) ✅ | `react-native-reanimated` + `react-native-worklets` | 4.7 / 0.13 |
@@ -69,22 +69,18 @@ Sürümler 8 Kasım 2026'da npm'den kontrol edilmiştir. Yerel modüller `npx ex
 | Test ✅ | `jest`, `jest-expo`, `@testing-library/react-native` | 30 / 58 |
 | Kod kalitesi ✅ | `eslint` + `eslint-config-expo`, `prettier` | 9 / 3 |
 
-**Grafik kararı:** Bakiye grafiği uygulamanın imza öğesi olduğu için hazır bir grafik kütüphanesi
-yerine **kendi grafik bileşenimiz (`FinChart`)** yazıldı. Bunu gerektiren
-özellikler: net yatırılan çizgisi, para akışı işaretleri, iki parmakla ölçüm, şekil dönüşümü
-animasyonu, ölçüt katmanı. Tam kontrol ancak kendi bileşenimizle mümkün.
+**Grafik kararı (20 Aralık 2026):** Ana ekran grafiği uygulamanın imza öğesi. Hazır bir grafik
+kütüphanesi (TradingView Lightweight Charts vb.) yerine **kendi grafik motorumuz** yazıldı
+(`src/chart`). Nedenleri:
+- Dışarıdaki bir kütüphanenin lisansı, sürümü ya da varlığı bizi bağlamaz.
+- Portföye özgü çizimler tam denetimde kalır: net yatırılan çizgisi, işlem işaretleri, iki parmakla
+  ölçüm, şekil dönüşümü, ölçütler.
+- Çizim Skia ile GPU'da, UI iş parçacığında yapılır; parmak hareket ederken JavaScript beklenmez.
 
-**Faz 1 notu:** Önizleme ekranlarındaki statik grafikler (alan, çoklu çizgi, mini trend, halka)
-`react-native-svg` ile çizildi. Mini trend ve halka grafik bu haliyle kalır. Ana ekrandaki büyük
-grafik Faz 5'te parmakla gezinilen FinChart ile değiştirildi.
+Motorun ayrıntıları §2.1'de. Eski SVG tabanlı `FinChart` kaldırıldı.
 
-**FinChart (Faz 5):** Skia yerine `react-native-svg` + Reanimated ile yazıldı. Neden: çizgi her
-aralıkta 96 noktaya örneklenir; bu boyutta SVG yolu UI iş parçacığında (worklet) üretilip
-`animatedProps` ile verilebiliyor. Böylece şekil dönüşümü JavaScript'i beklemeden çalışıyor, web
-önizlemesi de aynı kodla çiziliyor ve Skia'nın yerel kütüphanesi uygulamaya eklenmiyor.
-Dokunuşlar Gesture Handler'ın `onTouchesMove` olayından okunuyor (tek parmak okuma, iki parmak
-ölçüm); yalnızca gösterilen gün değişince JavaScript'e haber veriliyor. Telefonda akıcılık
-yetersiz kalırsa aynı arayüzle Skia'ya geçilebilir.
+**Önizleme grafikleri:** Mini trend, halka ve küçük alan grafikleri (`src/ui/charts`)
+`react-native-svg` ile çizilmeye devam ediyor; bunlar etkileşimsiz ve küçük.
 
 **Karşılaştırma grafiği (Faz 1.1):** Analiz ekranındaki `ComparisonChart` `react-native-svg` +
 Gesture Handler v3 ile yazıldı. Özellikleri: dokun-kaydır imleç, sıralı bilgi kutusu, sıkı değer
@@ -95,6 +91,43 @@ Gerekirse aynı arayüzle Skia'ya taşınır.
 **Alt sayfa kararı:** `@gorhom/bottom-sheet`'in Gesture Handler v3 ile uyumu belirsiz olduğu için
 alt sayfa kendi bileşenimiz olarak yazıldı. Özellikleri: yay animasyonu, aşağı çekerek kapatma,
 Android geri tuşu desteği.
+
+### 2.1 Grafik Motoru (`src/chart`)
+
+Katmanlar, bağımlılık yönü yukarıdan aşağıya:
+
+| Katman | Dosyalar | Görevi |
+|---|---|---|
+| Çekirdek (saf TypeScript, test edilir) | `core/types.ts` | Grafiğin tarifi: `ChartModel` → bölmeler (`Pane`) → seriler, yatay çizgiler, işaretler |
+| | `core/scale.ts` | "Güzel" eksen adımları, log ölçek, Türkçe sayı ve para etiketleri (`₺1,2 Mn`, `+%12`) |
+| | `core/viewport.ts` | Görünen pencere (`from`–`to`, kesirli indeks): yakınlaştırma, kaydırma, sınırlar |
+| | `core/geometry.ts` | Değer→piksel, yol çizicileri (çizgi, alan, taban çizgisi bandı, mum, sütun); geniş veride M4 seyreltme |
+| | `core/timeAxis.ts` | İstanbul saatine göre zaman etiketleri; yıl > ay > hafta > gün > saat önceliğiyle çakışmasız seçim |
+| | `core/indicators.ts` | Gösterge kaydı: HO, ÜO, Bollinger, zirveden düşüş, RSI (yenisi tek kayıtla eklenir) |
+| | `core/stats.ts`, `core/markers.ts` | En yüksek/düşük, en derin düşüş, yıllık hız; işaretlerin çakışmadan yerleşmesi |
+| Modeller | `models/portfolio.ts` | Portföy verisini (`HomeChart`) seçilen moda göre `ChartModel`'e çevirir |
+| Çizim | `render/layout.ts`, `render/draw.ts`, `render/theme.ts` | Yerleşim (değer ekseni genişliği en uzun etikete göre), tek worklet'te tüm çizim (Skia `Picture`) |
+| Bileşen | `render/ChartView.tsx` | Skia tuvali + Gesture Handler v3; iki etkileşim biçimi (aşağıda) |
+
+**Seri türleri:** çizgi (basamaklı olabilir), alan, taban çizgisi (TradingView "Baseline": bir
+seviyenin ya da serinin üstü yeşil, altı kırmızı), mum, sütun. Ölçek doğrusal, log ya da yüzde
+olabilir. Bir grafik birden çok bölmeden oluşabilir (ör. altta zirveden düşüş, RSI).
+
+**Etkileşim:**
+- `inspect` (kartlar): tek parmak o noktayı okur (artı imleç), iki parmak iki nokta arasını
+  ölçer, dokunma o noktayı okur, ikinci dokunuş temizler. Okuma parmak kalkınca kalır.
+- `navigate` (tam ekran, Aşama 3): tek parmak kaydırır (atalet ile), iki parmak parmakların
+  çevresinde yakınlaştırır, basılı tutmak imleci açar, cetvel ölçer, çift dokunma hepsini gösterir.
+
+JavaScript'e yalnızca parmağın altındaki nokta değişince haber verilir. Veri değişince (aralık ya
+da mod) eski çizgi yenisine 420 ms'de dönüşür.
+
+**Web:** Skia'nın web sürümü CanvasKit (wasm) ister; kök `index.js` önce CanvasKit'i yükler,
+sonra uygulamayı başlatır. Yazı tipleri `useFont` ile Inter TTF'den okunur (web'de `matchFont`
+yok).
+
+**Gizlilik modu:** para biçiminde `masked` işareti tutarları `₺•••••` yapar; grafiğin şekli
+görünür kalır.
 
 ## 3. Katmanlı Mimari
 

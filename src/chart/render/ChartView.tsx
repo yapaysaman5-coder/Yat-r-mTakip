@@ -1,0 +1,538 @@
+/**
+ * ChartView: the engine's component (docs/03-TEKNIK-MIMARI.md §6.8).
+ *
+ * Draws a `ChartModel` with Skia on the UI thread and reads fingers with Gesture Handler:
+ *
+ * - `inspect` (cards): one finger reads a point (crosshair), two fingers measure between two
+ *   points; a tap reads the tapped point, a second tap clears. The reading stays after the
+ *   finger lifts, so it can be read without the hand in the way.
+ * - `navigate` (full screen): one finger moves the window (with momentum), two fingers zoom
+ *   about the fingers, a long press brings up the crosshair (dragging then moves it), the
+ *   ruler measures, a tap clears and a double tap shows everything.
+ *
+ * The data reaches the UI thread once per change; while fingers move nothing waits for
+ * JavaScript. The parent hears about readings only when the point under the finger changes.
+ */
+import { Canvas, Picture, createPicture, useFont } from '@shopify/react-native-skia';
+import { useEffect, useRef, useState } from 'react';
+import { View, type LayoutChangeEvent } from 'react-native';
+import {
+  GestureDetector,
+  useExclusiveGestures,
+  useLongPressGesture,
+  usePanGesture,
+  usePinchGesture,
+  useSimultaneousGestures,
+  useTapGesture,
+} from 'react-native-gesture-handler';
+import {
+  cancelAnimation,
+  Easing,
+  useAnimatedReaction,
+  useDerivedValue,
+  useSharedValue,
+  withDecay,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { haptics } from '@/lib/haptics';
+
+import { paneScale, yOf } from '../core/geometry';
+import { markersAt } from '../core/markers';
+import { timeMarks } from '../core/timeAxis';
+import type { ChartModel, Viewport } from '../core/types';
+import {
+  clampViewport,
+  fitAll,
+  lastPoints,
+  nearestIndex,
+  panBy,
+  visibleIndices,
+  xOf,
+  zoomAt,
+  type ViewportLimits,
+} from '../core/viewport';
+import { drawChart } from './draw';
+import { axisWidthFor, layoutChart, MARKER_GAP, type LayoutOptions } from './layout';
+import type { ChartTheme } from './theme';
+
+export interface ChartSelection {
+  /** Point under the crosshair. */
+  cross: number | null;
+  /** Two points being measured (in the order touched). */
+  range: [number, number] | null;
+}
+
+export const NO_SELECTION: ChartSelection = { cross: null, range: null };
+
+export interface ChartViewProps {
+  model: ChartModel;
+  height: number;
+  theme: ChartTheme;
+  mode: 'inspect' | 'navigate';
+  /** Navigate mode: one finger measures instead of moving the window. */
+  ruler?: boolean;
+  /** Changes when the data is a different series: the window resets and the line morphs. */
+  dataKey: string;
+  /** Navigate mode: how many points the window shows when the data changes (all if omitted). */
+  initialSpan?: number;
+  selection: ChartSelection;
+  onSelection: (s: ChartSelection) => void;
+  /** A record badge was tapped: the ids of the markers under it. */
+  onMarkers?: (ids: string[]) => void;
+  /** The window moved (navigate mode; at most every ~100 ms). */
+  onViewport?: (vp: Viewport) => void;
+  layout?: Partial<LayoutOptions>;
+  /** Words next to the highest and lowest points. */
+  highWord?: string;
+  lowWord?: string;
+  verticalGrid?: boolean;
+  accessibilityLabel: string;
+  accessibilityHint?: string;
+}
+
+const DEFAULT_LAYOUT: LayoutOptions = {
+  axisWidth: 62,
+  timeAxis: 20,
+  markerLane: 22,
+  paneGap: 10,
+  top: 4,
+};
+
+const PAD_TOP = 26;
+const PAD_BOTTOM = 22;
+
+function limitsFor(model: ChartModel, mode: 'inspect' | 'navigate'): ViewportLimits {
+  const candles = model.panes.some((p) =>
+    p.series.some((s) => s.kind === 'candles' || s.kind === 'histogram'),
+  );
+  return {
+    count: model.times.length,
+    minSpan: Math.min(model.times.length, model.interval === 'day' ? 12 : 24),
+    rightRoom: mode === 'navigate' ? 4 : 0,
+    edge: candles ? 0.6 : 0,
+  };
+}
+
+function initialViewport(limits: ViewportLimits, span?: number): Viewport {
+  return span && span < limits.count ? lastPoints(span, limits) : fitAll(limits);
+}
+
+/** The main line's position on screen (to morph from when the data changes). */
+function shapeOf(
+  model: ChartModel,
+  vp: Viewport,
+  width: number,
+  height: number,
+  options: LayoutOptions,
+): { xn: number[]; y: number[] } {
+  const layout = layoutChart(model, width, height, options);
+  const pane = model.panes[0];
+  const series = pane?.series[0];
+  if (!pane || !series || series.kind === 'candles' || series.kind === 'histogram') {
+    return { xn: [], y: [] };
+  }
+  const plot = layout.panes[0];
+  const s = paneScale(pane, vp, model.times.length, plot.y, plot.height, PAD_TOP, PAD_BOTTOM);
+  const [a, b] = visibleIndices(vp, series.values.length);
+  const stride = Math.max(1, Math.floor((b - a + 1) / 240));
+  const xn: number[] = [];
+  const y: number[] = [];
+  for (let i = a; i <= b; i += stride) {
+    const v = series.values[i];
+    if (!Number.isFinite(v)) continue;
+    xn.push((xOf(i, vp, plot) - plot.x) / plot.width);
+    y.push(yOf(v, s));
+  }
+  return { xn, y };
+}
+
+export function ChartView({
+  model,
+  height,
+  theme,
+  mode,
+  ruler = false,
+  dataKey,
+  initialSpan,
+  selection,
+  onSelection,
+  onMarkers,
+  onViewport,
+  layout: layoutProp,
+  highWord = 'En yüksek',
+  lowWord = 'En düşük',
+  verticalGrid = false,
+  accessibilityLabel,
+  accessibilityHint,
+}: ChartViewProps) {
+  const font = useFont(require('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf'), 10.5);
+  const bold = useFont(require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf'), 10.5);
+  const options: LayoutOptions = {
+    ...DEFAULT_LAYOUT,
+    ...layoutProp,
+    axisWidth:
+      layoutProp?.axisWidth ??
+      (bold ? axisWidthFor(model, (t) => bold.measureText(t).width) : DEFAULT_LAYOUT.axisWidth),
+  };
+  const [width, setWidth] = useState(0);
+  const limits = limitsFor(model, mode);
+  const marks = timeMarks(model.times, model.interval);
+
+  const modelSV = useSharedValue(model);
+  const marksSV = useSharedValue(marks);
+  const limitsSV = useSharedValue(limits);
+  const widthSV = useSharedValue(0);
+  const vp = useSharedValue<Viewport>(initialViewport(limits, initialSpan));
+  const cross = useSharedValue(selection.cross ?? -1);
+  const rangeA = useSharedValue(selection.range?.[0] ?? -1);
+  const rangeB = useSharedValue(selection.range?.[1] ?? -1);
+  const morphT = useSharedValue(1);
+  const morphXn = useSharedValue<number[]>([]);
+  const morphY = useSharedValue<number[]>([]);
+  const crossMode = useSharedValue(false);
+  const panStart = useSharedValue<Viewport>({ from: 0, to: 1 });
+  const decayFrom = useSharedValue(0);
+  const decaying = useSharedValue(false);
+  const lastNotice = useSharedValue(0);
+  const gestureOn = useSharedValue(false);
+  const previous = useRef<{ model: ChartModel; vp: Viewport; width: number } | null>(null);
+
+  // New data: reset the window and morph from the old line.
+  useEffect(() => {
+    const next = initialViewport(limits, initialSpan);
+    const prev = previous.current;
+    if (prev && prev.width > 0 && mode === 'inspect') {
+      const shape = shapeOf(prev.model, prev.vp, prev.width, height, options);
+      morphXn.set(shape.xn);
+      morphY.set(shape.y);
+      morphT.set(0);
+      morphT.set(withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
+    }
+    modelSV.set(model);
+    marksSV.set(marks);
+    limitsSV.set(limits);
+    cancelAnimation(decayFrom);
+    decaying.set(false);
+    vp.set(next);
+    previous.current = { model, vp: next, width };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataKey]);
+
+  // Same series, new numbers (a live price): no morph, keep the window.
+  useEffect(() => {
+    modelSV.set(model);
+    marksSV.set(marks);
+    limitsSV.set(limits);
+    vp.set(clampViewport(vp.get(), limits));
+    if (previous.current) previous.current = { model, vp: vp.get(), width };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model]);
+
+  useEffect(() => {
+    widthSV.set(width);
+    if (previous.current) previous.current.width = width;
+  }, [width, widthSV]);
+
+  // The parent changed (or cleared) the reading.
+  useEffect(() => {
+    cross.set(selection.cross ?? -1);
+    rangeA.set(selection.range?.[0] ?? -1);
+    rangeB.set(selection.range?.[1] ?? -1);
+    if (selection.cross === null) crossMode.set(false);
+  }, [selection.cross, selection.range, cross, rangeA, rangeB, crossMode]);
+
+  // Momentum after a fling.
+  useAnimatedReaction(
+    () => decayFrom.get(),
+    (from) => {
+      if (!decaying.get()) return;
+      const v = vp.get();
+      vp.set(clampViewport({ from, to: from + (v.to - v.from) }, limitsSV.get()));
+    },
+  );
+
+  // Tell the parent where the window is (throttled).
+  useAnimatedReaction(
+    () => vp.get(),
+    (v) => {
+      if (!onViewport) return;
+      const now = Date.now();
+      if (now - lastNotice.get() < 100) return;
+      lastNotice.set(now);
+      scheduleOnRN(onViewport, v);
+    },
+  );
+
+  // Gesture worklets call back into JavaScript; they read the latest props from here.
+  const latest = useRef({ model, width, onSelection, onMarkers });
+  useEffect(() => {
+    latest.current = { model, width, onSelection, onMarkers };
+  });
+
+  const notify = (c: number, a: number, b: number) => {
+    latest.current.onSelection({
+      cross: c >= 0 ? c : null,
+      range: a >= 0 && b >= 0 ? [a, b] : null,
+    });
+    if (c >= 0 || (a >= 0 && b >= 0)) haptics.selection();
+  };
+
+  const tapMarkers = (x: number) => {
+    const { model: m, width: w, onMarkers: on } = latest.current;
+    if (!on || !m.markers?.length || w <= 0) return;
+    const l = layoutChart(m, w, height, options);
+    const ids = markersAt(m.markers, x, vp.get(), l.panes[0], MARKER_GAP).map((mk) => mk.id);
+    if (ids.length) {
+      haptics.selection();
+      on(ids);
+    }
+  };
+
+  const plotOf = () => {
+    'worklet';
+    const l = layoutChart(modelSV.get(), widthSV.get(), height, options);
+    return { l, plot: l.panes[0] };
+  };
+
+  const setCross = (x: number) => {
+    'worklet';
+    const { plot } = plotOf();
+    const i = nearestIndex(x, vp.get(), plot, limitsSV.get().count);
+    if (i !== cross.get() || rangeA.get() >= 0) {
+      cross.set(i);
+      rangeA.set(-1);
+      rangeB.set(-1);
+      scheduleOnRN(notify, i, -1, -1);
+    }
+  };
+
+  const setRange = (xa: number, xb: number) => {
+    'worklet';
+    const { plot } = plotOf();
+    const n = limitsSV.get().count;
+    const a = nearestIndex(xa, vp.get(), plot, n);
+    const b = nearestIndex(xb, vp.get(), plot, n);
+    if (a !== rangeA.get() || b !== rangeB.get() || cross.get() >= 0) {
+      rangeA.set(a);
+      rangeB.set(b);
+      cross.set(-1);
+      scheduleOnRN(notify, -1, a, b);
+    }
+  };
+
+  const clear = () => {
+    'worklet';
+    crossMode.set(false);
+    if (cross.get() < 0 && rangeA.get() < 0) return false;
+    cross.set(-1);
+    rangeA.set(-1);
+    rangeB.set(-1);
+    scheduleOnRN(notify, -1, -1, -1);
+    return true;
+  };
+
+  // ── Inspect: read and measure ──
+  const inspectPan = usePanGesture({
+    enabled: mode === 'inspect',
+    activeOffsetX: [-4, 4],
+    failOffsetY: [-14, 14],
+    maxPointers: 2,
+    onActivate: () => {
+      'worklet';
+      gestureOn.set(true);
+    },
+    onTouchesMove: (e) => {
+      'worklet';
+      if (!gestureOn.get()) return;
+      const t = e.allTouches;
+      if (t.length >= 2) setRange(t[0].x, t[1].x);
+      else if (t.length === 1) setCross(t[0].x);
+    },
+    onFinalize: () => {
+      'worklet';
+      gestureOn.set(false);
+    },
+  });
+
+  const inspectTap = useTapGesture({
+    enabled: mode === 'inspect',
+    maxDistance: 10,
+    onActivate: (e) => {
+      'worklet';
+      const { l } = plotOf();
+      if (l.markerY > 0 && e.y >= l.markerY && e.y < l.timeY && modelSV.get().markers?.length) {
+        scheduleOnRN(tapMarkers, e.x);
+        return;
+      }
+      if (clear()) return;
+      setCross(e.x);
+    },
+  });
+
+  // ── Navigate: move, zoom, crosshair, ruler ──
+  const navPan = usePanGesture({
+    enabled: mode === 'navigate',
+    maxPointers: 1,
+    minDistance: 4,
+    onBegin: (e) => {
+      'worklet';
+      cancelAnimation(decayFrom);
+      decaying.set(false);
+      panStart.set(vp.get());
+      if (ruler && !crossMode.get()) {
+        const { plot } = plotOf();
+        const i = nearestIndex(e.x, vp.get(), plot, limitsSV.get().count);
+        rangeA.set(i);
+        rangeB.set(i);
+        cross.set(-1);
+      }
+    },
+    onUpdate: (e) => {
+      'worklet';
+      if (crossMode.get()) {
+        setCross(e.x);
+        return;
+      }
+      if (ruler) {
+        const { plot } = plotOf();
+        const b = nearestIndex(e.x, vp.get(), plot, limitsSV.get().count);
+        if (b !== rangeB.get()) {
+          rangeB.set(b);
+          scheduleOnRN(notify, -1, rangeA.get(), b);
+        }
+        return;
+      }
+      const { plot } = plotOf();
+      vp.set(panBy(panStart.get(), e.translationX, plot, limitsSV.get()));
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (crossMode.get() || ruler) return;
+      const { plot } = plotOf();
+      const v = vp.get();
+      const span = v.to - v.from;
+      const lim = limitsSV.get();
+      const lo = 0 - lim.edge;
+      const hi = lim.count - 1 + Math.max(lim.edge, lim.rightRoom) - span;
+      if (hi <= lo) return;
+      decaying.set(true);
+      decayFrom.set(v.from);
+      decayFrom.set(
+        withDecay(
+          {
+            velocity: (-e.velocityX * span) / (plot.width || 1),
+            deceleration: 0.996,
+            clamp: [lo, hi],
+          },
+          () => {
+            decaying.set(false);
+          },
+        ),
+      );
+    },
+  });
+
+  const navPinch = usePinchGesture({
+    enabled: mode === 'navigate',
+    onBegin: () => {
+      'worklet';
+      cancelAnimation(decayFrom);
+      decaying.set(false);
+      panStart.set(vp.get());
+    },
+    onUpdate: (e) => {
+      'worklet';
+      const { plot } = plotOf();
+      vp.set(zoomAt(panStart.get(), e.focalX, e.scale, plot, limitsSV.get()));
+    },
+  });
+
+  const navLongPress = useLongPressGesture({
+    enabled: mode === 'navigate',
+    minDuration: 280,
+    maxDistance: 12,
+    onActivate: (e) => {
+      'worklet';
+      crossMode.set(true);
+      setCross(e.x);
+    },
+  });
+
+  const navTap = useTapGesture({
+    enabled: mode === 'navigate',
+    maxDistance: 10,
+    onActivate: (e) => {
+      'worklet';
+      const { l } = plotOf();
+      if (l.markerY > 0 && e.y >= l.markerY && e.y < l.timeY && modelSV.get().markers?.length) {
+        scheduleOnRN(tapMarkers, e.x);
+        return;
+      }
+      clear();
+    },
+  });
+
+  const navDoubleTap = useTapGesture({
+    enabled: mode === 'navigate',
+    numberOfTaps: 2,
+    onActivate: () => {
+      'worklet';
+      cancelAnimation(decayFrom);
+      decaying.set(false);
+      vp.set(fitAll(limitsSV.get()));
+    },
+  });
+
+  const taps = useExclusiveGestures(navDoubleTap, navTap, inspectTap);
+  const gesture = useSimultaneousGestures(inspectPan, navPan, navPinch, navLongPress, taps);
+
+  const picture = useDerivedValue(() => {
+    const w = widthSV.get();
+    return createPicture(
+      (canvas) => {
+        if (!font || !bold || w <= 0) return;
+        const m = modelSV.get();
+        const t = morphT.get();
+        drawChart(canvas, {
+          model: m,
+          marks: marksSV.get(),
+          layout: layoutChart(m, w, height, options),
+          vp: vp.get(),
+          cross: cross.get(),
+          rangeA: rangeA.get(),
+          rangeB: rangeB.get(),
+          morph: t < 1 ? { t, xn: morphXn.get(), y: morphY.get() } : null,
+          theme,
+          font,
+          bold,
+          padTop: PAD_TOP,
+          padBottom: PAD_BOTTOM,
+          highWord,
+          lowWord,
+          verticalGrid,
+        });
+      },
+      { width: Math.max(1, w), height },
+    );
+  });
+
+  return (
+    <GestureDetector gesture={gesture}>
+      <View
+        onLayout={(e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width))}
+        style={{ height }}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}>
+        {width > 0 ? (
+          <Canvas style={{ width, height }}>
+            <Picture picture={picture} />
+          </Canvas>
+        ) : null}
+      </View>
+    </GestureDetector>
+  );
+}

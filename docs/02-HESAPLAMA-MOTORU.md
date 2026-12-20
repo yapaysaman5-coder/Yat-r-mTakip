@@ -25,6 +25,9 @@
 13. [Bölünme, Bedelsiz ve Temettü](#13-bölünme-bedelsiz-ve-temettü)
 14. [Hassasiyet ve Yuvarlama](#14-hassasiyet-ve-yuvarlama)
 15. [Doğrulama Kuralları ve Test Senaryoları](#15-doğrulama-kuralları-ve-test-senaryoları)
+16. [Bilim Paketi](#16-bilim-paketi-11-kasım-2026)
+17. [BES ve TEFAS Fonları](#17-bes-ve-tefas-fonları-20-aralık-2026)
+18. [Ana Ekran Grafiği](#18-ana-ekran-grafiği-20-aralık-2026)
 
 ---
 
@@ -687,3 +690,69 @@ Eline geçen          = fon birikimi + nakit − getiri vergisi + hak edilen DK 
 
 Birikimin büyümesi senaryolara katılmaz (fark yalnızca hak ediş ve vergiden). Şirketin çıkış
 kesintileri ve kesin hesabı esastır; ekranda tahmin olduğu yazılıdır.
+
+## 18. Ana Ekran Grafiği (20 Aralık 2026)
+
+Kod: `src/data/view/chart.ts` (hesap), `src/chart/models/portfolio.ts` (çizim modeli). Araştırma:
+[arastirma/01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md).
+
+### 18.1 Aralığın Başlangıcı
+
+Bir aralık, başlangıç gününün **kapanışından** ölçülür (gün sonu kuralı). Taban:
+`taban = { değer: V(a), net yatırılan: N(a), birim: U(a) }`. Aralık ilk kaydın öncesine
+uzanıyorsa ("Tümü" ya da geçmişten uzun aralık) taban `{0, 0, 1}` olur; böylece ilk günün kendi
+hareketi de sayılır.
+
+### 18.2 Üç Okuma (Mod)
+
+| Mod | Çizilen çizgi | Neye göre renklenir |
+|---|---|---|
+| **Değer** | `V(t)` | Net yatırılan `N(t)` (üstü yeşil = kârda); "Bugün"de dünkü kapanış |
+| **K/Z** | `V(t) − N(t) − (V(a) − N(a))` | 0 |
+| **Getiri %** | `U(t) / U(a) − 1` (zaman ağırlıklı) | 0 |
+
+- K/Z'de para yatırma ve çekme hiçbir zaman kâr ya da zarar gibi görünmez.
+- Getiri, Analiz ekranındaki zaman ağırlıklı getiriyle aynı sayıdır. Aralığın üst
+  bilgisindeki yüzde de budur (`changeRatio`).
+- Net yatırılan çizgisi değer çizgisini ezecek kadar uzaksa (aralığı, verinin aralığının 3
+  katından büyükse) eksene sığdırılmaz; band yine doğru renklenir.
+
+### 18.3 Dönem Özeti (seçim yokken)
+
+- Dönem başı, en yüksek ve en düşük (tarihleriyle): seçilen modun çizgisinden okunur.
+- En derin düşüş: birim değerin aralık içindeki en büyük zirveden düşüşü.
+- Yükselen ve düşen gün: birim değerin bir önceki güne göre arttığı ve azaldığı günler.
+  Para girişi ve çıkışı bu sayımı etkilemez.
+
+### 18.4 Bir Noktayı Okumak (tek parmak)
+
+| Alan | Formül |
+|---|---|
+| Değer, net yatırılan | `V(i)`, `N(i)` |
+| O gün | `V(i) − V(i−1) − akış(i)`; yüzde `U(i)/U(i−1) − 1` |
+| Dönem K/Z | `V(i) − N(i) − (V(a) − N(a))` |
+| Dönem getirisi | `U(i) / U(a) − 1` |
+| Zirveden uzaklık | `U(i) / max(U(0..i)) − 1` (ilk kayıttan beri en yüksek düzey) |
+
+O günün kayıtları da listelenir; dokununca kayıt ayrıntısı açılır.
+
+### 18.5 İki Nokta Arasını Ölçmek (iki parmak)
+
+- Getiri `U(b)/U(a) − 1` ve K/Z `(V(b) − N(b)) − (V(a) − N(a))`: aradaki para hareketleri
+  hesaba katılmaz.
+- Aradaki en yüksek, en düşük ve en derin düşüş.
+- **Yıllık hız** `(1 + getiri)^(365/gün) − 1` yalnızca **90 gün ve üzerinde** gösterilir.
+  Kısa sürelerin yıllığa çevrilmesi yanıltıcı büyük sayılar verir. Bu sayı geçmişin hızıdır,
+  gelecek için tahmin değildir.
+
+### 18.6 İşaretler
+
+Günlük grafiklerde her gün ve her tür için bir rozet çizilir: `+` yatırma, `−` çekme, `A` alış,
+`S` satış, `T` temettü, `Ü` hesap ücreti. Bir alış için otomatik oluşan yatırma, alışın parçası
+sayılır. Aynı yere düşen rozetlerden en önemlisi görünür: satış > alış > temettü > çekme >
+yatırma > ücret. Halka, orada birden çok kayıt olduğunu gösterir. Dokununca kayıtlar açılır.
+
+### 18.7 Karşılaştırma
+
+Getiri modunda aynı günlerin BIST 100 değişimi yazılır: `P(son) / P(ilk) − 1`. Bu bir
+karşılaştırmadır, tavsiye değildir.

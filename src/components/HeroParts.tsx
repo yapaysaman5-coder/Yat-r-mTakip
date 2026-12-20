@@ -2,52 +2,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { chosenDay, parseDay } from '@/components/form/DateChoice';
-import { changeBetween, type HomeChart } from '@/data/view/chart';
-import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
-import { Button, ChangeBadge, Chip, Sheet, Text, TextField } from '@/ui';
+import { Button, Chip, Sheet, Text, TextField } from '@/ui';
 import { formatDate } from '@/utils/format';
-
-/**
- * What the finger reads on the balance chart:
- * one finger → that point and its change since the start of the range;
- * two fingers → the change between the two points (deposits and withdrawals taken out).
- */
-export function ReadOut({
-  chart,
-  index,
-  range,
-}: {
-  chart: HomeChart;
-  index: number | null;
-  range: [number, number] | null;
-}) {
-  const { colors } = useTheme();
-  const [a, b] = range ?? [0, index ?? 0];
-  const change = changeBetween(chart, a, b);
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-      <ChangeBadge value={change.amount} kind="money" variant="hero" size="md" />
-      {change.ratio !== null ? <ChangeBadge value={change.ratio} variant="hero" size="md" /> : null}
-      <Text
-        variant="footnote"
-        color={colors.heroTextSecondary}
-        numberOfLines={1}
-        style={{ flexShrink: 1 }}>
-        {range ? rangeText(chart.labels[a], chart.labels[b]) : chart.labels[b]}
-      </Text>
-    </View>
-  );
-}
-
-/** "15.10 → 05.11" when both days are in the same year (fits next to the badges). */
-function rangeText(from: string, to: string): string {
-  const day = /^(\d\d\.\d\d)\.(\d{4})$/;
-  const f = day.exec(from);
-  const t = day.exec(to);
-  if (f && t && f[2] === t[2]) return `${f[1]} → ${t[1]}`;
-  return `${from} → ${to}`;
-}
 
 const PRESETS: [label: string, months: number][] = [
   ['Son 2 yıl', 24],

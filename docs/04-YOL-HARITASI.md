@@ -289,6 +289,17 @@ gösterildi (A–G seçeneklerinin tamamı):
 
 **Bitiş kriteri:** Testli, canlı TEFAS doğrulamalı ✅ ([bes-tefas.md](test-raporu/bes-tefas.md)).
 
+## Profesyonel Grafik (20 Aralık 2026 →)
+
+Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamamen kendi motorumuz (`src/chart`, Skia).
+
+- [x] Grafik motoru: model, ölçek (doğrusal/log/yüzde), görünüm penceresi, zaman ekseni, göstergeler, işaretler, Skia çizimi, dokunma hareketleri
+- [x] Aşama 1 · Ana kart: Değer / K/Z / Getiri % anahtarı (son seçim hatırlanır), net yatırılana göre renklenen bant, en yüksek/en düşük, işlem rozetleri, nokta dökümü, iki parmakla ölçüm, dönem özeti
+- [ ] Aşama 2 · Gün içi veri: 1G 5 dakikalık, 1H saatlik; günlük açılış/en yüksek/en düşük fiyatların saklanması
+- [ ] Döviz varlığı: Dolar ve Euro tutulabilsin
+- [ ] Dolar bazında gösterim: portföy her günün kuruyla $ olarak
+- [ ] Aşama 3 · Tam ekran grafik: yakınlaştırma/kaydırma, cetvel, mum, log ölçek, ölçüt katmanı, göstergeler, hedef çizgisi
+
 ## Faz 11: Yayına Hazırlık
 
 - [ ] Uygulama adı, ikon, açılış ekranı

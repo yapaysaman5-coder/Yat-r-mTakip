@@ -18,9 +18,8 @@ export interface AreaChartProps {
 }
 
 /**
- * Static smooth area chart (react-native-svg).
- * The interactive GPU chart (FinChart, Skia) replaces this on the portfolio screen in Phase 5;
- * this one stays for small static previews.
+ * Static smooth area chart (react-native-svg) for small previews. Interactive charts use
+ * the chart engine (src/chart).
  */
 export function AreaChart({
   values,
