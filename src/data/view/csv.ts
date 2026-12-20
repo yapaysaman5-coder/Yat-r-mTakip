@@ -2,6 +2,7 @@ import { trDay } from '@/domain';
 import { tr } from '@/i18n/tr';
 
 import type { PortfolioView } from './portfolioView';
+import { HOLDING_MARKET_NAME } from './assetKind';
 
 /**
  * Transactions as CSV (Ayarlar › Veri ve Yedekleme): one row per record, oldest first, for
@@ -26,7 +27,7 @@ const HEADER = [
   'Not',
 ];
 
-const MARKET: Record<string, string> = { bist: 'BIST', us: 'ABD', crypto: 'Kripto' };
+const MARKET: Record<string, string> = HOLDING_MARKET_NAME;
 
 function number(n: number | undefined, decimals = 8): string {
   if (n === undefined || !Number.isFinite(n)) return '';

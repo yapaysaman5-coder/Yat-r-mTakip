@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { alpha } from '@/theme/themes';
 import { useColors } from '@/theme/ThemeProvider';
 import type { MarketKey } from '@/theme/types';
+import { CURRENCY_SYMBOL, type CurrencyCode } from '@/utils/format';
 
 import { Text } from './Text';
 
@@ -14,7 +15,7 @@ export interface AssetAvatarProps {
 }
 
 /**
- * Soft rounded tile with the symbol's initials, tinted by market colour.
+ * Soft rounded tile with the symbol's initials (a currency's sign), tinted by market colour.
  * (Company logos may replace this later; the monogram stays as the fallback.)
  */
 export function AssetAvatar({ symbol, market, size = 44 }: AssetAvatarProps) {
@@ -40,7 +41,8 @@ export function AssetAvatar({ symbol, market, size = 44 }: AssetAvatarProps) {
           variant="numS"
           color={tint}
           style={{ fontSize: size * 0.3, lineHeight: size * 0.4, fontFamily: 'Inter_700Bold' }}>
-          {symbol.slice(0, 2).toUpperCase()}
+          {(market === 'fx' && CURRENCY_SYMBOL[symbol.slice(0, 3) as CurrencyCode]) ||
+            symbol.slice(0, 2).toUpperCase()}
         </Text>
       )}
     </View>

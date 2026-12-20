@@ -23,15 +23,10 @@ export function Allocation() {
   const d = distribution(view);
   const total = view.summary.totalValue;
   const marketColor = (key: string) =>
-    key === 'bist'
-      ? colors.market.bist
-      : key === 'us'
-        ? colors.market.us
-        : key === 'crypto'
-          ? colors.market.crypto
-          : key === 'fund'
-            ? colors.market.fund
-            : colors.market.cash;
+    colors.market[key as keyof typeof colors.market] ?? colors.market.cash;
+  // Lira, dollar and euro, each with a colour of its own.
+  const currencyColor = (key: string) =>
+    key === 'TRY' ? colors.market.bist : key === 'USD' ? colors.market.us : colors.market.fx;
   const palette = [
     colors.accent,
     colors.accent2,
@@ -55,14 +50,14 @@ export function Allocation() {
       <Card style={{ gap: space.md }}>
         <SectionHeader title="PARA BİRİMİ" />
         <AllocationBar
-          segments={d.byCurrency.map((s, i) => ({
+          segments={d.byCurrency.map((s) => ({
             ...s,
-            color: i === 0 ? colors.market.bist : colors.market.us,
+            color: currencyColor(s.key),
           }))}
         />
         <Text variant="caption" tone="tertiary">
-          ABD hisseleri ve kripto dolarla birlikte hareket eder: Dolar/TL yükselince TL değerleri de
-          artar.
+          ABD hisseleri, kripto ve elindeki dolar, kurla birlikte hareket eder: Dolar/TL yükselince
+          TL değerleri de artar.
         </Text>
       </Card>
 

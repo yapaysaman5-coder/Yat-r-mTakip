@@ -11,6 +11,7 @@ import {
   type DateValue,
 } from '@/components/form/DateChoice';
 import type { StoredAsset } from '@/data/types';
+import { holdingMarketOf } from '@/data/view/assetKind';
 import { quantityAt, trDay, trDayStart, type Transaction } from '@/domain';
 import { issueText, rejectionText } from '@/i18n/rejections';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
@@ -29,8 +30,7 @@ import {
 } from '@/ui';
 import { formatDate, formatQuantity, parseDecimalInput } from '@/utils/format';
 
-const avatarMarket = (m: string) =>
-  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
+const avatarMarket = holdingMarketOf;
 
 const PRESETS: [label: string, ratio: string][] = [
   ['Bedelsiz %100', '2'],
@@ -188,7 +188,13 @@ export default function SplitScreen() {
       ) : null}
       <Button label="Kaydet" onPress={submit} fullWidth />
 
-      <AssetPicker visible={picking} onClose={() => setPicking(false)} heldOnly onPick={setAsset} />
+      <AssetPicker
+        visible={picking}
+        onClose={() => setPicking(false)}
+        heldOnly
+        exclude={['FX']}
+        onPick={setAsset}
+      />
     </Screen>
   );
 }

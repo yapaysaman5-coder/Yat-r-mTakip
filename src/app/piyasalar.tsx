@@ -11,6 +11,7 @@ import {
 } from '@/components/marketFormat';
 import { searchInstruments, type SearchResult } from '@/data/market/search';
 import { sessionAt, VENUE_LABEL, venueOf } from '@/data/market/session';
+import { holdingMarketOf } from '@/data/view/assetKind';
 import { useNow } from '@/lib/useNow';
 import { useMarketStore, type WatchItem } from '@/state/market';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -41,8 +42,7 @@ const MARKET_FILTERS = [
   { key: 'CRYPTO', label: 'Kripto' },
 ] as const;
 
-const avatarMarket = (m: string) =>
-  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
+const avatarMarket = holdingMarketOf;
 
 /** Piyasalar: the watchlist with live prices, search to add, details per instrument. */
 export default function MarketsScreen() {

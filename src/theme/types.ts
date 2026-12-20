@@ -3,7 +3,7 @@ export type ThemeId = 'okyanus' | 'gece' | 'gun' | 'kraliyet';
 /** User preference: a fixed theme, or follow the device light/dark setting. */
 export type ThemePreference = ThemeId | 'system';
 
-export type MarketKey = 'bist' | 'us' | 'crypto' | 'fund' | 'cash';
+export type MarketKey = 'bist' | 'us' | 'crypto' | 'fund' | 'fx' | 'cash';
 
 export interface ThemeColors {
   /** Screen background. */

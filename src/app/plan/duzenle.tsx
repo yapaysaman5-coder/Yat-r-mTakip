@@ -64,6 +64,7 @@ export default function PlanEditScreen() {
       us: view.summary.allocation.us / total,
       crypto: view.summary.allocation.crypto / total,
       fund: (view.summary.allocation.fund ?? 0) / total,
+      fx: (view.summary.allocation.fx ?? 0) / total,
       cash: Math.max(0, view.summary.cash) / total,
     };
     // Whole percentages that still add up to 100.

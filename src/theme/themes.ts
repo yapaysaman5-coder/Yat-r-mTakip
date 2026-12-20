@@ -61,6 +61,7 @@ const okyanus: ThemeColors = {
     us: '#7FA2FF',
     crypto: '#FFC46B',
     fund: '#C59BFF',
+    fx: '#EC4899',
     cash: '#5FE3C1',
   },
 };
@@ -114,6 +115,7 @@ const gece: ThemeColors = {
     us: '#8AB4FF',
     crypto: '#FFC857',
     fund: '#CBA6FF',
+    fx: '#DB3A86',
     cash: '#3EE0A1',
   },
 };
@@ -167,6 +169,7 @@ const gun: ThemeColors = {
     us: '#4A69E8',
     crypto: '#D98A0B',
     fund: '#8A4FE0',
+    fx: '#B0145E',
     cash: '#0F9F7E',
   },
 };
@@ -220,6 +223,7 @@ const kraliyet: ThemeColors = {
     us: '#9DB4FF',
     crypto: '#E6C15A',
     fund: '#C7A9F2',
+    fx: '#E0408A',
     cash: '#72D99C',
   },
 };

@@ -45,6 +45,7 @@ import {
   formatPercent,
   formatPrice,
   formatQuantity,
+  formatRate,
   formatRelativeDay,
   type CurrencyCode,
 } from '@/utils/format';
@@ -326,8 +327,20 @@ export default function AssetScreen() {
       {holding ? (
         <Card>
           <SectionHeader title="POZİSYONUM" style={{ marginBottom: space.sm }} />
-          <Line label="Adet" value={formatQuantity(holding.quantity)} />
-          <Line label="Ort. maliyet" value={formatPrice(holding.avgCost, ccy)} />
+          {holding.market === 'fx' ? (
+            <>
+              <Line
+                label="Miktar"
+                value={formatMoney(holding.quantity, { currency: holding.exposure })}
+              />
+              <Line label="Ort. alış kuru" value={formatRate(holding.avgCost)} />
+            </>
+          ) : (
+            <>
+              <Line label="Adet" value={formatQuantity(holding.quantity)} />
+              <Line label="Ort. maliyet" value={formatPrice(holding.avgCost, ccy)} />
+            </>
+          )}
           <Line label="Piyasa değeri" value={formatMoney(holding.valueTRY)} />
           <Line label="Toplam maliyet" value={formatMoney(holding.costTRY)} />
           <Line
@@ -348,7 +361,11 @@ export default function AssetScreen() {
             <Line label="Temettü (net)" value={formatMoney(holding.dividendsTRY)} />
           ) : null}
           <Line label="Portföy payı" value={formatPercent(holding.weight, { decimals: 1 })} />
-          <Line label="Başa baş fiyat" value={formatPrice(holding.avgCost, ccy)} />
+          {holding.market === 'fx' ? (
+            <Line label="Başa baş kur" value={formatRate(holding.avgCost)} />
+          ) : (
+            <Line label="Başa baş fiyat" value={formatPrice(holding.avgCost, ccy)} />
+          )}
           {holding.fxSplit ? (
             <View
               style={{

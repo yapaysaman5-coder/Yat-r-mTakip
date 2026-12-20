@@ -2,15 +2,22 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { getDatabase } from '@/data/database';
+import { fxAssetId } from '@/data/engine';
 import { loadFundCatalog, lookupCoinsOnline } from '@/data/market';
 import { searchFunds } from '@/data/market/funds';
-import { COINGECKO_PIN, instrumentFor, pinSources } from '@/data/market/instruments';
+import {
+  COINGECKO_PIN,
+  FIXED_INSTRUMENTS,
+  instrumentFor,
+  pinSources,
+} from '@/data/market/instruments';
 import type { CoinCandidate, LookupResult } from '@/data/market/lookup';
 import type { FundInfo, FundType } from '@/data/market/providers/tefas';
 import { searchInstruments, type SearchResult } from '@/data/market/search';
 import { listAssets } from '@/data/repo/assets';
 import { recentAssetIds } from '@/data/service/trade';
 import type { StoredAsset } from '@/data/types';
+import { fxBaseOf, holdingMarketOf } from '@/data/view/assetKind';
 import type { Market } from '@/domain';
 import { useMarketStore } from '@/state/market';
 import { usePortfolioView } from '@/state/portfolio';
@@ -19,7 +26,7 @@ import { radius, space } from '@/theme/tokens';
 import { AssetAvatar, Chip, PressableScale, Sheet, Text, TextField } from '@/ui';
 import { formatPercent, formatPrice, formatQuantity } from '@/utils/format';
 
-type Tab = 'all' | 'BIST' | 'US' | 'CRYPTO' | 'FUND';
+type Tab = 'all' | 'BIST' | 'US' | 'CRYPTO' | 'FUND' | 'FX';
 
 const MARKET_LABEL: Partial<Record<Market, string>> = {
   BIST: 'BIST',
@@ -31,11 +38,24 @@ const MARKET_LABEL: Partial<Record<Market, string>> = {
   INDEX: 'Endeks',
 };
 
-const avatarMarket = (m: Market) =>
-  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
+const avatarMarket = holdingMarketOf;
+
+/** Currencies that can be held, as assets (Dolar, Euro). */
+const CURRENCY_ASSETS: StoredAsset[] = FIXED_INSTRUMENTS.filter((i) => fxBaseOf(i)).map((i) => ({
+  id: i.id,
+  symbol: i.symbol,
+  name: i.name,
+  market: i.market,
+  currency: i.currency,
+}));
+
+/** A market search results may come from (funds have their own search). */
+const SEARCHABLE = (r: SearchResult) =>
+  r.market === 'BIST' || r.market === 'US' || r.market === 'CRYPTO' || !!fxBaseOf(r);
 
 /**
- * Varlık seçimi (docs/01-PROJE-DOKUMANI.md §6.4): BIST / ABD / Kripto tabs and recent assets.
+ * Varlık seçimi (docs/01-PROJE-DOKUMANI.md §6.4): BIST / ABD / Kripto / Fon / Döviz tabs and
+ * recent assets.
  * Selling and dividends only offer what the portfolio holds; the example portfolio only
  * offers its own (fictional) assets.
  */
@@ -47,6 +67,7 @@ export function AssetPicker({
   initialQuery = '',
   initialTab = 'all',
   fundType,
+  exclude = [],
 }: {
   visible: boolean;
   onClose: () => void;
@@ -57,6 +78,8 @@ export function AssetPicker({
   initialTab?: Tab;
   /** Only funds of this type (a BES portfolio: pension funds only). */
   fundType?: FundType;
+  /** Markets not offered (döviz pays no dividend and never splits). */
+  exclude?: readonly Market[];
 }) {
   const { colors } = useTheme();
   const view = usePortfolioView();
@@ -176,7 +199,12 @@ export function AssetPicker({
     market: view.data.assets.get(h.assetId)?.market ?? 'US',
     currency: h.currency,
   }));
-  const own = [...view.data.assets.values()].filter((a) => !a.id.includes('USDTRY'));
+  // The example's own assets: its shares and coins, and its (fictional) dollar.
+  const demoDollar = view.isDemo ? stored.get(fxAssetId('demo', 'USD')) : undefined;
+  const own = [
+    ...[...view.data.assets.values()].filter((a) => a.market !== 'FX'),
+    ...(demoDollar ? [demoDollar] : []),
+  ];
 
   let list: (StoredAsset & { note?: string })[];
   if (heldOnly || (view.isDemo && !onlyFunds)) {
@@ -192,9 +220,7 @@ export function AssetPicker({
     list = typed || onlyFunds ? fundHits.map(fundAsset) : [];
   } else if (query.trim()) {
     list = searchInstruments(query, { market: tab === 'all' ? undefined : tab, limit: 25 })
-      .filter(
-        (r: SearchResult) => r.market === 'BIST' || r.market === 'US' || r.market === 'CRYPTO',
-      )
+      .filter(SEARCHABLE)
       .filter((r) => !(r.unverified && r.market === 'CRYPTO' && wantsLookup && !lookupFailed))
       .map((r) => ({
         id: r.id,
@@ -209,16 +235,19 @@ export function AssetPicker({
           : r.detail,
       }));
     if (tab === 'all') list = [...list, ...fundHits.map(fundAsset)];
+  } else if (tab === 'FX') {
+    list = CURRENCY_ASSETS.map((a) => view.data.assets.get(a.id) ?? a);
   } else {
     // Recent first, then the watchlist's tradable items.
     const ids = [
       ...recent,
-      ...watchlist.map((w) => w.instrument.id).filter((id) => /^(BIST|US|CRYPTO):/.test(id)),
+      ...watchlist.map((w) => w.instrument.id).filter((id) => /^(BIST|US|CRYPTO|FX):/.test(id)),
     ];
     list = [...new Set(ids)].flatMap((id) => {
       const known = view.data.assets.get(id);
       const inst = instrumentFor(id);
       if (!inst) return [];
+      if (inst.market === 'FX' && !fxBaseOf(inst)) return [];
       const a: StoredAsset = known ?? {
         id,
         symbol: inst.symbol,
@@ -231,6 +260,8 @@ export function AssetPicker({
         : [];
     });
   }
+
+  if (exclude.length) list = list.filter((a) => !exclude.includes(a.market));
 
   const qty = (id: string) => view.holdings.find((h) => h.assetId === id)?.quantity;
 
@@ -271,7 +302,7 @@ export function AssetPicker({
           }
         />
         {!heldOnly && !view.isDemo && !onlyFunds ? (
-          <View style={{ flexDirection: 'row', gap: space.xs }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
             {(
               [
                 ['all', 'Tümü'],
@@ -279,6 +310,7 @@ export function AssetPicker({
                 ['US', 'ABD'],
                 ['CRYPTO', 'Kripto'],
                 ['FUND', 'Fon'],
+                ['FX', 'Döviz'],
               ] as const
             ).map(([key, label]) => (
               <Chip

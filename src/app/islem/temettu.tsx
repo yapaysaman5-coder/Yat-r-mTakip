@@ -17,6 +17,7 @@ import { getMarketRouter } from '@/data/market';
 import { closeOnDay } from '@/data/service/trade';
 import { defaultDividendTax, tradeTime } from '@/data/trade';
 import type { StoredAsset } from '@/data/types';
+import { holdingMarketOf } from '@/data/view/assetKind';
 import { quantityAt, trDay, type Transaction } from '@/domain';
 import { issueText, rejectionText } from '@/i18n/rejections';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
@@ -46,8 +47,7 @@ const num = (text: string) => {
   const v = parseDecimalInput(text);
   return v === null ? null : Number(v);
 };
-const avatarMarket = (m: string) =>
-  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
+const avatarMarket = holdingMarketOf;
 
 /** Temettü: gross amount (in total or per share), withholding tax and the rate for USD. */
 export default function DividendScreen() {
@@ -262,6 +262,7 @@ export default function DividendScreen() {
         visible={picking}
         onClose={() => setPicking(false)}
         heldOnly
+        exclude={['FX']}
         onPick={(a) => {
           setAsset(a);
           setFx('');

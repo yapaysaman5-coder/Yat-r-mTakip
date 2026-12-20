@@ -102,6 +102,12 @@ export function formatPrice(value: Numeric, currency: CurrencyCode = 'TRY'): str
   return `${d.isNegative() ? MINUS : ''}${CURRENCY_SYMBOL[currency]}${body}`;
 }
 
+/** An exchange rate in lira, to 4 decimals as banks quote it: ₺42,5123. */
+export function formatRate(value: Numeric): string {
+  const d = toDecimal(value);
+  return `${d.isNegative() ? MINUS : ''}₺${formatMagnitude(d.abs(), { minDecimals: 4, maxDecimals: 4 })}`;
+}
+
 const COMPACT_UNITS: { threshold: Decimal; suffix: string }[] = [
   { threshold: new D('1e12'), suffix: 'Tn' },
   { threshold: new D('1e9'), suffix: 'Mr' },

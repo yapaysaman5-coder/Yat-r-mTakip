@@ -11,6 +11,7 @@ import {
   formatNumber,
   formatPercent,
   formatPrice,
+  formatRate,
   formatQuantity,
   formatRelativeDay,
   formatTime,
@@ -119,6 +120,11 @@ describe('formatPrice', () => {
     expect(formatPrice(0.4321, 'USD')).toBe('$0,4321');
     expect(formatPrice(0.00001234, 'USD')).toBe('$0,00001234');
     expect(formatPrice(0.5, 'USD')).toBe('$0,50');
+  });
+
+  it('writes exchange rates to 4 decimals', () => {
+    expect(formatRate(42.5)).toBe('₺42,5000');
+    expect(formatRate('50.10237')).toBe('₺50,1024');
   });
 });
 

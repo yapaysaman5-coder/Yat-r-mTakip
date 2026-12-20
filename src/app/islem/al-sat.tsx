@@ -18,6 +18,7 @@ import { instrumentFor } from '@/data/market/instruments';
 import { closeOnDay, ensureAsset, type DayClose } from '@/data/service/trade';
 import { defaultFee, feeRule, previewTrade, tradeTime } from '@/data/trade';
 import type { StoredAsset } from '@/data/types';
+import { fxBaseOf, holdingMarketOf, unitDecimals, unitWord } from '@/data/view/assetKind';
 import { trDay, type Transaction } from '@/domain';
 import { issueText, rejectionText } from '@/i18n/rejections';
 import { currentEngine, usePortfolioStore, usePortfolioView } from '@/state/portfolio';
@@ -38,6 +39,7 @@ import {
 } from '@/ui';
 import {
   formatDate,
+  CURRENCY_SYMBOL,
   formatMoney,
   formatPercent,
   formatPrice,
@@ -50,11 +52,10 @@ type Side = 'BUY' | 'SELL';
 type Entry = 'quantity' | 'amount';
 type Payment = 'cash' | 'external';
 
-const avatarMarket = (m: string) =>
-  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
-/** Shares on Borsa İstanbul trade in whole units; US fractions to 4, crypto to 8 decimals. */
-// Fund units: TEFAS publishes prices and BES units to 6 decimals.
-const unitDecimals = (m: string) => (m === 'BIST' ? 0 : m === 'US' ? 4 : m === 'FUND' ? 6 : 8);
+const avatarMarket = holdingMarketOf;
+/** Decimals a price is filled in with: rates to 4, TEFAS prices to 6, others by size. */
+const rateDecimals = (asset: StoredAsset, close: number) =>
+  fxBaseOf(asset) ? 4 : asset.market === 'FUND' ? 6 : priceDecimals(close);
 const num = (text: string) => {
   const v = parseDecimalInput(text);
   return v === null ? null : Number(v);
@@ -112,6 +113,10 @@ export default function TradeScreen() {
   const day = chosenDay(date, now);
   const foreign = !!asset && asset.currency !== 'TRY';
   const ccy = (asset?.currency ?? 'TRY') as CurrencyCode;
+  // Döviz: the quantity is an amount of currency and the price is its rate in lira.
+  const held$ = asset ? fxBaseOf(asset) : null;
+  const qtyWord = held$ ? 'miktar' : 'adet';
+
   const buy = side === 'BUY';
   const accent = buy ? colors.up : colors.down;
 
@@ -132,7 +137,7 @@ export default function TradeScreen() {
       setFxHint(r);
       // Fill empty fields with the day's figures (never overwrite what was typed).
       if (c && !priceTouched) {
-        setPrice(toInput(c.close, asset.market === 'FUND' ? 6 : priceDecimals(c.close)));
+        setPrice(toInput(c.close, rateDecimals(asset, c.close)));
       }
       if (r && !fxTouched) setFx(toInput(r.close, 4));
     })().catch(() => undefined);
@@ -183,7 +188,9 @@ export default function TradeScreen() {
     if (!asset) return setError('Önce varlığı seç.');
     if (!day) return setError('Tarihi GG.AA.YYYY olarak yaz.');
     if (day > trDay(now)) return setError('İleri tarihli kayıt eklenemez.');
-    if (!qtyN || qtyN <= 0) return setError('Adet sıfırdan büyük olmalı.');
+    if (!qtyN || qtyN <= 0) {
+      return setError(held$ ? 'Miktar sıfırdan büyük olmalı.' : 'Adet sıfırdan büyük olmalı.');
+    }
     if (priceN === null || priceN < 0) return setError('Fiyatı yaz.');
     if (foreign && !fxN) return setError('Kuru yaz (1 USD kaç TL).');
     if (!draft) return;
@@ -259,7 +266,7 @@ export default function TradeScreen() {
             Varlık
           </Text>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {asset ? `${asset.symbol} · ${asset.name ?? ''}` : 'Seç: BIST, ABD veya kripto'}
+            {asset ? `${asset.symbol} · ${asset.name ?? ''}` : 'Seç: hisse, fon, kripto veya döviz'}
           </Text>
         </View>
         <ChevronRight size={18} color={colors.textTertiary} strokeWidth={2.4} />
@@ -271,8 +278,7 @@ export default function TradeScreen() {
         <View
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text variant="footnote" tone="secondary">
-            O tarihte elindeki: {formatQuantity(held)}{' '}
-            {asset.market === 'CRYPTO' ? asset.symbol : asset.market === 'FUND' ? 'pay' : 'adet'}
+            O tarihte elindeki: {formatQuantity(held)} {unitWord(asset)}
           </Text>
           <Button
             label="Tümünü sat"
@@ -293,17 +299,18 @@ export default function TradeScreen() {
         value={entry}
         onChange={setEntry}
         options={[
-          { key: 'quantity', label: 'Adet ile' },
+          { key: 'quantity', label: held$ ? 'Miktar ile' : 'Adet ile' },
           { key: 'amount', label: 'Tutar (₺) ile' },
         ]}
       />
       {entry === 'quantity' ? (
         <TextField
-          label="Adet"
+          label={held$ ? `Miktar (${held$})` : 'Adet'}
           value={quantity}
           onChangeText={setQuantity}
-          placeholder="0"
+          placeholder={held$ ? '0,00' : '0'}
           keyboardType="decimal-pad"
+          prefix={held$ ? CURRENCY_SYMBOL[held$] : undefined}
           large
         />
       ) : (
@@ -315,16 +322,12 @@ export default function TradeScreen() {
           keyboardType="decimal-pad"
           prefix="₺"
           large
-          hint={
-            qtyN
-              ? `≈ ${formatQuantity(qtyN)} ${asset?.market === 'CRYPTO' ? asset.symbol : asset?.market === 'FUND' ? 'pay' : 'adet'}`
-              : undefined
-          }
+          hint={qtyN ? `≈ ${formatQuantity(qtyN)} ${asset ? unitWord(asset) : 'adet'}` : undefined}
         />
       )}
 
       <TextField
-        label={`Fiyat (${ccy === 'TRY' ? '₺' : '$'})`}
+        label={held$ ? `Kur (1 ${held$} kaç ₺)` : `Fiyat (${ccy === 'TRY' ? '₺' : '$'})`}
         value={price}
         onChangeText={(t) => {
           setPriceTouched(true);
@@ -342,10 +345,12 @@ export default function TradeScreen() {
       />
       {closeHint && num(price) !== closeHint.close ? (
         <Button
-          label={`Kapanışı kullan (${formatPrice(closeHint.close, ccy)})`}
+          label={`${held$ ? 'Kapanış kurunu' : 'Kapanışı'} kullan (${formatPrice(closeHint.close, ccy)})`}
           size="sm"
           variant="ghost"
-          onPress={() => setPrice(toInput(closeHint.close, priceDecimals(closeHint.close)))}
+          onPress={() =>
+            asset && setPrice(toInput(closeHint.close, rateDecimals(asset, closeHint.close)))
+          }
         />
       ) : null}
 
@@ -410,7 +415,10 @@ export default function TradeScreen() {
                     : '—'
                 }
               />
-              <Row label="Yeni adet" value={formatQuantity(preview.quantityAfter.toNumber())} />
+              <Row
+                label={`Yeni ${qtyWord}`}
+                value={formatQuantity(preview.quantityAfter.toNumber())}
+              />
               {!editing ? (
                 <View style={{ gap: space.xs, marginTop: space.xs }}>
                   <Text variant="caption" tone="secondary">
@@ -449,7 +457,7 @@ export default function TradeScreen() {
           ) : (
             <>
               <Row
-                label="Kalan adet"
+                label={`Kalan ${qtyWord}`}
                 value={formatQuantity(Math.max(0, preview.quantityAfter.toNumber()))}
               />
               {preview.realization ? (

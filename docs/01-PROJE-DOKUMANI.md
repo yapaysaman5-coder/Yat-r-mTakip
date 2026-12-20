@@ -744,6 +744,23 @@ Amaç: dünyada bilimsel olarak test edilmiş yatırım bilgisini, kişinin **ke
   - **Çıkarsam ne alırım?** Bugün, 10. yıl dolunca, emeklilikte: birikim, stopaj, hak edilen
     devlet katkısı, geri ödenecek kısım, eline geçen.
 
+### 6.15 Döviz: Dolar ve Euro (20 Aralık 2026)
+
+Döviz, bir hisse gibi alınıp satılan bir varlıktır. Miktar elindeki döviz, fiyatı TL kurudur.
+
+- **Ekleme:** Al formunda varlık seçicinin **Döviz** sekmesi (ya da "dolar", "usd", "euro"
+  araması). Form "Miktar (USD)" ve "Kur (1 USD kaç ₺)" sorar; seçilen günün kapanış kuru
+  hazır gelir (4 ondalık). Miktar kuruşa kadar (2 ondalık). Otomatik komisyon yok.
+- **Ana ekran:** Döviz kendi rengiyle (pembe) ayrı bir sınıf: dağılım çubuğunda, filtre
+  çipinde ("Döviz"), portföy sekmesinin piyasa dökümünde. Satırda "$600 · ₺42,51"; varlık sayfasında kurlar 4 ondalık.
+- **Varlık sayfası:** Miktar ($600,00), ortalama alış kuru, başa baş kur; kâr/zarar ve
+  gerçekleşen kâr diğer varlıklardaki gibi.
+- **Dağılım › Para birimi:** Elindeki dolar **ABD doları** diliminde, euro ayrı **Euro**
+  diliminde sayılır (değeri kurla birlikte hareket eder).
+- **Yatırım planı:** Yeni **Döviz** sınıfı. Önceden yazılmış planlarda hedefi 0 sayılır.
+- **Temettü ve bölünme** formları dövizi listelemez.
+- **Örnek portföy:** Kendi kurgusal dolarını (USD/TL) alıp satabilir.
+
 ---
 
 ## 7. Grafik Tasarımı
@@ -823,7 +840,9 @@ Varsayılan tema **Okyanus**'tur.
 | Düşüş | `#FF8097` | `#FF6F86` | `#C92A47` | `#F28A7E` |
 | Bakiye kartı | Mavi degrade `#2453E0 → #1A68C2` | Grafit, nane çizgili | Mavi degrade `#2B5BE3 → #1F6BC4` | Altın-kahve degrade |
 
-- **Piyasa renkleri** her temada aynı anlamı taşır: BIST mercan, ABD mavi, Kripto kehribar, Nakit nane.
+- **Piyasa renkleri** her temada aynı anlamı taşır: BIST mercan, ABD mavi, Kripto kehribar, Fon
+  mor, Döviz pembe, Nakit nane. Döviz rengi her temada diğer beş renge karşı renk körlüğü
+  benzetimiyle ölçülerek seçildi (OKLab ΔE ≥ 11, normal görüşte ≥ 16).
 - **Renk körü dostu mod** her temada çalışır: yükseliş mavi, düşüş turuncu olur.
 - **Kontrast:** Tüm metin/zemin çiftleri WCAG AA kontrast oranını (4,5:1) sağlar. Bu, her temada otomatik testle doğrulanır (`src/theme/__tests__/themes.test.ts`). Renk körü modu da teste dahildir. Bakiye kartı üzerindeki beyaz yazılar da bu teste girer.
 - **Tema geçişi** anında uygulanır. Ayarlar > Tema ekranında 4 temanın gerçek renkli mini önizlemesi gösterilir.
@@ -888,7 +907,8 @@ Renk tek başına anlam taşımaz. Yön her zaman ▲/▼ işaretiyle de göster
 | **BIST** | Tüm BIST hisseleri, endeksler (XU100, XU030), BIST'te işlem gören ETF ve varantlar *(P2)* | ₺ | **15 dk gecikmeli** (ücretsiz kaynak). Lisanslı gerçek zamanlı kaynak ileride eklenebilir | 10:00 – 18:00 |
 | **ABD** | NYSE ve Nasdaq hisseleri, ETF'ler | $ | Neredeyse gerçek zamanlı (15–30 sn yenileme) | Kışın 17:30 – 00:00, yazın 16:30 – 23:00. Seans öncesi ve sonrası ayrıca belirtilir |
 | **Kripto** | Popüler 500+ coin | $ veya ₺ | **Gerçek zamanlı** (WebSocket akışı) | 7/24 |
-| **Döviz ve Emtia** (ölçüt olarak) | USD/TRY, EUR/TRY, ons altın, ons gümüş | ₺ / $ | 15–60 sn | Neredeyse 7/24 |
+| **Döviz** (varlık ve ölçüt) | Dolar, Euro: tutulabilir (§6.15) | ₺ (kur) | 15–60 sn | Neredeyse 7/24 |
+| **Emtia** (ölçüt olarak) | Gram altın, gram gümüş, ons altın, ons gümüş | ₺ / $ | 15–60 sn | Neredeyse 7/24 |
 
 - **Varlık logoları:** Kripto logoları kaynaktan gelir. Hisseler için renkli harf rozeti (monogram) kullanılır. Ücretsiz ve lisans uygun bir logo kaynağı bulunursa eklenir.
 - **Çevrimdışı mod:** Son bilinen fiyatlar "eski veri" rozetiyle gösterilir ve işlem girişi her zaman çalışır.

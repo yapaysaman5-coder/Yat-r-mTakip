@@ -18,7 +18,7 @@ import { useSettings } from '@/state/settings';
 import { useColors } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { AssetAvatar, ChangeBadge, Money, PressableScale, Sparkline, Text } from '@/ui';
-import { formatPrice, formatQuantity } from '@/utils/format';
+import { formatMoney, formatPrice, formatQuantity } from '@/utils/format';
 
 export interface HoldingActions {
   onDetail: () => void;
@@ -65,7 +65,15 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
   }));
 
   const unit = holding.market === 'crypto' ? '' : holding.market === 'fund' ? ' pay' : ' ad';
-  const subtitle = `${formatQuantity(holding.quantity, 6)}${unit} · ${formatPrice(holding.price, holding.currency)}`;
+  // Döviz reads as money: "$2.500 · ₺42,50".
+  const amount =
+    holding.market === 'fx'
+      ? formatMoney(holding.quantity, {
+          currency: holding.exposure,
+          decimals: Number.isInteger(holding.quantity) ? 0 : 2,
+        })
+      : `${formatQuantity(holding.quantity, 6)}${unit}`;
+  const subtitle = `${amount} · ${formatPrice(holding.price, holding.currency)}`;
   const run = (fn: () => void) => () => {
     swipe.current?.close();
     fn();

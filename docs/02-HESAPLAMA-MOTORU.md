@@ -28,6 +28,7 @@
 16. [Bilim Paketi](#16-bilim-paketi-11-kasım-2026)
 17. [BES ve TEFAS Fonları](#17-bes-ve-tefas-fonları-20-aralık-2026)
 18. [Ana Ekran Grafiği](#18-ana-ekran-grafiği-20-aralık-2026)
+19. [Döviz Varlığı](#19-döviz-varlığı-20-aralık-2026)
 
 ---
 
@@ -594,8 +595,9 @@ Korelasyon matrisi en büyük 8 pozisyon için gösterilir.
 
 ### 16.5 Yatırım Planı ve Yeniden Dengeleme
 
-Plan: sınıf hedefleri (BIST, ABD, Kripto, Nakit; toplam %100), sapma bandı (±3/5/10 puan), tek
-pozisyon sınırı, risk profili, vade, gözden geçirme sıklığı (6/12 ay).
+Plan: sınıf hedefleri (BIST, ABD, Kripto, Fon, Döviz, Nakit; toplam %100), sapma bandı
+(±3/5/10 puan), tek pozisyon sınırı, risk profili, vade, gözden geçirme sıklığı (6/12 ay). Bir
+sınıf eklenmeden önce yazılmış planda o sınıfın hedefi 0'dır.
 
 ```
 sapmaᵢ        = ağırlıkᵢ − hedefᵢ        (bant dışı: |sapma| > bant)
@@ -794,3 +796,27 @@ Kod: `src/domain/intraday.ts` (hesap), `src/data/service/intraday.ts` (fiyatlar)
   Saatlik çubuklar 5 dakikalıklardan türetilir; aynı gün 1G'de ve 1H'de aynı görünür. Piyasa
   kapalıyken bile kurgusal fiyat değişmişse bu hareket bütün güne yayılır. Gerçek varlıklar
   için kurgusal çubuk asla kullanılmaz.
+
+## 19. Döviz Varlığı (20 Aralık 2026)
+
+Kod: `src/data/view/assetKind.ts`. Testler: `src/data/__tests__/currency.test.ts`.
+
+Dolar ve euro, TL fiyatlı birer varlık olarak tutulur: varlık `FX:USDTRY` / `FX:EURTRY`, para
+birimi TL, **miktar = döviz tutarı**, **fiyat = kur**. Böylece motor hiçbir özel kural
+gerektirmez; hisse için geçerli her hesap dövize de aynen uygulanır.
+
+```
+değer         = miktar × kur
+ort. maliyet  = ödenen TL ÷ alınan döviz       (ortalama alış kuru, komisyon dahil)
+gerçekleşen   = satılan × (satış kuru − ort. alış kuru) − komisyon
+```
+
+- **Para birimi dağılımı:** Bir varlığın değeri, tuttuğu dövizle hareket eder: döviz varlığı
+  o dövizin, ABD hissesi dolarının diliminde sayılır (`exposureOf`). TL dilimi = toplam −
+  dolar − euro.
+- **Kur etkisi ayrımı** (fiyat etkisi / kur etkisi) yalnızca yabancı para birimli varlıklar
+  içindir; döviz varlığının bütün kârı zaten kur hareketidir.
+- **Örnek:** 100.000 ₺ yatır; 40'tan 1.000 $ al; 46'dan 500 € al; 43'ten 400 $ sat; bugün
+  dolar 42, euro 48. Dolar: 600 $ × 42 = 25.200 ₺, maliyet 24.000 ₺, açık kâr 1.200 ₺,
+  gerçekleşen 400 × 3 = 1.200 ₺. Nakit 54.200 ₺. Para birimi dağılımı: TL 54.200, dolar
+  25.200, euro 24.000.

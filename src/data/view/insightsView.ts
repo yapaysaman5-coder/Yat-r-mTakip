@@ -120,13 +120,14 @@ const BIST_SECTOR = new Map(
 export function sectorOf(symbol: string, market: HoldingMarket): string {
   if (market === 'crypto') return 'Kripto';
   if (market === 'fund') return 'Fon';
+  if (market === 'fx') return 'Döviz';
   if (market === 'bist') return BIST_SECTOR.get(symbol) ?? 'Diğer (BIST)';
   return US_SECTOR[symbol] ?? 'Diğer (ABD)';
 }
 
 export interface Distribution {
   byMarket: Slice[];
-  /** What the value moves with: TL (BIST, cash) or the dollar (US stocks, crypto). */
+  /** What the value moves with: TL (BIST, cash), the dollar (US stocks, crypto, dollars) or the euro. */
   byCurrency: Slice[];
   bySector: Slice[];
   /** Positions for the heat map: size = value, change = today's and total change. */
@@ -155,12 +156,18 @@ export function distribution(view: PortfolioView): Distribution {
     { key: 'us', label: 'ABD', value: markets.get('us') ?? 0 },
     { key: 'crypto', label: 'Kripto', value: markets.get('crypto') ?? 0 },
     { key: 'fund', label: 'Fon', value: markets.get('fund') ?? 0 },
+    { key: 'fx', label: 'Döviz', value: markets.get('fx') ?? 0 },
     { key: 'cash', label: 'Nakit', value: summary.cash },
   ].filter((s) => s.value > 0);
-  const usd = view.holdings.filter((h) => h.currency === 'USD').reduce((s, h) => s + h.valueTRY, 0);
+  // Döviz counts in the currency held: a dollar is a dollar whether in a share or in hand.
+  const inCurrency = (c: string) =>
+    view.holdings.filter((h) => h.exposure === c).reduce((s, h) => s + h.valueTRY, 0);
+  const usd = inCurrency('USD');
+  const eur = inCurrency('EUR');
   const byCurrency: Slice[] = [
-    { key: 'TRY', label: 'Türk lirası', value: summary.totalValue - usd },
+    { key: 'TRY', label: 'Türk lirası', value: summary.totalValue - usd - eur },
     { key: 'USD', label: 'ABD doları', value: usd },
+    { key: 'EUR', label: 'Euro', value: eur },
   ].filter((s) => s.value > 0);
   const sectors = group((h) => sectorOf(h.symbol, h.market));
   const bySector: Slice[] = [...sectors.entries()]

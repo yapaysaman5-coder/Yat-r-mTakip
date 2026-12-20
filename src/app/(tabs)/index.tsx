@@ -48,7 +48,7 @@ import {
 } from '@/ui';
 import { formatPercent } from '@/utils/format';
 
-type MarketFilter = 'all' | 'bist' | 'us' | 'crypto' | 'fund';
+type MarketFilter = 'all' | 'bist' | 'us' | 'crypto' | 'fund' | 'fx';
 
 const dailyRatio = (h: Holding) => (h.prevClose > 0 ? h.price / h.prevClose - 1 : 0);
 const totalRatio = (h: Holding) => (h.costTRY > 0 ? h.valueTRY / h.costTRY - 1 : 0);
@@ -209,6 +209,12 @@ export default function PortfolioScreen() {
                   color: colors.market.fund,
                 },
                 {
+                  key: 'fx',
+                  label: tr.markets.fx,
+                  value: summary.allocation.fx,
+                  color: colors.market.fx,
+                },
+                {
                   key: 'cash',
                   label: tr.markets.cash,
                   value: summary.cash,
@@ -256,6 +262,14 @@ export default function PortfolioScreen() {
                     dotColor={colors.market.fund}
                     selected={filter === 'fund'}
                     onPress={() => setFilter('fund')}
+                  />
+                ) : null}
+                {summary.allocation.fx > 0 || filter === 'fx' ? (
+                  <Chip
+                    label={tr.markets.fx}
+                    dotColor={colors.market.fx}
+                    selected={filter === 'fx'}
+                    onPress={() => setFilter('fx')}
                   />
                 ) : null}
                 <Chip

@@ -22,18 +22,11 @@ import {
 import type { CurrencyCode } from '@/utils/format';
 
 import type { EngineOptions } from '../engine';
+import { exposureOf, holdingMarketOf, type HoldingMarket } from './assetKind';
 import type { Portfolio, StoredAsset } from '../types';
 
-export type HoldingMarket = 'bist' | 'us' | 'crypto' | 'fund';
-
-const MARKET_KEY: Record<string, HoldingMarket> = {
-  BIST: 'bist',
-  US: 'us',
-  CRYPTO: 'crypto',
-  FUND: 'fund',
-};
-/** Markets without their own colour yet (FX, commodities, …) are grouped with US for now. */
-const marketKey = (m: string): HoldingMarket => MARKET_KEY[m] ?? 'us';
+export type { HoldingMarket } from './assetKind';
+const marketKey = holdingMarketOf;
 
 export interface Holding {
   assetId: string;
@@ -41,6 +34,8 @@ export interface Holding {
   name: string;
   market: HoldingMarket;
   currency: CurrencyCode;
+  /** The currency the value moves with (a döviz holding: the currency held). */
+  exposure: CurrencyCode;
   quantity: number;
   price: number;
   prevClose: number;
@@ -220,6 +215,7 @@ export function buildPortfolioView(data: PortfolioData): PortfolioView {
       name: asset?.name ?? asset?.symbol ?? p.assetId,
       market: marketKey(asset?.market ?? 'US'),
       currency: (asset?.currency ?? 'TRY') as CurrencyCode,
+      exposure: asset ? exposureOf(asset) : 'TRY',
       quantity: p.quantity.toNumber(),
       price: p.price.toNumber(),
       prevClose: q?.prevClose !== undefined ? Number(q.prevClose) : p.price.toNumber(),
@@ -242,7 +238,7 @@ export function buildPortfolioView(data: PortfolioData): PortfolioView {
     };
   });
 
-  const allocation: Record<HoldingMarket, number> = { bist: 0, us: 0, crypto: 0, fund: 0 };
+  const allocation: Record<HoldingMarket, number> = { bist: 0, us: 0, crypto: 0, fund: 0, fx: 0 };
   for (const h of holdings) allocation[h.market] += h.valueTRY;
 
   const realizations = new Map(ledger.realizations.map((r) => [r.txnId, r]));
