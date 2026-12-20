@@ -29,7 +29,8 @@ import {
 } from '@/ui';
 import { formatDate, formatQuantity, parseDecimalInput } from '@/utils/format';
 
-const avatarMarket = (m: string) => (m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : 'us');
+const avatarMarket = (m: string) =>
+  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
 
 const PRESETS: [label: string, ratio: string][] = [
   ['Bedelsiz %100', '2'],

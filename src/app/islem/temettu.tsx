@@ -46,7 +46,8 @@ const num = (text: string) => {
   const v = parseDecimalInput(text);
   return v === null ? null : Number(v);
 };
-const avatarMarket = (m: string) => (m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : 'us');
+const avatarMarket = (m: string) =>
+  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
 
 /** Temettü: gross amount (in total or per share), withholding tax and the rate for USD. */
 export default function DividendScreen() {

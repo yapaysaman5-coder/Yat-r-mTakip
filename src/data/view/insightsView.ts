@@ -119,6 +119,7 @@ const BIST_SECTOR = new Map(
 
 export function sectorOf(symbol: string, market: HoldingMarket): string {
   if (market === 'crypto') return 'Kripto';
+  if (market === 'fund') return 'Fon';
   if (market === 'bist') return BIST_SECTOR.get(symbol) ?? 'Diğer (BIST)';
   return US_SECTOR[symbol] ?? 'Diğer (ABD)';
 }
@@ -153,6 +154,7 @@ export function distribution(view: PortfolioView): Distribution {
     { key: 'bist', label: 'BIST', value: markets.get('bist') ?? 0 },
     { key: 'us', label: 'ABD', value: markets.get('us') ?? 0 },
     { key: 'crypto', label: 'Kripto', value: markets.get('crypto') ?? 0 },
+    { key: 'fund', label: 'Fon', value: markets.get('fund') ?? 0 },
     { key: 'cash', label: 'Nakit', value: summary.cash },
   ].filter((s) => s.value > 0);
   const usd = view.holdings.filter((h) => h.currency === 'USD').reduce((s, h) => s + h.valueTRY, 0);

@@ -29,7 +29,9 @@ export function Allocation() {
         ? colors.market.us
         : key === 'crypto'
           ? colors.market.crypto
-          : colors.market.cash;
+          : key === 'fund'
+            ? colors.market.fund
+            : colors.market.cash;
   const palette = [
     colors.accent,
     colors.accent2,

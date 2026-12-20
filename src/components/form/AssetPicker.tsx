@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { getDatabase } from '@/data/database';
-import { lookupCoinsOnline } from '@/data/market';
+import { loadFundCatalog, lookupCoinsOnline } from '@/data/market';
+import { searchFunds } from '@/data/market/funds';
 import { COINGECKO_PIN, instrumentFor, pinSources } from '@/data/market/instruments';
 import type { CoinCandidate, LookupResult } from '@/data/market/lookup';
+import type { FundInfo, FundType } from '@/data/market/providers/tefas';
 import { searchInstruments, type SearchResult } from '@/data/market/search';
 import { listAssets } from '@/data/repo/assets';
 import { recentAssetIds } from '@/data/service/trade';
@@ -15,20 +17,22 @@ import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { AssetAvatar, Chip, PressableScale, Sheet, Text, TextField } from '@/ui';
-import { formatPrice, formatQuantity } from '@/utils/format';
+import { formatPercent, formatPrice, formatQuantity } from '@/utils/format';
 
-type Tab = 'all' | 'BIST' | 'US' | 'CRYPTO';
+type Tab = 'all' | 'BIST' | 'US' | 'CRYPTO' | 'FUND';
 
 const MARKET_LABEL: Partial<Record<Market, string>> = {
   BIST: 'BIST',
   US: 'ABD',
   CRYPTO: 'Kripto',
+  FUND: 'Fon',
   FX: 'Döviz',
   COMMODITY: 'Emtia',
   INDEX: 'Endeks',
 };
 
-const avatarMarket = (m: Market) => (m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : 'us');
+const avatarMarket = (m: Market) =>
+  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
 
 /**
  * Varlık seçimi (docs/01-PROJE-DOKUMANI.md §6.4): BIST / ABD / Kripto tabs and recent assets.
@@ -42,6 +46,7 @@ export function AssetPicker({
   heldOnly = false,
   initialQuery = '',
   initialTab = 'all',
+  fundType,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -50,6 +55,8 @@ export function AssetPicker({
   /** Start with this search (mount the picker when opening it for this to apply). */
   initialQuery?: string;
   initialTab?: Tab;
+  /** Only funds of this type (a BES portfolio: pension funds only). */
+  fundType?: FundType;
 }) {
   const { colors } = useTheme();
   const view = usePortfolioView();
@@ -117,6 +124,48 @@ export function AssetPicker({
     };
   }, [wantsLookup, typed]);
   const lookup = wantsLookup && online?.query === typed ? online : null;
+
+  // TEFAS funds: the catalog is loaded when the fund tab (or a search in "all") needs it.
+  const onlyFunds = !!fundType;
+  const fundTab = onlyFunds || tab === 'FUND';
+  const wantsFunds =
+    visible &&
+    !heldOnly &&
+    (!view.isDemo || onlyFunds) &&
+    (fundTab || (tab === 'all' && typed.length >= 2));
+  const [funds, setFunds] = useState<FundInfo[] | 'error' | null>(null);
+  useEffect(() => {
+    if (!wantsFunds || (Array.isArray(funds) && funds.length)) return;
+    let alive = true;
+    loadFundCatalog()
+      .then((c) => alive && setFunds(c.funds))
+      .catch(() => alive && setFunds('error'));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsFunds]);
+  const fundHits =
+    wantsFunds && Array.isArray(funds)
+      ? searchFunds(funds, typed, { type: fundType, limit: fundTab ? 30 : 5 })
+      : [];
+  const fundAsset = (f: FundInfo): StoredAsset & { note?: string } => ({
+    id: `FUND:${f.code}`,
+    symbol: f.code,
+    name: f.name,
+    market: 'FUND',
+    currency: 'TRY',
+    note: [
+      f.type === 'EMK' ? 'BES' : 'Yatırım fonu',
+      f.category,
+      f.risk ? `risk ${f.risk}` : null,
+      f.returns.y1 !== null
+        ? `1 yıl ${formatPercent(f.returns.y1, { decimals: 0, sign: 'always' })}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  });
   const lookupFailed =
     !!lookup?.result && !lookup.result.reached.binance && !lookup.result.reached.coingecko;
 
@@ -130,7 +179,7 @@ export function AssetPicker({
   const own = [...view.data.assets.values()].filter((a) => !a.id.includes('USDTRY'));
 
   let list: (StoredAsset & { note?: string })[];
-  if (heldOnly || view.isDemo) {
+  if (heldOnly || (view.isDemo && !onlyFunds)) {
     const base = heldOnly ? held : own;
     const q = query.trim().toLocaleLowerCase('tr');
     list = base.filter(
@@ -139,6 +188,8 @@ export function AssetPicker({
         a.symbol.toLocaleLowerCase('tr').includes(q) ||
         (a.name ?? '').toLocaleLowerCase('tr').includes(q),
     );
+  } else if (fundTab) {
+    list = typed || onlyFunds ? fundHits.map(fundAsset) : [];
   } else if (query.trim()) {
     list = searchInstruments(query, { market: tab === 'all' ? undefined : tab, limit: 25 })
       .filter(
@@ -157,6 +208,7 @@ export function AssetPicker({
             : 'katalogda yok, fiyat kaynağı doğrular'
           : r.detail,
       }));
+    if (tab === 'all') list = [...list, ...fundHits.map(fundAsset)];
   } else {
     // Recent first, then the watchlist's tradable items.
     const ids = [
@@ -195,20 +247,30 @@ export function AssetPicker({
       onClose={onClose}
       title={heldOnly ? 'Elindeki varlıklar' : 'Varlık seç'}
       subtitle={
-        view.isDemo
-          ? 'Örnek portföyde yalnızca örnek varlıklar kullanılır.'
-          : heldOnly
-            ? undefined
-            : 'Sembol veya şirket adı yaz. Arama internetsiz de çalışır.'
+        onlyFunds
+          ? 'TEFAS emeklilik fonları: kod veya ad yaz.'
+          : view.isDemo
+            ? 'Örnek portföyde yalnızca örnek varlıklar kullanılır.'
+            : heldOnly
+              ? undefined
+              : 'Sembol veya şirket adı yaz. Arama internetsiz de çalışır.'
       }>
       <View style={{ gap: space.md }}>
         <TextField
           label="Ara"
           value={query}
           onChangeText={setQuery}
-          placeholder={view.isDemo || heldOnly ? 'ör. THYAO' : 'ör. THYAO, Apple, BTC'}
+          placeholder={
+            onlyFunds
+              ? 'ör. AE2, altın, hisse'
+              : view.isDemo || heldOnly
+                ? 'ör. THYAO'
+                : tab === 'FUND'
+                  ? 'Fon kodu veya adı'
+                  : 'ör. THYAO, Apple, BTC, AE2'
+          }
         />
-        {!heldOnly && !view.isDemo ? (
+        {!heldOnly && !view.isDemo && !onlyFunds ? (
           <View style={{ flexDirection: 'row', gap: space.xs }}>
             {(
               [
@@ -216,6 +278,7 @@ export function AssetPicker({
                 ['BIST', 'BIST'],
                 ['US', 'ABD'],
                 ['CRYPTO', 'Kripto'],
+                ['FUND', 'Fon'],
               ] as const
             ).map(([key, label]) => (
               <Chip
@@ -275,7 +338,13 @@ export function AssetPicker({
                 ? 'Bu portföyde elde tutulan varlık yok.'
                 : query.trim()
                   ? 'Sonuç yok.'
-                  : 'Aramaya başla: BIST, ABD hisseleri ve kripto paralar.'}
+                  : fundTab
+                    ? funds === null
+                      ? 'TEFAS fon listesi indiriliyor…'
+                      : funds === 'error'
+                        ? 'TEFAS’a ulaşılamadı (internet yok mu?). Biraz sonra yeniden dene.'
+                        : 'Fon kodu veya adı yaz: ör. AE2, altın, hisse senedi.'
+                    : 'Aramaya başla: BIST, ABD hisseleri, kripto paralar ve fonlar.'}
             </Text>
           ) : null}
         </View>

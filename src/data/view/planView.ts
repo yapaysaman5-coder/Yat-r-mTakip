@@ -9,13 +9,14 @@ import type { PortfolioView } from './portfolioView';
  * how much of that new money alone could do. Rules from Vanguard's rebalancing research:
  * check once or twice a year and act only when a class is a few points outside its band.
  */
-export const PLAN_CLASSES = ['bist', 'us', 'crypto', 'cash'] as const;
+export const PLAN_CLASSES = ['bist', 'us', 'crypto', 'fund', 'cash'] as const;
 export type PlanClass = (typeof PLAN_CLASSES)[number];
 
 export const PLAN_CLASS_NAME: Record<PlanClass, string> = {
   bist: 'BIST',
   us: 'ABD',
   crypto: 'Kripto',
+  fund: 'Fon',
   cash: 'Nakit',
 };
 
@@ -64,7 +65,7 @@ export const RISK_PROFILES: Record<
 };
 
 export const DEFAULT_PLAN = (today: string): InvestmentPlan => ({
-  targets: { bist: 0.4, us: 0.3, crypto: 0.05, cash: 0.25 },
+  targets: { bist: 0.4, us: 0.3, crypto: 0.05, fund: 0, cash: 0.25 },
   band: 0.05,
   maxSingle: 0.2,
   risk: 'dengeli',
@@ -113,11 +114,14 @@ export function planCheck(
     bist: view.summary.allocation.bist,
     us: view.summary.allocation.us,
     crypto: view.summary.allocation.crypto,
+    fund: view.summary.allocation.fund ?? 0,
     cash: Math.max(0, view.summary.cash),
   };
   const total = PLAN_CLASSES.reduce((s, k) => s + value[k], 0);
-  const sumT = PLAN_CLASSES.reduce((s, k) => s + plan.targets[k], 0) || 1;
-  const target = (k: PlanClass) => plan.targets[k] / sumT;
+  // Plans written before the fund class have no target for it: 0.
+  const raw = (k: PlanClass) => plan.targets[k] ?? 0;
+  const sumT = PLAN_CLASSES.reduce((s, k) => s + raw(k), 0) || 1;
+  const target = (k: PlanClass) => raw(k) / sumT;
 
   // New money goes to the classes furthest below target first (cash-flow rebalancing).
   const after = total + Math.max(0, newMoney);

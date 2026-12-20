@@ -41,7 +41,8 @@ const MARKET_FILTERS = [
   { key: 'CRYPTO', label: 'Kripto' },
 ] as const;
 
-const avatarMarket = (m: string) => (m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : 'us');
+const avatarMarket = (m: string) =>
+  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
 
 /** Piyasalar: the watchlist with live prices, search to add, details per instrument. */
 export default function MarketsScreen() {

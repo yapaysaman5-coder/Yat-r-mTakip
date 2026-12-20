@@ -11,6 +11,7 @@ import { createHttp } from '../http';
 import { instrumentFor } from '../instruments';
 import { binance } from '../providers/binance';
 import { fetchBytes, frenchFactors } from '../providers/french';
+import { tefas, tefasFunds } from '../providers/tefas';
 import { coingecko } from '../providers/coingecko';
 import { isyatirim } from '../providers/isyatirim';
 import { tcmb } from '../providers/tcmb';
@@ -297,4 +298,17 @@ live('real sources', () => {
     expect(rows.length).toBeGreaterThan(200);
     expect(Math.abs(rows.at(-1)!.values['Mkt-RF'])).toBeLessThan(0.2);
   }, 60_000);
+  it('lists TEFAS funds and prices a pension fund', async () => {
+    const http = createHttp(fetch, 30_000);
+    const [yat, emk] = await Promise.all([tefasFunds(http, 'YAT'), tefasFunds(http, 'EMK')]);
+    console.log(`TEFAS: ${yat.length} yatırım fonu, ${emk.length} emeklilik fonu`);
+    expect(yat.length).toBeGreaterThan(500);
+    expect(emk.length).toBeGreaterThan(150);
+    const code = emk.find((f) => f.returns.y1 !== null)!.code;
+    const q = await tefas.quotes([code], http);
+    const h = await tefas.history(code, addDays(trDay(new Date()), -400), trDay(new Date()), http);
+    console.log(`TEFAS ${code}: ${q.get(code)?.price} · ${h.closes.length} gün`);
+    expect(q.get(code)!.price).toBeGreaterThan(0);
+    expect(h.closes.length).toBeGreaterThan(200);
+  }, 90_000);
 });

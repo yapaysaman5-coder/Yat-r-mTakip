@@ -79,6 +79,7 @@ function AccountBody() {
       value: byMarket('crypto'),
       color: colors.market.crypto,
     },
+    { key: 'fund', label: tr.markets.fund, value: byMarket('fund'), color: colors.market.fund },
     ...(summary.cash > 0
       ? [{ key: 'cash', label: tr.markets.cash, value: summary.cash, color: colors.market.cash }]
       : []),

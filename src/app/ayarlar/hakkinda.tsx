@@ -11,6 +11,7 @@ const SOURCES: [string, string][] = [
   ['Kripto', 'Binance (anlık akış), yedek CoinGecko'],
   ['Döviz ve altın', 'Yahoo Finance, Binance, İş Yatırım, TCMB (gösterge kur)'],
   ['TÜFE', 'TCMB sitesindeki TÜİK aylık değişimleri (ayda bir)'],
+  ['Yatırım ve BES fonları', 'TEFAS (günde bir fiyat; fon listesi günde bir güncellenir)'],
   ['Faktör verisi', 'Kenneth R. French Data Library, Dartmouth (Fama–French, ayda bir)'],
 ];
 

@@ -50,9 +50,11 @@ type Side = 'BUY' | 'SELL';
 type Entry = 'quantity' | 'amount';
 type Payment = 'cash' | 'external';
 
-const avatarMarket = (m: string) => (m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : 'us');
+const avatarMarket = (m: string) =>
+  m === 'BIST' ? 'bist' : m === 'CRYPTO' ? 'crypto' : m === 'FUND' ? 'fund' : 'us';
 /** Shares on Borsa İstanbul trade in whole units; US fractions to 4, crypto to 8 decimals. */
-const unitDecimals = (m: string) => (m === 'BIST' ? 0 : m === 'US' ? 4 : 8);
+// Fund units: TEFAS publishes prices and BES units to 6 decimals.
+const unitDecimals = (m: string) => (m === 'BIST' ? 0 : m === 'US' ? 4 : m === 'FUND' ? 6 : 8);
 const num = (text: string) => {
   const v = parseDecimalInput(text);
   return v === null ? null : Number(v);
@@ -129,7 +131,9 @@ export default function TradeScreen() {
       setCloseHint(c);
       setFxHint(r);
       // Fill empty fields with the day's figures (never overwrite what was typed).
-      if (c && !priceTouched) setPrice(toInput(c.close, priceDecimals(c.close)));
+      if (c && !priceTouched) {
+        setPrice(toInput(c.close, asset.market === 'FUND' ? 6 : priceDecimals(c.close)));
+      }
       if (r && !fxTouched) setFx(toInput(r.close, 4));
     })().catch(() => undefined);
     return () => {
@@ -268,7 +272,7 @@ export default function TradeScreen() {
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text variant="footnote" tone="secondary">
             O tarihte elindeki: {formatQuantity(held)}{' '}
-            {asset.market === 'CRYPTO' ? asset.symbol : 'adet'}
+            {asset.market === 'CRYPTO' ? asset.symbol : asset.market === 'FUND' ? 'pay' : 'adet'}
           </Text>
           <Button
             label="Tümünü sat"
@@ -313,7 +317,7 @@ export default function TradeScreen() {
           large
           hint={
             qtyN
-              ? `≈ ${formatQuantity(qtyN)} ${asset?.market === 'CRYPTO' ? asset.symbol : 'adet'}`
+              ? `≈ ${formatQuantity(qtyN)} ${asset?.market === 'CRYPTO' ? asset.symbol : asset?.market === 'FUND' ? 'pay' : 'adet'}`
               : undefined
           }
         />

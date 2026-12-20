@@ -324,6 +324,22 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
 - **Plan ve hedefler:** Ayarlar deposunda portföy başına (`plans`, `goals`); yedek dosyasına
   hesaplama ayarlarıyla birlikte girer.
 
+### 6.7 TEFAS: Yatırım ve Emeklilik Fonları (20 Aralık 2026)
+
+- **Uç noktalar** (`providers/tefas.ts`, POST, JSON gövde, düz istek):
+  - `www.tefas.gov.tr/api/funds/fonGetiriBazliBilgiGetir`: `fonTipi` YAT/EMK ile bütün fonlar,
+    kategori, risk değeri ve dönem getirileri.
+  - `…/fonFiyatBilgiGetir`: `{ fonKodu, dil, periyod }`; günlük fiyatlar ve kategori sırası.
+    `periyod` yalnızca 1, 3, 6, 12, 36, 60 ay olabilir (başkası “Sistem Hatası!!”); istenen
+    güne yeten en kısa dönem seçilir. 5 yıldan eski fiyat yoktur.
+- **Fon kataloğu** (`market/funds.ts`): iki liste günde bir indirilir, telefonda saklanır
+  (`fund-catalog-v1`); çevrimdışıyken eski kopya, o da yoksa hata. Arama: kod, kod başı, ad
+  sözcükleri (Türkçe harf duyarsız).
+- **Enstrüman:** `FUND:<KOD>`, TL, kaynak `tefas`. Ayrı bir “TEFAS” seansı: fiyat günde bir
+  belirlendiği için saatte bir yoklanır.
+- **HTTP istemcisi** artık `json` gövdeli POST da yapar.
+- **Web önizleme:** CORS yüzünden kurgusal fonlar ve fiyatlar.
+
 ## 7. Canlı Güncelleme Mekanizması (Faz 4 ✅)
 
 | Pazar | Seans içinde | Seans dışında |

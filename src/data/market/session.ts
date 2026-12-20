@@ -7,7 +7,7 @@ import type { Instrument } from './instruments';
  * and what to show ("Açık", "Kapalı"). A fresh trade from the source always wins over the
  * calendar, so a mistake here costs at most a slower refresh, never a wrong price.
  */
-export type Venue = 'BIST' | 'NYSE' | 'FX' | 'CRYPTO';
+export type Venue = 'BIST' | 'NYSE' | 'FX' | 'CRYPTO' | 'TEFAS';
 
 export interface SessionInfo {
   venue: Venue;
@@ -51,6 +51,7 @@ export function venueOf(inst: Pick<Instrument, 'id' | 'market'>): Venue {
   }
   if (inst.market === 'US' || inst.market === 'INDEX') return 'NYSE';
   if (inst.market === 'CRYPTO') return 'CRYPTO';
+  if (inst.market === 'FUND') return 'TEFAS';
   return 'FX'; // currencies and commodities
 }
 
@@ -112,6 +113,7 @@ export function sessionAt(venue: Venue, t: number): SessionInfo {
       const open = !(wd === 6 || (wd === 5 && h >= 22) || (wd === 0 && h < 22));
       return { venue, open };
     }
+    case 'TEFAS':
     case 'BIST':
       return {
         ...exchange(
@@ -145,6 +147,9 @@ export function refreshInterval(venue: Venue, open: boolean): number | null {
       return open ? 30_000 : 5 * MIN;
     case 'BIST':
       return open ? 60_000 : null;
+    case 'TEFAS':
+      // A fund's price is set once a day (published in the evening): hourly is plenty.
+      return 60 * MIN;
   }
 }
 
@@ -176,7 +181,16 @@ export const VENUE_LABEL: Record<Venue, string> = {
   NYSE: 'ABD borsaları',
   FX: 'Döviz ve emtia',
   CRYPTO: 'Kripto',
+  TEFAS: 'TEFAS fonları',
 };
 
 export const marketOfVenue = (v: Venue): Market =>
-  v === 'BIST' ? 'BIST' : v === 'NYSE' ? 'US' : v === 'CRYPTO' ? 'CRYPTO' : 'FX';
+  v === 'BIST'
+    ? 'BIST'
+    : v === 'NYSE'
+      ? 'US'
+      : v === 'CRYPTO'
+        ? 'CRYPTO'
+        : v === 'TEFAS'
+          ? 'FUND'
+          : 'FX';

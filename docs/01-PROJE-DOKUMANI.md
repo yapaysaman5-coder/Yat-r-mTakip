@@ -726,6 +726,24 @@ Amaç: dünyada bilimsel olarak test edilmiş yatırım bilgisini, kişinin **ke
   - Yelpaze grafiği: %10–%90 aralığı, orta senaryo ve hedef çizgisi.
   - Yatırılanın altında bitme olasılığı ve %80 olasılık için gereken aylık tutar.
 
+### 6.14 BES ve TEFAS Fonları
+
+- **Fonlar:** Varlık seçicide yeni **Fon** sekmesi. TEFAS'taki yaklaşık 1.080 yatırım fonu ve
+  310 emeklilik fonu kod veya adla aranır. Her satırda tür, kategori, risk değeri ve 1 yıllık
+  getiri yazar. Fon sayfasında **fon kartı** var: kategori, kategorideki sıra, 1–7 risk ölçeği,
+  1 ay / 3 ay / 6 ay / yılbaşı / 1 / 3 / 5 yıl getiriler. Pay ve fiyat 6 ondalık.
+- **BES portföyü:** Ayarlar › Portföyler › *BES portföyü ekle*.
+  - **Sözleşme:** şirket, başlangıç, doğum tarihi, aylık katkı, fon dağılımı (TEFAS emeklilik fonları).
+  - **Bakiyeyle başla:** fon başına pay adedi, ödenen toplam katkı, devlet katkısı bakiyesi.
+- **BES ekranı** (`/bes`; ana ekrandaki BES kartından):
+  - Toplam birikim; katkı payı birikimi (ödenen ve getiri); devlet katkısı (bugün hak edilen %);
+    bu yılki fon değişimi (x/12).
+  - Katkı payı ekle (dağılıma göre fonlara bölünür, önizlemeli), devlet katkısı bakiyesi, fon değiştir.
+  - **Emekliliğe yol:** 3., 6., 10. yıl ve emeklilik günü; kalan süre; sonraki hak ediş.
+  - **Fonlarım:** pay, değer, kâr, hedef dağılıma göre pay.
+  - **Çıkarsam ne alırım?** Bugün, 10. yıl dolunca, emeklilikte: birikim, stopaj, hak edilen
+    devlet katkısı, geri ödenecek kısım, eline geçen.
+
 ---
 
 ## 7. Grafik Tasarımı
@@ -1025,6 +1043,18 @@ bilgilerini uygulamaya üst düzey profesyonel ekleyelim.” Seçenekler A–G'n
 | 61 | **Fabrika ayarlarına dönüş** | Ayarlar'da “Her şeyi sıfırla”. Veritabanı tabloları silinip şema ilk sürümden yeniden kurulur (yeni kurulumla birebir aynı, testli); ayarlar varsayılana döner; fiyat güncellemeleri sıfırlama boyunca durur |
 | 62 | **Onay** | “SIFIRLA” yazmak zorunlu; uygulama kilidi açıksa cihaz doğrulaması da istenir. Önce yedek alma düğmesi aynı pencerede |
 | 63 | **“Tüm verileri sil”in adı** | Veri ekranındaki düğme “Kayıtları sil” oldu (ayarlar, tema ve planlar kalır); farkı açıkça yazılı |
+
+### 20 Aralık 2026: BES ve TEFAS fonları
+
+| # | Karar | Sonuç |
+|---|---|---|
+| 64 | **Kapsam** | BES modülü ve TEFAS yatırım fonları birlikte (aynı veri kaynağı) |
+| 65 | **Veri kaynağı** | TEFAS'ın kendi JSON API'si, düz isteklerle (tarayıcı taklidi yok); fon listesi günde bir indirilir ve telefonda tutulur; fiyatlar saatte bir yoklanır |
+| 66 | **BES modeli** | Sözleşme portföy kaydında; katkı payı = dağılıma göre fon alımları; fon değişimi = aynı gün satış + alış |
+| 67 | **Bakiyeyle başlama** | Fonlar o günün fiyatıyla kaydedilir (getiriler temiz başlar); ödenen katkı sözleşmede tutulur ve ömür boyu getiri BES ekranında doğru hesaplanır |
+| 68 | **Devlet katkısı** | Ayrı kese; şirketin bildirdiği bakiye girilir; portföy değerine ve getirisine katılmaz; hak edişiyle gösterilir |
+| 69 | **Kurallar** | DK %20 (2026'dan), hak ediş %15/%35/%60/%100, stopaj %15/%10/%5, yılda 12 fon değişikliği; çıkış hesabı tahmin olarak işaretli |
+| 70 | **Fon sınıfı** | Dağılımda “Fon” piyasası, yatırım planında “Fon” sınıfı (eski planlarda hedef 0) |
 
 ---
 

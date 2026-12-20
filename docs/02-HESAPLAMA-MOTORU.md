@@ -633,3 +633,57 @@ r − RF = α + β₁(Mkt−RF) + β₂SMB + β₃HML + β₄RMW + β₅CMA + β
 En az 60 ortak işlem günü. |t| ≥ 2 olan yüklemeler “belirgin” sayılır; yıllık alpha = α·252.
 Örnek portföyde ve web önizlemesinde fiyatlar kurgusal olduğu için faktörler de kurgusaldır
 (`demoFactors`).
+
+## 17. BES ve TEFAS Fonları (20 Aralık 2026)
+
+### 17.1 Fonlar
+
+TEFAS'taki yatırım fonları (YAT) ve emeklilik fonları (EMK) `FUND:<KOD>` varlıklarıdır: TL
+cinsinden, günde bir fiyat (fonun birim pay değeri). Pay adedi ve fiyat 6 ondalıkla tutulur.
+Komisyon önerilmez (TEFAS'ta alım-satım komisyonu yoktur; fon giderleri birim fiyata yansır).
+Dağılımda “Fon” ayrı bir piyasa, yatırım planında ayrı bir sınıftır.
+
+### 17.2 BES portföyü
+
+Bir BES sözleşmesi bir portföydür. Sözleşme bilgisi portföyün kaydında durur ve yedeğe girer:
+şirket, başlangıç, doğum tarihi, aylık katkı, fon dağılımı, devlet katkısı bakiyeleri, isteğe
+bağlı olarak yatan devlet katkısı toplamı.
+
+| Olay | Kayıt |
+|---|---|
+| **Katkı payı** (tutar T, gün G) | Dağılımdaki her fon için `ALIŞ`: pay = ⌊T × oran ÷ fiyat(G)⌋₆, fiyat = G günü TEFAS fiyatı. Para otomatik “yatırma” olarak girer; böylece *yatırılan = ödenen katkı* |
+| **Bakiyeyle başlama** (pay adetleri, ödenen toplam P) | Fonlar başlangıç günü **o günün fiyatıyla** alınmış sayılır (değer V). Sözleşmede `opening = {gün, V, P}` tutulur. Portföyün getirisi ve grafiği bu günden başlar; ömür boyu rakamlar aşağıdaki gibi düzeltilir |
+| **Fon değişimi** | Aynı gün `SATIŞ` (eski fon) ve `ALIŞ` (yeni fon), o günün fiyatlarıyla. Takvim yılında satış yapılan gün sayısı = kullanılan değişiklik hakkı (12) |
+| **Devlet katkısı** | Fiyatı TEFAS'ta olmayan ayrı bir kese: şirketin bildirdiği bakiye gün gün sözleşmeye yazılır. Kişinin parası olmadığı için portföy değerine ve getirisine **katılmaz**; BES ekranında hak edişiyle gösterilir |
+
+```
+Ödenen katkı (ömür boyu) = net yatırılan − V(açılış) + P(açılış)
+Getiri                   = fon birikimi + nakit − ödenen katkı
+Toplam birikim           = fon birikimi + nakit + devlet katkısı bakiyesi
+```
+
+### 17.3 Kurallar (Aralık 2026)
+
+| Kural | Değer | Kaynak |
+|---|---|---|
+| Devlet katkısı oranı | Katkı payının %20'si (1 Ocak 2026'dan; önce %30), yıllık üst sınır asgari ücretin yıllık tutarının %20'si | Cumhurbaşkanı Kararı, RG 7 Ocak 2026 |
+| Hak ediş | 3–6 yıl %15 · 6–10 yıl %35 · 10 yıl ve üstü %60 · 10 yıl + 56 yaş %100 | 4632 sayılı Kanun ek 1. madde |
+| Stopaj (yalnız getiriden) | 10 yıldan az %15 · 10 yıl, 56 yaş değil %10 · emeklilik, vefat, maluliyet %5 | GVK geçici 94. madde |
+| Fon dağılımı değişikliği | Yılda 12 | BES Yönetmeliği md. 10 |
+
+Süreler sözleşme başlangıcından, yaş doğum tarihinden sayılır (29 Şubat → 28 Şubat).
+Emeklilik günü = max(başlangıç + 10 yıl, doğum + 56 yıl).
+
+### 17.4 “Çıkarsam ne alırım?”
+
+Bugünkü değerlerle üç senaryo: bugün, 10. yıl dolunca, emeklilikte.
+
+```
+Getiri vergisi       = max(0, getiri) × stopaj oranı(senaryo günü)
+Hak edilen DK        = DK bakiyesi × hak ediş oranı(senaryo günü)
+DK getirisi vergisi  = max(0, DK bakiyesi − yatan DK) × hak ediş × stopaj   (yatan DK biliniyorsa)
+Eline geçen          = fon birikimi + nakit − getiri vergisi + hak edilen DK − DK getirisi vergisi
+```
+
+Birikimin büyümesi senaryolara katılmaz (fark yalnızca hak ediş ve vergiden). Şirketin çıkış
+kesintileri ve kesin hesabı esastır; ekranda tahmin olduğu yazılıdır.

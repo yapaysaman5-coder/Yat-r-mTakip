@@ -4,7 +4,7 @@
  */
 
 export type SourceId =
-  'yahoo' | 'binance' | 'coingecko' | 'isyatirim' | 'tcmb' | 'tcmbcpi' | 'mock';
+  'yahoo' | 'binance' | 'coingecko' | 'isyatirim' | 'tcmb' | 'tcmbcpi' | 'tefas' | 'mock';
 
 /** A live (or latest) price as a source reports it, in the instrument's own unit. */
 export interface SourceQuote {
@@ -54,7 +54,14 @@ export interface MarketSource {
 }
 
 /** Fetches a URL and returns the body text; throws a MarketError on any failure. */
-export type Http = (url: string, init?: { timeoutMs?: number }) => Promise<string>;
+export type Http = (
+  url: string,
+  init?: {
+    timeoutMs?: number;
+    /** POST with a JSON body (TEFAS); GET otherwise. */
+    json?: unknown;
+  },
+) => Promise<string>;
 
 export type MarketErrorKind =
   /** No connection (or DNS / TLS failure): the phone is probably offline. */

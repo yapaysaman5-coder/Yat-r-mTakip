@@ -232,6 +232,17 @@ export function instrumentFor(assetId: string, name?: string): Instrument | null
         sources,
       };
     }
+    case 'FUND':
+      // TEFAS investment and pension funds: one price a day, in lira.
+      return {
+        id: assetId,
+        symbol,
+        name: name ?? symbol,
+        market: 'FUND',
+        currency: 'TRY',
+        sources: [{ source: 'tefas', ref: symbol }],
+        refreshDays: 7,
+      };
     default:
       return null;
   }

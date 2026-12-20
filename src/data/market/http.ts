@@ -10,7 +10,17 @@ export function createHttp(fetchImpl: typeof fetch = fetch, defaultTimeoutMs = 1
     const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? defaultTimeoutMs);
     let response: Response;
     try {
-      response = await fetchImpl(url, { signal: controller.signal });
+      response = await fetchImpl(
+        url,
+        init.json === undefined
+          ? { signal: controller.signal }
+          : {
+              method: 'POST',
+              signal: controller.signal,
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify(init.json),
+            },
+      );
     } catch {
       const aborted = controller.signal.aborted;
       throw new MarketError(

@@ -4,7 +4,7 @@
  * The reporting (base) currency is TRY.
  */
 
-export type Market = 'BIST' | 'US' | 'CRYPTO' | 'FX' | 'COMMODITY' | 'INDEX' | 'CUSTOM';
+export type Market = 'BIST' | 'US' | 'CRYPTO' | 'FUND' | 'FX' | 'COMMODITY' | 'INDEX' | 'CUSTOM';
 export type Currency = 'TRY' | 'USD' | 'EUR';
 
 export interface Asset {

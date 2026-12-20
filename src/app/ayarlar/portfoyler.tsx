@@ -1,4 +1,13 @@
-import { Check, FolderPlus, Pencil, Sparkles, Trash2, Wallet } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import {
+  Check,
+  FolderPlus,
+  Pencil,
+  PiggyBank,
+  Sparkles,
+  Trash2,
+  Wallet,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -30,6 +39,7 @@ type Editing = { mode: 'add' } | { mode: 'rename'; portfolio: Portfolio } | null
 
 /** Ayarlar › Portföyler (docs/01-PROJE-DOKUMANI.md §6.8): add, rename, delete, choose. */
 export default function PortfoliosScreen() {
+  const router = useRouter();
   const { colors } = useTheme();
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const activeId = usePortfolioStore((s) => s.view?.portfolio.id);
@@ -146,6 +156,13 @@ export default function PortfoliosScreen() {
         variant="secondary"
         fullWidth
         onPress={() => open({ mode: 'add' })}
+      />
+      <Button
+        label="BES portföyü ekle"
+        icon={PiggyBank}
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push('/bes/kurulum')}
       />
       <Text variant="caption" tone="tertiary">
         Her portföyün kayıtları, nakdi ve grafikleri ayrıdır. Seçili portföy tüm ekranlarda

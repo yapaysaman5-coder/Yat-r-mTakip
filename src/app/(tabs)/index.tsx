@@ -27,6 +27,7 @@ import { customChart, homeChart, type HomeRange } from '@/data/view/chart';
 import type { Holding, Summary } from '@/data/view/portfolioView';
 import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
+import { BesCard } from '@/components/BesCard';
 import { CustomRangeSheet, ReadOut } from '@/components/HeroParts';
 import { useAnimatedNumber } from '@/lib/useAnimatedNumber';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
@@ -64,7 +65,7 @@ const RANGE_LABEL: Record<HomeRange, string> = {
   Tümü: 'Başlangıçtan beri',
 };
 
-type MarketFilter = 'all' | 'bist' | 'us' | 'crypto';
+type MarketFilter = 'all' | 'bist' | 'us' | 'crypto' | 'fund';
 
 const dailyRatio = (h: Holding) => (h.prevClose > 0 ? h.price / h.prevClose - 1 : 0);
 const totalRatio = (h: Holding) => (h.costTRY > 0 ? h.valueTRY / h.costTRY - 1 : 0);
@@ -310,6 +311,7 @@ export default function PortfolioScreen() {
             </View>
           </GradientCard>
 
+          {view.portfolio.bes ? <BesCard /> : null}
           <BudgetCard summary={summary} />
 
           <MarketTicker />
@@ -335,6 +337,12 @@ export default function PortfolioScreen() {
                   label: tr.markets.crypto,
                   value: summary.allocation.crypto,
                   color: colors.market.crypto,
+                },
+                {
+                  key: 'fund',
+                  label: tr.markets.fund,
+                  value: summary.allocation.fund,
+                  color: colors.market.fund,
                 },
                 {
                   key: 'cash',
@@ -378,6 +386,14 @@ export default function PortfolioScreen() {
                   selected={filter === 'crypto'}
                   onPress={() => setFilter('crypto')}
                 />
+                {summary.allocation.fund > 0 || filter === 'fund' ? (
+                  <Chip
+                    label={tr.markets.fund}
+                    dotColor={colors.market.fund}
+                    selected={filter === 'fund'}
+                    onPress={() => setFilter('fund')}
+                  />
+                ) : null}
                 <Chip
                   icon={ArrowUpDown}
                   label={tr.home.sort[holdingSort]}

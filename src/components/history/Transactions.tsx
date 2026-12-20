@@ -34,6 +34,7 @@ const MARKETS: [MarketFilter, string][] = [
   ['bist', tr.markets.bist],
   ['us', tr.markets.us],
   ['crypto', tr.markets.crypto],
+  ['fund', tr.markets.fund],
 ];
 const PERIODS: [Exclude<Period, 'custom'>, string][] = [
   ['all', 'Tüm zamanlar'],

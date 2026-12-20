@@ -24,9 +24,14 @@ import type { CurrencyCode } from '@/utils/format';
 import type { EngineOptions } from '../engine';
 import type { Portfolio, StoredAsset } from '../types';
 
-export type HoldingMarket = 'bist' | 'us' | 'crypto';
+export type HoldingMarket = 'bist' | 'us' | 'crypto' | 'fund';
 
-const MARKET_KEY: Record<string, HoldingMarket> = { BIST: 'bist', US: 'us', CRYPTO: 'crypto' };
+const MARKET_KEY: Record<string, HoldingMarket> = {
+  BIST: 'bist',
+  US: 'us',
+  CRYPTO: 'crypto',
+  FUND: 'fund',
+};
 /** Markets without their own colour yet (FX, commodities, …) are grouped with US for now. */
 const marketKey = (m: string): HoldingMarket => MARKET_KEY[m] ?? 'us';
 
@@ -237,7 +242,7 @@ export function buildPortfolioView(data: PortfolioData): PortfolioView {
     };
   });
 
-  const allocation: Record<HoldingMarket, number> = { bist: 0, us: 0, crypto: 0 };
+  const allocation: Record<HoldingMarket, number> = { bist: 0, us: 0, crypto: 0, fund: 0 };
   for (const h of holdings) allocation[h.market] += h.valueTRY;
 
   const realizations = new Map(ledger.realizations.map((r) => [r.txnId, r]));

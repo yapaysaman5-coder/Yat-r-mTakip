@@ -280,6 +280,15 @@ gösterildi (A–G seçeneklerinin tamamı):
 
 **Bitiş kriteri:** Tüm ölçümler testli, kaynaklar doğrulandı ✅ ([bilim-paketi.md](test-raporu/bilim-paketi.md)).
 
+## BES ve TEFAS Fonları ✅ (20 Aralık 2026)
+
+- [x] TEFAS veri kaynağı: 1.078 yatırım fonu, 311 emeklilik fonu; günlük fiyat (5 yıl), kategori, risk, getiriler, kategori sırası
+- [x] Fon varlık türü: varlık seçicide Fon sekmesi, fon kartı, dağılımda ve planda “Fon”
+- [x] BES portföyü: sözleşme, bakiyeyle başlama, katkı payı, devlet katkısı, fon değişimi (12/yıl)
+- [x] Hak ediş zaman çizelgesi ve “Çıkarsam ne alırım?” (stopaj ve devlet katkısı)
+
+**Bitiş kriteri:** Testli, canlı TEFAS doğrulamalı ✅ ([bes-tefas.md](test-raporu/bes-tefas.md)).
+
 ## Faz 11: Yayına Hazırlık
 
 - [ ] Uygulama adı, ikon, açılış ekranı
@@ -293,7 +302,7 @@ gösterildi (A–G seçeneklerinin tamamı):
 - Fiyat alarmları ve günlük özet bildirimleri
 - Ana ekran widget'ı
 - Temettü takvimi ve yıllık temettü geliri
-- Ek varlık türleri: gram altın, döviz, TEFAS fonları, mevduat, manuel fiyatlı özel varlık
+- Ek varlık türleri: gram altın, döviz, mevduat, manuel fiyatlı özel varlık
 - Aracı kurum ekstresinden CSV içe aktarma
 - Yurt dışı hisse vergi beyan yardımcısı (FIFO + Yİ-ÜFE)
 - Uçtan uca şifreli bulut senkronizasyonu

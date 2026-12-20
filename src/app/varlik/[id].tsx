@@ -3,6 +3,7 @@ import { CircleAlert, Scissors, Star } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { FundCard } from '@/components/FundCard';
 import { changeRatio, formatInstrumentPrice, quoteStatus } from '@/components/marketFormat';
 import { AssetPicker } from '@/components/form/AssetPicker';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
@@ -319,6 +320,8 @@ export default function AssetScreen() {
           />
         </View>
       ))}
+
+      {inst.market === 'FUND' && !view.isDemo ? <FundCard code={inst.symbol} /> : null}
 
       {holding ? (
         <Card>

@@ -17,7 +17,7 @@ import { deletePortfolio, insertPortfolio, listPortfolios } from '../repo/portfo
 import { pinSources } from '../market/instruments';
 import { deleteCloses } from '../repo/prices';
 import { insertTransactions, listTransactions } from '../repo/transactions';
-import type { Portfolio, PortfolioKind, StoredAsset } from '../types';
+import type { BesContract, Portfolio, PortfolioKind, StoredAsset } from '../types';
 
 /**
  * Backup file (docs/03-TEKNIK-MIMARI.md §5): one JSON file with every portfolio, asset and
@@ -36,6 +36,8 @@ export interface BackupPortfolio {
   sortOrder: number;
   demoEnd?: string;
   createdAt: string;
+  /** BES contract (with the state contribution balances, which are not prices to fetch). */
+  bes?: BesContract;
 }
 
 export interface BackupFile {
@@ -81,6 +83,7 @@ export async function exportBackup(
       };
       if (p.color) out.color = p.color;
       if (p.demoEnd) out.demoEnd = p.demoEnd;
+      if (p.bes) out.bes = p.bes;
       return out;
     }),
     assets,
@@ -108,9 +111,64 @@ const TYPES: readonly TxnType[] = [
   'FEE',
   'SPLIT',
 ];
-const MARKETS: readonly Market[] = ['BIST', 'US', 'CRYPTO', 'FX', 'COMMODITY', 'INDEX', 'CUSTOM'];
+const MARKETS: readonly Market[] = [
+  'BIST',
+  'US',
+  'CRYPTO',
+  'FUND',
+  'FX',
+  'COMMODITY',
+  'INDEX',
+  'CUSTOM',
+];
 const CURRENCIES: readonly Currency[] = ['TRY', 'USD', 'EUR'];
 const TEXT_FIELDS = ['quantity', 'price', 'fee', 'fxRate', 'amount', 'tax', 'splitRatio'] as const;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** A BES contract as stored in a backup: days, shares and balances in range. */
+function validBes(v: unknown): v is BesContract {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  const b = v as Record<string, unknown>;
+  if (typeof b.startDate !== 'string' || !DAY.test(b.startDate)) return false;
+  if (typeof b.birthDate !== 'string' || !DAY.test(b.birthDate)) return false;
+  if (b.company !== undefined && typeof b.company !== 'string') return false;
+  if (b.monthly !== undefined && !(isNum(b.monthly) && b.monthly >= 0)) return false;
+  if (b.stateReceived !== undefined && !(isNum(b.stateReceived) && b.stateReceived >= 0)) {
+    return false;
+  }
+  if (b.opening !== undefined) {
+    const o = b.opening as Record<string, unknown> | null;
+    if (
+      typeof o !== 'object' ||
+      o === null ||
+      typeof o.day !== 'string' ||
+      !DAY.test(o.day) ||
+      !(isNum(o.value) && o.value >= 0) ||
+      !(isNum(o.paid) && o.paid >= 0)
+    ) {
+      return false;
+    }
+  }
+  const alloc = b.allocation;
+  if (typeof alloc !== 'object' || alloc === null || Array.isArray(alloc)) return false;
+  if (!Object.entries(alloc).every(([k, w]) => /^[A-Z0-9]{2,8}$/.test(k) && isNum(w) && w >= 0)) {
+    return false;
+  }
+  return (
+    Array.isArray(b.stateBalances) &&
+    b.stateBalances.every(
+      (x) =>
+        typeof x === 'object' &&
+        x !== null &&
+        typeof (x as { date: unknown }).date === 'string' &&
+        DAY.test((x as { date: string }).date) &&
+        isNum((x as { balance: unknown }).balance) &&
+        (x as { balance: number }).balance >= 0,
+    )
+  );
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -143,6 +201,7 @@ export function parseBackup(text: string): ParsedBackup {
     if (p.kind === 'demo' && !(isStr(p.demoEnd) && /^\d{4}-\d{2}-\d{2}$/.test(p.demoEnd))) {
       return malformed('portfolio');
     }
+    if (p.bes !== undefined && !validBes(p.bes)) return malformed('portfolio');
     if (portfolioIds.has(p.id)) return malformed('portfolio');
     portfolioIds.add(p.id);
   }
@@ -237,6 +296,7 @@ export async function importBackup(
         color: p.color,
         sortOrder: p.sortOrder ?? 0,
         demoEnd: p.demoEnd,
+        ...(p.bes ? { bes: p.bes } : {}),
         seriesDirtyFrom: null,
         createdAt: p.createdAt ?? stamp,
       };

@@ -56,7 +56,13 @@ const okyanus: ThemeColors = {
   skeleton: '#1C3157',
   shadow: '#02060F',
 
-  market: { bist: '#FF8A7A', us: '#7FA2FF', crypto: '#FFC46B', cash: '#5FE3C1' },
+  market: {
+    bist: '#FF8A7A',
+    us: '#7FA2FF',
+    crypto: '#FFC46B',
+    fund: '#C59BFF',
+    cash: '#5FE3C1',
+  },
 };
 
 /** Gece — true black for OLED screens, with a playful mint + lavender accent. */
@@ -103,7 +109,13 @@ const gece: ThemeColors = {
   skeleton: '#1A1B1F',
   shadow: '#000000',
 
-  market: { bist: '#FF7F7F', us: '#8AB4FF', crypto: '#FFC857', cash: '#3EE0A1' },
+  market: {
+    bist: '#FF7F7F',
+    us: '#8AB4FF',
+    crypto: '#FFC857',
+    fund: '#CBA6FF',
+    cash: '#3EE0A1',
+  },
 };
 
 /** Gün — airy and light, for daytime; fresh greens and a bright blue sky gradient. */
@@ -150,7 +162,13 @@ const gun: ThemeColors = {
   skeleton: '#E8EDF7',
   shadow: '#2A3D73',
 
-  market: { bist: '#E5533F', us: '#4A69E8', crypto: '#D98A0B', cash: '#0F9F7E' },
+  market: {
+    bist: '#E5533F',
+    us: '#4A69E8',
+    crypto: '#D98A0B',
+    fund: '#8A4FE0',
+    cash: '#0F9F7E',
+  },
 };
 
 /** Kraliyet — warm anthracite with soft gold; the private-banking mood. */
@@ -197,7 +215,13 @@ const kraliyet: ThemeColors = {
   skeleton: '#27231D',
   shadow: '#000000',
 
-  market: { bist: '#F28A7E', us: '#9DB4FF', crypto: '#E6C15A', cash: '#72D99C' },
+  market: {
+    bist: '#F28A7E',
+    us: '#9DB4FF',
+    crypto: '#E6C15A',
+    fund: '#C7A9F2',
+    cash: '#72D99C',
+  },
 };
 
 export const THEMES: Record<ThemeId, Theme> = {

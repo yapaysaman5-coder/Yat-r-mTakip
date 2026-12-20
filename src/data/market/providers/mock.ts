@@ -30,6 +30,18 @@ const LEVEL: Record<string, number> = {
   PAXGTRY: 206_100,
   BTCTRY: 3_737_000,
   EURUSDT: 1.121,
+  // Fictional TEFAS funds of the preview (fund prices are small: units are many).
+  OEH: 0.152314,
+  OEA: 0.089127,
+  OEB: 0.041236,
+  OEP: 0.033571,
+  OEK: 0.027604,
+  OED: 0.061842,
+  OEO: 0.027419,
+  OYH: 2.841736,
+  OYP: 1.272514,
+  OYA: 0.841205,
+  OYT: 3.962811,
 };
 
 function hash(text: string): number {

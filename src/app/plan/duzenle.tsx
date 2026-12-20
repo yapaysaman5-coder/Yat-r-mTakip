@@ -40,7 +40,7 @@ export default function PlanEditScreen() {
   const setPlan = useSettings((s) => s.setPlan);
   const base = existing ?? DEFAULT_PLAN(view.today);
   const [targets, setTargets] = useState<Record<PlanClass, string>>(
-    Object.fromEntries(PLAN_CLASSES.map((k) => [k, show(base.targets[k])])) as Record<
+    Object.fromEntries(PLAN_CLASSES.map((k) => [k, show(base.targets[k] ?? 0)])) as Record<
       PlanClass,
       string
     >,
@@ -63,6 +63,7 @@ export default function PlanEditScreen() {
       bist: view.summary.allocation.bist / total,
       us: view.summary.allocation.us / total,
       crypto: view.summary.allocation.crypto / total,
+      fund: (view.summary.allocation.fund ?? 0) / total,
       cash: Math.max(0, view.summary.cash) / total,
     };
     // Whole percentages that still add up to 100.

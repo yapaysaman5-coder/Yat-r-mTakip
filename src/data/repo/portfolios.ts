@@ -1,5 +1,5 @@
 import type { SqlExecutor } from '../db/driver';
-import type { Portfolio, PortfolioKind } from '../types';
+import type { BesContract, Portfolio, PortfolioKind } from '../types';
 
 interface PortfolioRow {
   id: string;
@@ -14,6 +14,7 @@ interface PortfolioRow {
 
 interface PortfolioMeta {
   demoEnd?: string;
+  bes?: BesContract;
 }
 
 function fromRow(r: PortfolioRow): Portfolio {
@@ -25,6 +26,7 @@ function fromRow(r: PortfolioRow): Portfolio {
     color: r.color ?? undefined,
     sortOrder: r.sort_order,
     demoEnd: meta.demoEnd,
+    ...(meta.bes ? { bes: meta.bes } : {}),
     seriesDirtyFrom: r.series_dirty_from,
     createdAt: r.created_at,
   };
@@ -43,7 +45,10 @@ export async function getPortfolio(db: SqlExecutor, id: string): Promise<Portfol
 }
 
 export async function insertPortfolio(db: SqlExecutor, p: Portfolio): Promise<void> {
-  const meta: PortfolioMeta = p.demoEnd ? { demoEnd: p.demoEnd } : {};
+  const meta: PortfolioMeta = {
+    ...(p.demoEnd ? { demoEnd: p.demoEnd } : {}),
+    ...(p.bes ? { bes: p.bes } : {}),
+  };
   await db.run(
     `INSERT INTO portfolio (id, name, kind, color, sort_order, meta_json, series_dirty_from, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -81,4 +86,23 @@ export async function markSeriesDirty(db: SqlExecutor, id: string, day: string):
 
 export async function clearSeriesDirty(db: SqlExecutor, id: string): Promise<void> {
   await db.run('UPDATE portfolio SET series_dirty_from = NULL WHERE id = ?', [id]);
+}
+
+/** Stores a portfolio's BES contract (null: an ordinary portfolio again). */
+export async function setPortfolioBes(
+  db: SqlExecutor,
+  id: string,
+  bes: BesContract | null,
+): Promise<void> {
+  const row = await db.first<{ meta_json: string | null }>(
+    'SELECT meta_json FROM portfolio WHERE id = ?',
+    [id],
+  );
+  const meta: PortfolioMeta = row?.meta_json ? JSON.parse(row.meta_json) : {};
+  if (bes) meta.bes = bes;
+  else delete meta.bes;
+  await db.run('UPDATE portfolio SET meta_json = ? WHERE id = ?', [
+    Object.keys(meta).length ? JSON.stringify(meta) : null,
+    id,
+  ]);
 }

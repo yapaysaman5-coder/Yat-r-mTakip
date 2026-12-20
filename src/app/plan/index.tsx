@@ -116,14 +116,7 @@ function PlanBody({ plan }: { plan: InvestmentPlan }) {
     newMoney: Number.isFinite(newMoney) && newMoney > 0 ? newMoney : 0,
   });
   const profile = RISK_PROFILES[plan.risk];
-  const classColor = (k: PlanClass) =>
-    k === 'bist'
-      ? colors.market.bist
-      : k === 'us'
-        ? colors.market.us
-        : k === 'crypto'
-          ? colors.market.crypto
-          : colors.market.cash;
+  const classColor = (k: PlanClass) => colors.market[k];
   const score = c.adherence;
   return (
     <>

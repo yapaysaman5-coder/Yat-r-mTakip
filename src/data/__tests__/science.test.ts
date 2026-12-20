@@ -40,10 +40,10 @@ function history(prices: Record<string, number[]>): AssetHistory {
 
 /** Only what the science views read from a portfolio view. */
 function fakeView(
-  holdings: { id: string; value: number; market?: 'bist' | 'us' | 'crypto' }[],
+  holdings: { id: string; value: number; market?: 'bist' | 'us' | 'crypto' | 'fund' }[],
   cash = 0,
 ): PortfolioView {
-  const allocation = { bist: 0, us: 0, crypto: 0 };
+  const allocation = { bist: 0, us: 0, crypto: 0, fund: 0 };
   for (const h of holdings) allocation[h.market ?? 'bist'] += h.value;
   const total = holdings.reduce((s, h) => s + h.value, 0) + cash;
   return {
@@ -268,7 +268,7 @@ describe('Fama–French factors', () => {
 describe('investment plan', () => {
   const plan = {
     ...DEFAULT_PLAN('2026-01-01'),
-    targets: { bist: 0.4, us: 0.4, crypto: 0.1, cash: 0.1 },
+    targets: { bist: 0.4, us: 0.4, crypto: 0.1, fund: 0, cash: 0.1 },
     band: 0.05,
     maxSingle: 0.2,
   };
@@ -289,7 +289,7 @@ describe('investment plan', () => {
     expect(c.outside).toHaveLength(4);
     expect(c.adherence).toBeCloseTo(0.8, 12);
     expect(c.rows.map((r) => r.toTarget)).toEqual(
-      [-10, 10, -10, 10].map((x) => expect.closeTo(x, 9)),
+      [-10, 10, -10, 0, 10].map((x) => expect.closeTo(x, 9)),
     );
     expect(c.tradeVolume).toBeCloseTo(20, 9);
     expect(c.oversized.map((o) => o.symbol)).toEqual(['A', 'C']);

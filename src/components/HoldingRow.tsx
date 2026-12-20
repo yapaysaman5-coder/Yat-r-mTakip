@@ -64,7 +64,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
     backgroundColor: flashColor.get(),
   }));
 
-  const unit = holding.market === 'crypto' ? '' : ' ad';
+  const unit = holding.market === 'crypto' ? '' : holding.market === 'fund' ? ' pay' : ' ad';
   const subtitle = `${formatQuantity(holding.quantity, 6)}${unit} · ${formatPrice(holding.price, holding.currency)}`;
   const run = (fn: () => void) => () => {
     swipe.current?.close();
