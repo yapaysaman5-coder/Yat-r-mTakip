@@ -17,7 +17,7 @@ import {
   upsertSplits,
 } from '../../repo/market';
 import { getPortfolio, insertPortfolio } from '../../repo/portfolios';
-import { latestCloses, loadCloses } from '../../repo/prices';
+import { latestCloses, loadCloses, loadDays } from '../../repo/prices';
 import { loadPortfolioData } from '../../service/load';
 import { marketNeeds, refreshQuotes, storeStreamPrices, syncHistory } from '../../service/market';
 import { saveTransaction } from '../../service/transactions';
@@ -62,7 +62,13 @@ function flatSource(
       if (opts.fail) throw opts.fail;
       if (!(ref in prices)) throw new MarketError('not_found', ref);
       return {
-        closes: daysBetween(from, to).map((date) => ({ date, close: prices[ref] })),
+        closes: daysBetween(from, to).map((date) => ({
+          date,
+          close: prices[ref],
+          open: prices[ref] * 0.99,
+          high: prices[ref] * 1.01,
+          low: prices[ref] * 0.98,
+        })),
         splits: [],
         dividends: [],
       };
@@ -157,6 +163,14 @@ describe('history download', () => {
     expect(first.synced).toContain('US:AAPL');
     const aapl = (await loadCloses(db, ['US:AAPL']))['US:AAPL'];
     expect(Object.keys(aapl)).toHaveLength(1101); // 5 Nov 2023 – 9 Nov 2026
+    // Each day is stored with its open, high and low.
+    expect((await loadDays(db, 'US:AAPL', '2026-11-02'))[0]).toEqual({
+      date: '2026-11-02',
+      close: 250,
+      open: 250 * 0.99,
+      high: 250 * 1.01,
+      low: 250 * 0.98,
+    });
     expect((await getPortfolio(db, 'main'))?.seriesDirtyFrom).toBe('2023-11-05');
     expect((await getPortfolio(db, 'demo'))?.seriesDirtyFrom).toBeNull();
 

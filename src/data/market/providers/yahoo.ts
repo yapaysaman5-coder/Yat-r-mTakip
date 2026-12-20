@@ -1,8 +1,10 @@
 import { parseJson } from '../http';
 import { trDay, unixStart } from '../time';
 import {
+  dayRange,
   MarketError,
   type Bar,
+  type DailyClose,
   type Http,
   type MarketSource,
   type SourceHistory,
@@ -80,23 +82,30 @@ export function parseChartQuote(text: string, symbol: string): SourceQuote {
 export function parseChartHistory(text: string): SourceHistory {
   const r = result(text);
   const times = r.timestamp ?? [];
-  const closes = r.indicators?.quote?.[0]?.close ?? [];
+  const q = r.indicators?.quote?.[0];
+  const closes = q?.close ?? [];
   const splits = Object.values(r.events?.splits ?? {})
     .filter((s) => s.numerator > 0 && s.denominator > 0)
     .map((s) => ({ time: s.date * 1000, ratio: s.numerator / s.denominator }))
     .sort((a, b) => a.time - b.time);
 
-  // Undo the split adjustment: a close before a split is multiplied by the splits after it.
-  const out = new Map<string, number>();
+  // Undo the split adjustment: a price before a split is multiplied by the splits after it.
+  const out = new Map<string, DailyClose>();
   times.forEach((t, i) => {
     const c = closes[i];
     if (c === null || c === undefined || !(c > 0)) return;
     const ms = t * 1000;
     const factor = splits.filter((s) => s.time > ms).reduce((f, s) => f * s.ratio, 1);
-    out.set(trDay(ms), c * factor);
+    const at = (v: (number | null)[] | undefined) => {
+      const x = v?.[i];
+      return typeof x === 'number' ? x * factor : null;
+    };
+    const date = trDay(ms);
+    const close = c * factor;
+    out.set(date, { date, close, ...dayRange(close, at(q?.open), at(q?.high), at(q?.low)) });
   });
   return {
-    closes: [...out.entries()].map(([date, close]) => ({ date, close })),
+    closes: [...out.values()],
     splits: splits.map((s) => ({ date: trDay(s.time), ratio: String(s.ratio) })),
     dividends: Object.values(r.events?.dividends ?? {}).map((d) => ({
       date: trDay(d.date * 1000),

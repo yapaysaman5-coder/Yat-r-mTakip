@@ -2,9 +2,11 @@ import { parseJson } from '../http';
 import { trDay, trDayEnd, trDayStart } from '../time';
 import {
   BAR_MS,
+  dayRange,
   EMPTY_HISTORY,
   MarketError,
   type Bar,
+  type DailyClose,
   type Http,
   type MarketSource,
   type SourceQuote,
@@ -59,10 +61,17 @@ export function parseTradingDay(text: string, now: number): Map<string, SourceQu
   return out;
 }
 
-export function parseKlines(text: string): { date: string; close: number }[] {
+export function parseKlines(text: string): DailyClose[] {
   const rows = parseJson<Kline[]>(text, 'Binance');
   if (!Array.isArray(rows)) throw new MarketError('format', 'Binance: beklenmeyen yanıt');
-  return rows.map((k) => ({ date: trDay(k[0]), close: Number(k[4]) }));
+  return rows.map((k) => {
+    const close = Number(k[4]);
+    return {
+      date: trDay(k[0]),
+      close,
+      ...dayRange(close, Number(k[1]), Number(k[2]), Number(k[3])),
+    };
+  });
 }
 
 /** Intraday candles as bars (open time, OHLC). */
@@ -126,7 +135,7 @@ export const binance: MarketSource = {
   },
 
   async history(ref, from, to, http) {
-    const closes: { date: string; close: number }[] = [];
+    const closes: DailyClose[] = [];
     let start = trDayStart(from);
     const end = trDayEnd(to);
     while (start <= end) {

@@ -1,11 +1,64 @@
 import { insertMany, placeholders, type SqlExecutor } from '../db/driver';
+import type { DailyClose } from '../market/types';
 import type { CloseHistory } from '../types';
 
+/**
+ * Writes a day's price so far (a live quote, a trade's own price, an illustrative series).
+ * A stored open stays; a stored high and low widen to take the new close in.
+ */
 export async function upsertCloses(
   db: SqlExecutor,
   rows: readonly (readonly [assetId: string, date: string, close: number])[],
 ): Promise<void> {
-  await insertMany(db, 'price_daily', ['asset_id', 'date', 'close'], rows, { orReplace: true });
+  await insertMany(db, 'price_daily', ['asset_id', 'date', 'close'], rows, {
+    onConflict: `ON CONFLICT (asset_id, date) DO UPDATE SET
+      close = excluded.close,
+      high = MAX(high, excluded.close),
+      low = MIN(low, excluded.close)`,
+  });
+}
+
+/**
+ * Writes whole days as a source reports them: the close with the day's open, high and low,
+ * or without them (the source does not give them), replacing what was stored for that day.
+ */
+export async function upsertDays(
+  db: SqlExecutor,
+  assetId: string,
+  days: readonly DailyClose[],
+): Promise<void> {
+  await insertMany(
+    db,
+    'price_daily',
+    ['asset_id', 'date', 'close', 'open', 'high', 'low'],
+    days.map((d) => [assetId, d.date, d.close, d.open ?? null, d.high ?? null, d.low ?? null]),
+    { orReplace: true },
+  );
+}
+
+/** An asset's stored days from `from` (inclusive) on, oldest first, with what is known of each. */
+export async function loadDays(
+  db: SqlExecutor,
+  assetId: string,
+  from = '0000-00-00',
+): Promise<DailyClose[]> {
+  const rows = await db.all<{
+    date: string;
+    close: number;
+    open: number | null;
+    high: number | null;
+    low: number | null;
+  }>(
+    'SELECT date, close, open, high, low FROM price_daily WHERE asset_id = ? AND date >= ? ORDER BY date',
+    [assetId, from],
+  );
+  return rows.map((r) => {
+    const d: DailyClose = { date: r.date, close: r.close };
+    if (r.open !== null) d.open = r.open;
+    if (r.high !== null) d.high = r.high;
+    if (r.low !== null) d.low = r.low;
+    return d;
+  });
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   type Instrument,
 } from '../market/instruments';
 import type { MarketRouter, Quote, QuoteResult } from '../market/router';
+import type { DailyClose } from '../market/types';
 import { getAssets, upsertAssets } from '../repo/assets';
 import {
   loadQuotes,
@@ -20,7 +21,7 @@ import {
   type SyncState,
 } from '../repo/market';
 import { listPortfolios, markSeriesDirty } from '../repo/portfolios';
-import { upsertCloses } from '../repo/prices';
+import { upsertCloses, upsertDays } from '../repo/prices';
 
 /**
  * Keeps the stored prices current (docs/03-TEKNIK-MIMARI.md §6–7):
@@ -194,15 +195,15 @@ export async function syncHistory(
     try {
       const changed = new Map<string, string>();
       let source = s?.source ?? null;
-      const rows: [string, string, number][] = [];
+      const days: DailyClose[] = [];
       const splits: { date: string; ratio: string }[] = [];
       for (const [a, b] of ranges) {
         const h = await router.history(inst, a, b);
         source = h.source;
-        for (const c of h.closes) if (c.date >= a && c.date <= b) rows.push([id, c.date, c.close]);
+        for (const c of h.closes) if (c.date >= a && c.date <= b) days.push(c);
         splits.push(...h.splits);
       }
-      const first = rows.reduce<string | null>((m, r) => (!m || r[1] < m ? r[1] : m), null);
+      const first = days.reduce<string | null>((m, d) => (!m || d.date < m ? d.date : m), null);
       if (first) changed.set(id, first);
       const state: SyncState = {
         assetId: id,
@@ -214,7 +215,7 @@ export async function syncHistory(
       };
       await db.transaction(async (tx) => {
         await storeInstrument(tx, inst, now.toISOString());
-        await upsertCloses(tx, rows);
+        await upsertDays(tx, id, days);
         if (splits.length && source) await upsertSplits(tx, id, splits, source);
         await saveSyncState(tx, state);
         await markDirty(tx, changed);

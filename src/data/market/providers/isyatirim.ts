@@ -1,6 +1,12 @@
 import { parseJson } from '../http';
 import { dmy, fromDmy } from '../time';
-import { MarketError, type MarketSource, type SourceHistory, type SourceQuote } from '../types';
+import {
+  dayRange,
+  MarketError,
+  type MarketSource,
+  type SourceHistory,
+  type SourceQuote,
+} from '../types';
 
 /**
  * İş Yatırım daily data (no key): BIST closing prices up to the previous trading day. Each
@@ -17,6 +23,8 @@ const CARRIER = 'THYAO';
 interface Row {
   HGDG_TARIH: string;
   HG_KAPANIS?: number | null;
+  HG_MAX?: number | null;
+  HG_MIN?: number | null;
   HGDG_KAPANIS?: number | null;
   END_DEGER?: number | null;
   DD_DEGER?: number | null;
@@ -37,8 +45,13 @@ export function parseHisseTekil(text: string, ref: string): SourceHistory {
     throw new MarketError('format', `İş Yatırım: ${data.errorDescription ?? 'veri yok'}`);
   }
   const key = field(ref);
+  // A share's row also has the day's high and low (unadjusted, like its close); no open.
   const closes = data.value
-    .map((r) => ({ date: fromDmy(r.HGDG_TARIH), close: Number(r[key]) }))
+    .map((r) => {
+      const close = Number(r[key]);
+      const range = key === 'HG_KAPANIS' ? dayRange(close, null, r.HG_MAX, r.HG_MIN) : {};
+      return { date: fromDmy(r.HGDG_TARIH), close, ...range };
+    })
     .filter((c) => c.close > 0)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
 

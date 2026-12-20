@@ -23,6 +23,34 @@ export interface DailyClose {
   /** Istanbul trading day, yyyy-mm-dd. */
   date: string;
   close: number;
+  /** The day's open, high and low, where the source gives them (see `dayRange`). */
+  open?: number;
+  high?: number;
+  low?: number;
+}
+
+/**
+ * The open, high and low of a day that agree with its close: positive numbers with the
+ * high at or above, and the low at or below, every other price. A source's odd row gives
+ * only the parts that still fit, so a stored day never draws an impossible candle.
+ */
+export function dayRange(
+  close: number,
+  open?: number | null,
+  high?: number | null,
+  low?: number | null,
+): Pick<DailyClose, 'open' | 'high' | 'low'> {
+  const ok = (v: number | null | undefined): v is number =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0;
+  const o = ok(open) ? open : undefined;
+  const h = ok(high) && high >= close && (o === undefined || high >= o) ? high : undefined;
+  const l = ok(low) && low <= close && (o === undefined || low <= o) ? low : undefined;
+  if (h !== undefined && l !== undefined && l > h) return {};
+  const out: Pick<DailyClose, 'open' | 'high' | 'low'> = {};
+  if (o !== undefined && (h === undefined || o <= h) && (l === undefined || o >= l)) out.open = o;
+  if (h !== undefined) out.high = h;
+  if (l !== undefined) out.low = l;
+  return out;
 }
 
 export interface SplitInfo {

@@ -164,7 +164,7 @@ export class MarketRouter {
         const h = await this.sources[ref.source]!.history(ref.ref, from, to, this.http);
         this.ok(ref.source);
         if (h.closes.length === 0) continue;
-        let closes = h.closes.map((c) => ({ date: c.date, close: c.close * (ref.scale ?? 1) }));
+        let closes = h.closes.map((c) => scaleClose(c, ref.scale ?? 1));
         if (ref.times) {
           const dep = instrumentFor(ref.times);
           if (!dep) continue;
@@ -222,6 +222,15 @@ export class MarketRouter {
   }
 }
 
+function scaleClose(c: DailyClose, f: number): DailyClose {
+  if (f === 1) return c;
+  const out: DailyClose = { date: c.date, close: c.close * f };
+  if (c.open !== undefined) out.open = c.open * f;
+  if (c.high !== undefined) out.high = c.high * f;
+  if (c.low !== undefined) out.low = c.low * f;
+  return out;
+}
+
 function scaleBar(b: Bar, f: number): Bar {
   return { t: b.t, open: b.open * f, high: b.high * f, low: b.low * f, close: b.close * f };
 }
@@ -253,7 +262,10 @@ function derive(q: SourceQuote, ref: SourceRef, known: Map<string, Quote>): Sour
   };
 }
 
-/** Multiplies each close by the other series' close on that day (or the last one before). */
+/**
+ * Multiplies each close by the other series' close on that day (or the last one before).
+ * The day's open, high and low are left out: the product's own extremes are unknown.
+ */
 export function multiply(closes: DailyClose[], by: DailyClose[]): DailyClose[] {
   const sorted = [...by].sort((a, b) => (a.date < b.date ? -1 : 1));
   let j = 0;

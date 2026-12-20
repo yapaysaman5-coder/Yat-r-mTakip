@@ -5,7 +5,7 @@ import { instrumentFor, pinSources, providerSymbolOf } from '../market/instrumen
 import type { MarketRouter } from '../market/router';
 import { getAssets, upsertAssets } from '../repo/assets';
 import { markSeriesDirty } from '../repo/portfolios';
-import { upsertCloses } from '../repo/prices';
+import { upsertDays } from '../repo/prices';
 import type { StoredAsset } from '../types';
 
 /**
@@ -68,10 +68,7 @@ export async function closeOnDay(
   if (!router || !inst) return stored;
   try {
     const h = await router.history(inst, addDays(day, -10), day);
-    await upsertCloses(
-      db,
-      h.closes.map((c) => [assetId, c.date, c.close] as const),
-    );
+    await upsertDays(db, assetId, h.closes);
   } catch {
     return stored;
   }

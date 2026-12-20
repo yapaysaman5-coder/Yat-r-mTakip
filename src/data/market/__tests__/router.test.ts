@@ -3,7 +3,13 @@ import { describe, expect, it } from '@jest/globals';
 import { FIXED_INSTRUMENTS, instrumentFor } from '../instruments';
 import { MarketRouter, multiply } from '../router';
 import { searchInstruments, catalogSize } from '../search';
-import { MarketError, type MarketSource, type SourceQuote } from '../types';
+import {
+  dayRange,
+  MarketError,
+  type DailyClose,
+  type MarketSource,
+  type SourceQuote,
+} from '../types';
 import { fakeHttp } from './fakeHttp';
 
 const q = (price: number, prevClose: number | null = null): SourceQuote => ({
@@ -18,7 +24,7 @@ function source(
   id: MarketSource['id'],
   prices: Record<string, number>,
   fail?: MarketError,
-  history: Record<string, { date: string; close: number }[]> = {},
+  history: Record<string, DailyClose[]> = {},
 ): MarketSource & { calls: string[][] } {
   const calls: string[][] = [];
   return {
@@ -130,6 +136,38 @@ describe('source router', () => {
     await expect(
       router.history(inst('INDEX:XU030'), '2026-01-01', '2026-01-10'),
     ).rejects.toBeInstanceOf(MarketError);
+  });
+
+  it("scales a day's open, high and low with its close, and drops them from a product", async () => {
+    const yahoo = source('yahoo', {}, undefined, {
+      'GC=F': [{ date: '2026-01-05', close: 3110, open: 3000, high: 3200, low: 2900 }],
+      'USDTRY=X': [{ date: '2026-01-05', close: 40 }],
+    });
+    const binance = source('binance', {}, undefined, {
+      PAXGTRY: [{ date: '2026-01-05', close: 311, open: 300, high: 320, low: 290 }],
+    });
+    const scaled = await new MarketRouter({ binance }, fakeHttp([])).history(
+      inst('COMMODITY:GAU'),
+      '2026-01-01',
+      '2026-01-10',
+    );
+    expect(scaled.closes[0].open! / scaled.closes[0].close).toBeCloseTo(300 / 311, 12);
+    expect(scaled.closes[0].high! / scaled.closes[0].close).toBeCloseTo(320 / 311, 12);
+    expect(scaled.closes[0].low! / scaled.closes[0].close).toBeCloseTo(290 / 311, 12);
+    const product = await new MarketRouter({ yahoo }, fakeHttp([])).history(
+      inst('COMMODITY:GAU'),
+      '2026-01-01',
+      '2026-01-10',
+    );
+    expect(Object.keys(product.closes[0]).sort()).toEqual(['close', 'date']);
+  });
+
+  it("keeps only the parts of a day's range that agree with its close", () => {
+    expect(dayRange(10, 9, 11, 8)).toEqual({ open: 9, high: 11, low: 8 });
+    expect(dayRange(10, null, 11, 8)).toEqual({ high: 11, low: 8 });
+    expect(dayRange(10, 9, 9.5, 8)).toEqual({ open: 9, low: 8 }); // a high below the close
+    expect(dayRange(10, 12, 11, 8)).toEqual({ open: 12, low: 8 }); // a high below the open
+    expect(dayRange(10, 0, NaN, -1)).toEqual({});
   });
 
   it('multiplies series day by day, carrying the last value', () => {

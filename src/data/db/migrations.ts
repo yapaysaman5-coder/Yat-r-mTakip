@@ -125,6 +125,15 @@ export const MIGRATIONS: readonly Migration[] = [
         ('INDEX:XU030', 8), ('CRYPTO:ETH', 9);
     `,
   },
+  {
+    version: 3,
+    description: "A day's open, high and low next to its close, where the source gives them",
+    sql: `
+      ALTER TABLE price_daily ADD COLUMN open REAL;
+      ALTER TABLE price_daily ADD COLUMN high REAL;
+      ALTER TABLE price_daily ADD COLUMN low  REAL;
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

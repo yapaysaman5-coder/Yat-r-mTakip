@@ -69,16 +69,24 @@ export async function insertMany(
   table: string,
   columns: readonly string[],
   rows: readonly (readonly SqlValue[])[],
-  { orReplace = false }: { orReplace?: boolean } = {},
+  {
+    orReplace = false,
+    onConflict,
+  }: {
+    orReplace?: boolean;
+    /** An `ON CONFLICT … DO …` clause for rows that already exist. */
+    onConflict?: string;
+  } = {},
 ): Promise<void> {
   if (rows.length === 0) return;
   const perRow = `(${columns.map(() => '?').join(',')})`;
   const chunk = Math.max(1, Math.floor(999 / columns.length));
   const verb = orReplace ? 'INSERT OR REPLACE' : 'INSERT';
+  const tail = onConflict ? ` ${onConflict}` : '';
   for (let i = 0; i < rows.length; i += chunk) {
     const part = rows.slice(i, i + chunk);
     await db.run(
-      `${verb} INTO ${table} (${columns.join(',')}) VALUES ${part.map(() => perRow).join(',')}`,
+      `${verb} INTO ${table} (${columns.join(',')}) VALUES ${part.map(() => perRow).join(',')}${tail}`,
       part.flat(),
     );
   }

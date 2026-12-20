@@ -36,6 +36,13 @@ describe('Binance (recorded responses)', () => {
     expect(k[k.length - 1].date).toBe('2026-11-09');
     expect(new Set(k.map((c) => c.date)).size).toBe(10);
     expect(k.every((c) => c.close > 10_000)).toBe(true);
+    expect(k[0]).toEqual({
+      date: '2026-10-31',
+      open: 76938.01,
+      high: 77796.01,
+      low: 76626,
+      close: 77565.87,
+    });
   });
 
   it('falls back to single requests when one symbol is unknown', async () => {
@@ -110,12 +117,13 @@ describe('İş Yatırım (recorded response)', () => {
   const text = fixture('isyatirim-THYAO.json');
 
   it('reads unadjusted BIST closes, BIST 100 and USD/TRY from the same rows', () => {
+    // A share's row carries the day's high and low too (no open).
     expect(parseHisseTekil(text, 'THYAO').closes).toEqual([
-      { date: '2026-11-02', close: 261 },
-      { date: '2026-11-03', close: 265 },
-      { date: '2026-11-04', close: 291.25 },
-      { date: '2026-11-05', close: 297 },
-      { date: '2026-11-06', close: 299.25 },
+      { date: '2026-11-02', close: 261, high: 261.25, low: 243.2 },
+      { date: '2026-11-03', close: 265, high: 272.75, low: 255.75 },
+      { date: '2026-11-04', close: 291.25, high: 291.5, low: 270 },
+      { date: '2026-11-05', close: 297, high: 304.75, low: 292.5 },
+      expect.objectContaining({ date: '2026-11-06', close: 299.25 }),
     ]);
     expect(parseHisseTekil(text, '@XU100').closes[0]).toEqual({
       date: '2026-11-02',
@@ -190,6 +198,11 @@ describe('Yahoo (recorded responses)', () => {
     expect(byDay['2024-06-03']).toBeCloseTo(1150, 6); // traded at ~1150 before the split
     expect(byDay['2024-06-07']).toBeCloseTo(1208.8800048828125, 6);
     expect(byDay['2024-06-10']).toBeCloseTo(121.79000091552734, 9); // ex-date: new units
+    // The day's open, high and low are turned back the same way.
+    const first = h.closes.find((c) => c.date === '2024-06-03')!;
+    expect(first.open).toBeCloseTo(1136.2100219726562, 6);
+    expect(first.high).toBeCloseTo(1150, 6);
+    expect(first.low).toBeCloseTo(1120.0299835205078, 6);
     expect(h.splits).toEqual([{ date: '2024-06-10', ratio: '10' }]);
     expect(h.dividends).toEqual([{ date: '2024-06-11', amount: 0.01 }]);
   });

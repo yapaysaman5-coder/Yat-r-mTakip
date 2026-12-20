@@ -209,9 +209,9 @@ docs/                        dokümanlar ve önizleme görselleri
 
 ## 5. Veri Modeli (SQLite)
 
-> **Durum (Faz 4 ✅):** Şema sürüm 2 (`src/data/db/migrations.ts`). Sürüm 1'den 2'ye geçiş,
-> mevcut veriye dokunmadan otomatik yapılır (testle doğrulandı). İşaretsiz tablolar ilgili fazda
-> yeni migration'la eklenecek.
+> **Durum (20 Aralık 2026):** Şema sürüm 3 (`src/data/db/migrations.ts`). Her geçiş, mevcut
+> veriye dokunmadan otomatik yapılır (testle doğrulandı). İşaretsiz tablolar ilgili fazda yeni
+> migration'la eklenecek.
 
 **Saklama kuralları:**
 
@@ -225,17 +225,28 @@ docs/                        dokümanlar ve önizleme görselleri
 | `portfolio` ✅ | id, name, kind (`user`/`demo`), color, sort_order, meta_json, series_dirty_from, created_at | `series_dirty_from`: değer önbelleğinin yeniden hesaplanacağı ilk gün |
 | `asset` ✅ | id, market, symbol, provider_symbol, name, currency, meta_json, created_at | Döviz kurları da varlıktır (`FX:USDTRY`). Örnek portföyün varlıkları `demo:` ile başlar |
 | `txn` ✅ | id, portfolio_id, asset_id, type, ts, quantity, price, fee, fx_rate, amount, tax, split_ratio, withdraw_proceeds, note, created_at, updated_at | Yalnızca elle girilen kayıtlar. İndeks: (portfolio_id, ts), (asset_id, ts). Portföy silinince kayıtları da silinir |
-| `price_daily` ✅ | asset_id, date, close | Günlük kapanış (varlıklar, kurlar, ölçütler). Faz 4'te açılış/yüksek/düşük eklenecek |
+| `price_daily` ✅ | asset_id, date, close, open, high, low | Günlük kapanış (varlıklar, kurlar, ölçütler). Açılış, en yüksek ve en düşük kaynak verdiyse dolu, yoksa boş (şema 3; aşağıya bkz.) |
 | `portfolio_snapshot` ✅ | portfolio_id, date, value, cash, net_invested, flow | Günlük değer önbelleği. TWR'nin iç birim değerleri buradan anında hesaplanır, ayrıca saklanmaz |
 | `quote` ✅ | asset_id, price, prev_close, time, source, delay_minutes, end_of_day, fetched_at | Son canlı fiyat ve nereden/ne zaman geldiği (şema 2) |
 | `price_sync` ✅ | asset_id, first_date, last_date, source, synced_at, error | Hangi tarih aralığının indirildiği; sadece eksik kısım istenir (şema 2) |
 | `watchlist` ✅ | asset_id, sort_order | Piyasalar ekranındaki liste (şema 2, varsayılan 10 enstrüman) |
-| `price_intraday` | provider_symbol, ts, close | 1G/1H için, süreli önbellek (Faz 4) |
+| ~~`price_intraday`~~ | | Gerek kalmadı: 1G/1H çubukları bellekte kısa süre tutulur (§6.8) |
 | `corporate_action` ✅ | asset_id, date, type, value, source | Kaynağın bildirdiği bölünmeler (şema 2) |
 | `inflation_monthly` | yyyymm, index | TÜFE (Faz 9) |
 | `alert` | | Fiyat alarmı (sonraki sürümler) |
 
 - **Şema değişiklikleri:** Numaralı migration'larla yapılır. Veritabanı son uygulananı `PRAGMA user_version` ile bilir; açılışta eksik olanlar sırayla, her biri kendi işleminde (transaction) uygulanır. Yarıda kalan bir migration tamamen geri alınır. Uygulamanın daha yeni bir sürümüyle yazılmış veritabanı açılmaz (veri bozulmasın diye).
+- **Günün aralığı (şema 3):**
+  - Kaynak geçmişi (`upsertDays`) günü bütünüyle yazar: kapanış ile birlikte açılış, en yüksek
+    ve en düşük ya da (kaynak vermiyorsa) boş.
+  - Canlı fiyat (`upsertCloses`) yalnızca kapanışı değiştirir: açılış kalır, en yüksek ve en
+    düşük yeni fiyatı kapsayacak kadar genişler. Aralığı bilinmeyen gün için bir şey uydurulmaz.
+  - Kaynakların verdiği: Yahoo ve Binance üçünü de; İş Yatırım hisselerde en yüksek ve en düşüğü
+    (açılış yok); CoinGecko, TCMB ve TEFAS yalnızca kapanış. Yahoo'nun bölünmeye göre düzeltilmiş
+    değerleri kapanış gibi geri çevrilir.
+  - Birbiriyle çelişen değerler (kapanışın altında bir en yüksek gibi) saklanmaz (`dayRange`).
+  - Ölçeklenen enstrümanda (ons → gram) aralık da ölçeklenir; çarpımla bulunan enstrümanda
+    (EUR/USDT × USD/TRY) gerçek aralık bilinmediği için yazılmaz.
 - **Ayarlar:** Görünüm ayarları ve aktif portföy `kv-store`'da (küçük anahtar-değer deposu) kalır.
 - **Kayıt kontrolleri:** Her ekleme, düzenleme ve silme yazılmadan önce tüm geçmiş yeniden oynatılarak denetlenir: alan kuralları, fazla satış (geçmişe dönük dahil) ve nakdin eksiye düşmesi. Sorun varsa hiçbir şey yazılmaz ve Türkçe açıklama gösterilir.
 - **Değer önbelleği:** Bir değişiklik, önbelleği değişen ilk günden itibaren "eski" olarak işaretler. Bir sonraki okumada yalnızca o günden bugüne hesaplanır.
@@ -262,7 +273,7 @@ interface MarketSource {
   bars?(ref: string, span: 'day' | 'week', from: number, http: Http): Promise<Bar[]>; // §6.8
 }
 // SourceQuote: fiyat, önceki kapanış, zaman, gecikme (dk), gün sonu mu
-// SourceHistory: günlük kapanışlar (İstanbul günleri), bölünmeler, temettüler
+// SourceHistory: günlük kapanışlar (İstanbul günleri; varsa açılış/en yüksek/en düşük), bölünmeler, temettüler
 ```
 
 - **Enstrüman tanımı** (`instruments.ts`): her varlık için kaynaklar tercih sırasıyla listelenir. Bir kaynak değeri ölçeklenebilir (ons → gram) veya başka bir enstrümanın fiyatıyla çarpılabilir (EUR/USDT × USD/TRY).
