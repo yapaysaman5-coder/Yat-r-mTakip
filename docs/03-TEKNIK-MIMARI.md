@@ -271,7 +271,7 @@ docs/                        dokümanlar ve önizleme görselleri
 
 ## 5. Veri Modeli (SQLite)
 
-> **Durum (20 Aralık 2026):** Şema sürüm 3 (`src/data/db/migrations.ts`). Her geçiş, mevcut
+> **Durum (21 Aralık 2026):** Şema sürüm 6 (`src/data/db/migrations.ts`). Her geçiş, mevcut
 > veriye dokunmadan otomatik yapılır (testle doğrulandı). İşaretsiz tablolar ilgili fazda yeni
 > migration'la eklenecek.
 
@@ -294,6 +294,8 @@ docs/                        dokümanlar ve önizleme görselleri
 | `watchlist` ✅ | asset_id, sort_order | Piyasalar ekranındaki liste (şema 2, varsayılan 10 enstrüman) |
 | ~~`price_intraday`~~ | | Gerek kalmadı: 1G/1H çubukları bellekte kısa süre tutulur (§6.8) |
 | `corporate_action` ✅ | asset_id, date, type, value, source | Kaynağın bildirdiği bölünmeler (şema 2) |
+| `news` ✅ | id, source, title, link, published_at, label, disclosure, routine, also_in, read, fetched_at | Portföy haberleri: yalnızca başlık, kaynak, saat, bağlantı; 30 gün tutulur (şema 6, §6.10) |
+| `news_asset` ✅ | news_id, asset_id, strength | Haberin hangi varlıkla, nasıl eşleştiği (`source`/`title`/`summary`) (şema 6) |
 | `inflation_monthly` | yyyymm, index | TÜFE (Faz 9) |
 | `alert` | | Fiyat alarmı (sonraki sürümler) |
 
@@ -552,6 +554,57 @@ sıralama hacme göre yapılır ve donmuş aralık "yanıt yok" sayılır (aşa�
   - LOFI üç borsada bulundu, fiyat KuCoin'den geldi.
   - 168 saatlik mumun 112'sinde fitil var.
   - 120 günün hepsi açılış/yüksek/düşük değerleriyle geldi; üç borsada da eksik gün yok.
+
+### 6.10 Haber Kaynakları (21 Aralık 2026)
+
+Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.ts`,
+`src/state/news.ts`). Arayüz için bkz. [01 §6.18](01-PROJE-DOKUMANI.md#618-portföy-haberleri-21-aralık-2026).
+
+| Kaynak | Adres | Biçim | Eşleşme |
+|---|---|---|---|
+| KAP (şirketler) | `POST www.kap.org.tr/tr/api/disclosure/members/byCriteria` | JSON; `stockCodes`, `publishDate` İstanbul saati | Hisse kodu (kesin) |
+| KAP (fonlar) | `POST www.kap.org.tr/tr/api/disclosure/funds/byCriteria` | JSON; `fundCode` | Fon kodu (kesin) |
+| Bloomberg HT | `www.bloomberght.com/rss` | RSS, GMT | Ad, kısa ad, BIST sembolü, kur ve altın sözcükleri |
+| AA Ekonomi | `www.aa.com.tr/tr/rss/default?cat=ekonomi` | RSS, +0300 | Aynı |
+| Yahoo Finance | `query2.finance.yahoo.com/v1/finance/search?q=SYM&newsCount=10` | JSON; `relatedTickers` | ABD sembolü (kaynak bildirir); en fazla 12 sembol, sırayla |
+| CoinDesk | `www.coindesk.com/arc/outboundfeeds/rss/` | RSS | Coin adı ve sembolü, ABD şirket adı |
+| Cointelegraph | `cointelegraph.com/rss` | RSS | Aynı |
+| Decrypt | `decrypt.co/feed` | RSS | Aynı |
+
+- **Bildirim bağlantısı:** `https://www.kap.org.tr/tr/Bildirim/{disclosureIndex}`. Başlık,
+  bildirimin özetidir; konu özetten farklıysa altında küçük yazıyla gösterilir.
+- **Rutin bildirimler** konu başlığına göre ayrılır (haftalık rapor, likidite sağlayıcılık,
+  varant, ihraç tavanı, repo, portföy dağılım raporu, fon fiyat…). Varsayılan olarak gizlidir.
+  Aynı başlıkla 30 dakika içinde iki kez gelen bildirim tek gösterilir.
+- **Ayrıştırıcı:** Kütüphanesiz RSS/Atom okuyucu: CDATA, HTML kaçışları, sayısal ve adlı
+  karakterler; RFC 822 (saat dilimi kısaltmaları ve ofsetler) ve ISO 8601 tarihleri.
+- **Eşleştirici (`match.ts`):**
+  - Terim türleri: sembol (büyük-küçük harfe duyarlı, en az 3 harf, sık sözcük değil), ad
+    (büyük harfle başlamalı) ve Türkçe sözcük (kur ve altın için; Türkçe ek alabilir).
+  - Kaynağa göre: BIST sembolü Türkçe kaynakta, coin ve ABD sembolü kripto kaynağında sayılır.
+    Tek sözcüklü coin adı yalnız kripto kaynağında sayılır (Bitcoin, Ethereum, Solana gibi
+    bilinenler dışında).
+  - Engelleyici: elde olmayan daha uzun bir ad aynı yeri kaplıyorsa eşleşme düşer (Bitcoin Cash,
+    Ethereum Classic, Tether Gold).
+  - Güç: `source` (KAP, Yahoo), `title`, `summary`. Döviz ve altın yalnızca başlıkta sayılır.
+- **Birleştirme:** Farklı sitelerdeki aynı haber, 36 saat içinde ve başlık sözcüklerinin %70'i
+  ortaksa tek kayıt olur (`also_in`). Önceki taramalarda saklanan haberlerle de karşılaştırılır.
+- **Tarama:** Kaynaklar `Promise.allSettled` ile birlikte okunur; biri düşerse diğerleri
+  saklanır ve düşen kaynak listede belirtilir. Kripto siteleri yalnızca kripto ya da ABD hissesi
+  varsa, KAP yalnızca BIST hissesi ya da fon varsa okunur. KAP en fazla 7 gün geriye okunur (bir
+  günlük yanıt yaklaşık 240 kB). Tarama aralığı 3 saattir; 30 günden eski haberler silinir.
+  Okundu işareti yeniden taramada korunur.
+- **Denenip alınmayanlar:**
+  - Yahoo'nun sembol başına RSS'i kapanmış (404).
+  - Nasdaq RSS zaman aşımına uğruyor, SEC EDGAR bot isteklerini reddediyor (403).
+  - SPK ve TCMB duyuruları portföye göre eşleşmiyor.
+  - Cointelegraph Türkçe başka bir alan adına yönleniyor.
+- **Canlı deneme (21 Aralık 2026):**
+  - Test portföyü THYAO, ASELS, GARAN, BTC, ETH, NVDA ve gram altından oluşuyordu; 55 başlık bulundu.
+  - Başlıkların dağılımı: KAP 8, Decrypt 23, Cointelegraph 11, CoinDesk 7, Bloomberg HT 6.
+  - Yahoo bu sunucudan 429 döndü; telefonda ayrıca denenmeli.
+- **Testler:** Kaydedilmiş gerçek yanıtlar `src/data/news/__tests__/fixtures` altında. Testler
+  ayrıştırma, eşleştirme kuralları, birleştirme ve uçtan uca taramayı kapsıyor (28 test).
 
 ## 7. Canlı Güncelleme Mekanizması (Faz 4 ✅)
 

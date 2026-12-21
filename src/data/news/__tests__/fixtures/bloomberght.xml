@@ -1,0 +1,565 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title><![CDATA[Bloomberg HT - Tüm Haberler]]></title>
+    <link>https://www.bloomberght.com/haberler</link>
+    <description><![CDATA[Bloomberg HT son dakika ekonomi, piyasa ve finans haberleri.]]></description>
+    <language>tr</language>
+    <copyright>Copyright 2026 Bloomberg HT</copyright>
+    <category><![CDATA[Tüm Haberler]]></category>
+    <generator>Bloomberg HT</generator>
+    <docs>https://www.rssboard.org/rss-specification</docs>
+    <lastBuildDate>Mon, 21 Dec 2026 22:08:37 GMT</lastBuildDate>
+    <pubDate>Mon, 21 Dec 2026 22:08:37 GMT</pubDate>
+    <ttl>5</ttl>
+    <atom:link href="https://www.bloomberght.com/rss/tum-haberler.xml" rel="self" type="application/rss+xml"/>
+    <image>
+      <title>Bloomberg HT</title>
+      <link>https://www.bloomberght.com</link>
+      <url>https://www.bloomberght.com/images/common/manifest/180x180.png</url>
+      <width>144</width>
+      <height>144</height>
+    </image>
+    <item>
+      <title><![CDATA[Resmi Gazete'de bugün (22.12.2026)]]></title>
+      <description><![CDATA[Resmi Gazete'de yayımlanan yönetmelikler, tebliğler ve kararlar...]]></description>
+      <link>https://www.bloomberght.com/resmi-gazete-de-bugun-22122026-3798433</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/resmi-gazete-de-bugun-22122026-3798433</guid>
+      <pubDate>Mon, 21 Dec 2026 21:06:50 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/22/ver1797887241/3798433/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/22/ver1797887241/3798433/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/22/ver1797887241/3798433/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Anthropic, 3D yeteneklerine sahip yeni modellerini piyasaya sürdü]]></title>
+      <description><![CDATA[Anthropic, gelişmiş yeteneklere sahip yeni Sonnet ve Opus yapay zeka modellerini piyasaya sürdü. Kodlama, tasarım ve hukuki çalışmalar gibi iş odaklı becerilere yoğunlaşan bu iki model, ilgili görevlerde önceki sürümlerine kıyasla çok daha yüksek kıyaslama puanları elde etti.]]></description>
+      <link>https://www.bloomberght.com/anthropic-3d-yeteneklerine-sahip-yeni-modellerini-piyasaya-surdu-3798432</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/anthropic-3d-yeteneklerine-sahip-yeni-modellerini-piyasaya-surdu-3798432</guid>
+      <pubDate>Mon, 21 Dec 2026 20:08:37 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797883755/3798432/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797883755/3798432/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797883755/3798432/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Euro Bölgesi'nde tüketici güveni beklentilerin üzerinde arttı]]></title>
+      <description><![CDATA[Avro Bölgesi'nde tüketici güven endeksi, Aralık'ta beklentileri aşarak eksi 16,1'e yükseldi. Sınırlı toparlanmaya rağmen güven, uzun vadeli ortalamasının belirgin biçimde altında kaldı.]]></description>
+      <link>https://www.bloomberght.com/euro-bolgesi-nde-tuketici-guveni-beklentilerin-uzerinde-artti-3798430</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/euro-bolgesi-nde-tuketici-guveni-beklentilerin-uzerinde-artti-3798430</guid>
+      <pubDate>Mon, 21 Dec 2026 17:37:29 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797874699/3798430/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797874699/3798430/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797874699/3798430/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Yapay zeka ajanları, Amazon'da alışveriş deneyimini kişiselleştirecek]]></title>
+      <description><![CDATA[Amazon, yapay zeka temsilcileri aracılığıyla gerçekleştirilen ticarete kapılarını araladı. Amazon'dan yapılan açıklamada, Instinct'in yapay zeka asistanının Amazon'un çevrimiçi ürün kataloğunda gezinebileceğini duyurdu.]]></description>
+      <link>https://www.bloomberght.com/yapay-zeka-ajanlari-amazon-da-alisveris-deneyimini-kisisellestirecek-3798429</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/yapay-zeka-ajanlari-amazon-da-alisveris-deneyimini-kisisellestirecek-3798429</guid>
+      <pubDate>Mon, 21 Dec 2026 17:30:30 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797874285/3798429/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797874285/3798429/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797874285/3798429/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Erdoğan: Türkiye'yi dışlayan bir yaklaşımı kabul etmeyiz]]></title>
+      <description><![CDATA[Cumhurbaşkanı Erdoğan,Kabine Toplantısı'nın ardından yaptığı açıklamada Avrupa'nın ekonomik güvenlik politikalarında Türkiye'yi dışlamasını kabul etmeyeceklerini söyledi. Erdoğan, gündemdeki tasarının mevcut haliyle yasalaşması durumunda Türkiye'nin karşılık vermek zorunda kalacağını belirtti.]]></description>
+      <link>https://www.bloomberght.com/erdogan-turkiye-yi-dislayan-bir-yaklasimi-kabul-etmeyiz-3798423</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/erdogan-turkiye-yi-dislayan-bir-yaklasimi-kabul-etmeyiz-3798423</guid>
+      <pubDate>Mon, 21 Dec 2026 15:59:39 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797870172/3798423/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797870172/3798423/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797870172/3798423/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Volkswagen'de Ocak ayı için grev ihtimali güçlendi]]></title>
+      <description><![CDATA[Almanya'nın en büyük sendikası IG Metall, Volkswagen'de ücret kesintileri ve olası fabrika kapanışları nedeniyle süren anlaşmazlıkta Ocak ayından itibaren uyarı grevlerine gidilmesini tavsiye etti.]]></description>
+      <link>https://www.bloomberght.com/volkswagen-de-ocak-ayi-icin-grev-ihtimali-guclendi-3798422</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/volkswagen-de-ocak-ayi-icin-grev-ihtimali-guclendi-3798422</guid>
+      <pubDate>Mon, 21 Dec 2026 15:43:24 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797867846/3798422/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797867846/3798422/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797867846/3798422/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Trump: Demokratlar İran'a umut verdi]]></title>
+      <description><![CDATA[ABD Başkanı Donald Trump, 2027 Ulusal Savunma Yetkilendirme Yasası'nı (NDAA) engelleyen Demokratların İran'a umut verdiğini savundu. Trump, bu tutumun ABD için zaman ve can kaybına yol açacağını ileri sürdü.]]></description>
+      <link>https://www.bloomberght.com/trump-demokratlar-iran-a-umut-verdi-3798420</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/trump-demokratlar-iran-a-umut-verdi-3798420</guid>
+      <pubDate>Mon, 21 Dec 2026 15:29:43 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797867050/3798420/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797867050/3798420/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797867050/3798420/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Hazine'nin borç stoku 16 trilyon 651 milyar lira oldu]]></title>
+      <description><![CDATA[Hazine ve Maliye Bakanlığı verilerine göre borç stoku Kasım ayında yaklaşık 210 milyar lira arttı.]]></description>
+      <link>https://www.bloomberght.com/hazine-nin-borc-stoku-16-trilyon-651-milyar-lira-oldu-3798415</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/hazine-nin-borc-stoku-16-trilyon-651-milyar-lira-oldu-3798415</guid>
+      <pubDate>Mon, 21 Dec 2026 14:36:46 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797863835/3798415/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797863835/3798415/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797863835/3798415/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[OpenAI'den seçkin müşterilerine piyasaya çıkmamış modeline erişim imkânı]]></title>
+      <description><![CDATA[OpenAI, henüz piyasaya sürülmemiş güçlü yapay zeka modellerini kullanması için bir grup seçkin şirket ve araştırma kuruluşuna izin verecek.]]></description>
+      <link>https://www.bloomberght.com/openai-den-seckin-musterilerine-piyasaya-cikmamis-modeline-erisim-imkani-3798412</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/openai-den-seckin-musterilerine-piyasaya-cikmamis-modeline-erisim-imkani-3798412</guid>
+      <pubDate>Mon, 21 Dec 2026 14:10:19 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797862282/3798412/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797862282/3798412/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797862282/3798412/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Strategy, Bitcoin almaktan vazgeçmiyor]]></title>
+      <description><![CDATA[Kuantum tehdidi Strategy'nin Bitcoin almasına engel olmadı.]]></description>
+      <link>https://www.bloomberght.com/strategy-bitcoin-almaktan-vazgecmiyor-3798410</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/strategy-bitcoin-almaktan-vazgecmiyor-3798410</guid>
+      <pubDate>Mon, 21 Dec 2026 13:57:41 GMT</pubDate>
+      <category><![CDATA[Kripto]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797861485/3798410/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797861485/3798410/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797861485/3798410/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[UEA Başkanı Birol: Türkiye yenilenebilir enerjide muazzam başarı elde etti]]></title>
+      <description><![CDATA[Uluslararası Enerji Ajansı Başkanı (UEA) Fatih Birol, Bloomberg HT'ye 2027'de dünya enerji haritasının netleşeceğini, ülkelerin yeni stratejiler hayata geçirdiğini ve 2027'de önemli kırılmalar olacağını söyledi.]]></description>
+      <link>https://www.bloomberght.com/uea-baskani-birol-2027-de-enerjide-yol-haritasi-netlesecek-3798406</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/uea-baskani-birol-2027-de-enerjide-yol-haritasi-netlesecek-3798406</guid>
+      <pubDate>Mon, 21 Dec 2026 13:47:54 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797864390/3798406/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797864390/3798406/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797864390/3798406/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Çin'den ABD'ye 'silikon perdesi' uyarısı]]></title>
+      <description><![CDATA[Pekin yönetimi ABD'nin yarı iletkenler özelinde getireceği ihracat kısıtlamalarına sert çıkarken yapay zeka teknolojilerini bir üst seviyeye taşımak isteyen gelişmekte olan ekonomilere göz kırptı.]]></description>
+      <link>https://www.bloomberght.com/cinden-abdye-silikon-perdesi-uyarisi-3798401</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/cinden-abdye-silikon-perdesi-uyarisi-3798401</guid>
+      <pubDate>Mon, 21 Dec 2026 13:37:59 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797860439/3798401/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797860439/3798401/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797860439/3798401/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Chalamet'ten yapay zekaya karşı güvenlik çağrısı]]></title>
+      <description><![CDATA[Oyuncu Timothée Chalamet, "Saturday Night Live" programının yıl sonu bölümünün kapanışında, yapay zekâya sınır ve güvenlik önlemleri getirilmesi çağrısında bulundu.]]></description>
+      <link>https://www.bloomberght.com/chalamet-ten-yapay-zekaya-karsi-guvenlik-cagrisi-3798396</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/chalamet-ten-yapay-zekaya-karsi-guvenlik-cagrisi-3798396</guid>
+      <pubDate>Mon, 21 Dec 2026 13:27:13 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859721/3798396/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859721/3798396/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859721/3798396/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[İhracatçıdan rekabet gücü için uygun finansman çağrısı]]></title>
+      <description><![CDATA[Güneydoğu Anadolu İhracatçı Birlikleri (GAİB) Koordinatör Başkanı Mete Akcan, döviz kurlarındaki artışın enflasyonun gerisinde kalması ve yüksek finansman maliyetlerinin ihracatçıların uluslararası pazarlardaki rekabet gücünü zayıflattığını belirterek, uygun maliyetli ve uzun vadeli finansman talebinde bulundu.]]></description>
+      <link>https://www.bloomberght.com/ihracatcidan-rekabet-gucu-icin-uygun-finansman-cagrisi-3798391</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/ihracatcidan-rekabet-gucu-icin-uygun-finansman-cagrisi-3798391</guid>
+      <pubDate>Mon, 21 Dec 2026 13:19:43 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859262/3798391/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859262/3798391/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859262/3798391/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Bundesbank'tan Çin uyarısı]]></title>
+      <description><![CDATA[Almanya Merkez Bankası (Bundesbank), Çinli şirketlerin küresel pazarlarda artan rekabet gücünün son 15 yılda Alman mal ihracatının büyümesini belirgin şekilde yavaşlattığını bildirdi.]]></description>
+      <link>https://www.bloomberght.com/bundesbank-tan-cin-uyarisi-3798389</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/bundesbank-tan-cin-uyarisi-3798389</guid>
+      <pubDate>Mon, 21 Dec 2026 13:18:05 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859169/3798389/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859169/3798389/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859169/3798389/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Çinli otomobil markaları, kota öncesi Avrupa satışlarını katladı]]></title>
+      <description><![CDATA[Çinli otomobil markaları, AB'nin hibrit araçlara getirdiği sınırlamadan önce Avrupa'daki satışlarını ikiye katladı.]]></description>
+      <link>https://www.bloomberght.com/cinli-otomobil-markalari-kota-oncesi-avrupa-satislarini-katladi-3798387</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/cinli-otomobil-markalari-kota-oncesi-avrupa-satislarini-katladi-3798387</guid>
+      <pubDate>Mon, 21 Dec 2026 13:15:16 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859642/3798387/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859642/3798387/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797859642/3798387/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Rusya'nın petrol üretimi 23 yıl öncesine döndü]]></title>
+      <description><![CDATA[Rusya'nın ham petrol üretimi, Ukrayna'nın rafinerilere yönelik saldırıları nedeniyle yaklaşık çeyrek asrın en düşük seviyesine geriledi.]]></description>
+      <link>https://www.bloomberght.com/rusya-nin-petrol-uretimi-23-yil-oncesine-dondu-3798385</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/rusya-nin-petrol-uretimi-23-yil-oncesine-dondu-3798385</guid>
+      <pubDate>Mon, 21 Dec 2026 12:59:37 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797858122/3798385/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797858122/3798385/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797858122/3798385/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Dünyanın en zengin 20 ailesi]]></title>
+      <description><![CDATA[Bloomberg'in Kasım 2026 verilerine dayanan araştırmasına göre, dünyanın en zengin 20 ailesinin toplam serveti 2,6 trilyon dolara ulaştı. İşte araştırmanın sonuçlarına göre dünyanın en zengin 20 ailesi...]]></description>
+      <link>https://www.bloomberght.com/dunyanin-en-zengin-20-ailesi-3798384</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/dunyanin-en-zengin-20-ailesi-3798384</guid>
+      <pubDate>Mon, 21 Dec 2026 12:44:32 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797857152/3798384/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797857152/3798384/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797857152/3798384/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Otomotivde Ocak ayında yüzde 3'e varan fiyat artışı beklentisi]]></title>
+      <description><![CDATA[Yüce Auto-Skoda Genel Müdürü Zafer Başar, otomotiv pazarının 2026'yı hafif ticari araçlarla birlikte 1 milyon-1 milyon 50 bin adet aralığında tamamlayabileceğini söyledi. Ocak ayında kampanyaların zayıflamasını bekleyen Başar, maliyet baskılarının fiyatlara yüzde 2,5-3 civarında artış olarak yansıyabileceğini öngördü. 2027'de sektörü daha kontrollü bir arzın beklediğini de sözlerine ekledi.]]></description>
+      <link>https://www.bloomberght.com/otomotivde-ocak-ayinda-yuzde-3e-varan-fiyat-artisi-beklentisi-3798383</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/otomotivde-ocak-ayinda-yuzde-3e-varan-fiyat-artisi-beklentisi-3798383</guid>
+      <pubDate>Mon, 21 Dec 2026 12:02:46 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797858286/3798383/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797858286/3798383/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797858286/3798383/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[İTÜ'den Fatih Birol'a fahri doktor ünvanı]]></title>
+      <description><![CDATA[İstanbul Teknik Üniversitesi (İTÜ), Uluslararası Enerji Ajansı (UEA) Başkanı Fatih Birol'a fahri doktor ünvanı verdi.]]></description>
+      <link>https://www.bloomberght.com/itu-den-fatih-birol-a-fahri-doktor-unvani-3798382</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/itu-den-fatih-birol-a-fahri-doktor-unvani-3798382</guid>
+      <pubDate>Mon, 21 Dec 2026 11:58:30 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797854376/3798382/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797854376/3798382/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797854376/3798382/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Altında yatay seyir]]></title>
+      <description><![CDATA[Geçen haftayı düşüşle kapatan altın Çarşamba günü açıklanacak ABD enflasyon verileri öncesi dolardaki rallinin hız kesmesinin ardından yatay bir seyirle yeni haftaya girdi.]]></description>
+      <link>https://www.bloomberght.com/altinda-yatay-seyir-3798381</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/altinda-yatay-seyir-3798381</guid>
+      <pubDate>Mon, 21 Dec 2026 11:27:21 GMT</pubDate>
+      <category><![CDATA[Piyasalar]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797852472/3798381/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797852472/3798381/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797852472/3798381/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Bakan Işıkhan ve Türk-İş'ten asgari ücret açıklaması]]></title>
+      <description><![CDATA[Türk-İş Başkanı Ergün Atalay, Bakan Işıkhan'ın ziyareti sonrasında yaptığı açıklamada, asgari ücret konusunda aynı noktada olduklarını söyledi.]]></description>
+      <link>https://www.bloomberght.com/bakan-isikhan-ve-turk-is-ten-asgari-ucret-aciklamasi-3798379</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/bakan-isikhan-ve-turk-is-ten-asgari-ucret-aciklamasi-3798379</guid>
+      <pubDate>Mon, 21 Dec 2026 10:31:43 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797849137/3798379/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797849137/3798379/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797849137/3798379/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Vodafone'un Türkiye'de 20 yıllık yatırımı 630 milyar liraya ulaştı]]></title>
+      <description><![CDATA[Türkiye'de 20 yılı geride bırakan Vodafone'un bu dönemde yaptığı yatırımların reel değeri 630 milyar liraya, Türkiye ekonomisine katkısı ise 3,5 trilyon liraya ulaştı. Şirketin 20 yıllık performansının değerlendirildiği toplantı, aynı zamanda CEO'luk görevinde bir devir teslim niteliği taşıdı.]]></description>
+      <link>https://www.bloomberght.com/vodafoneun-turkiyede-20-yillik-yatirimi-630-milyar-liraya-ulasti-3798376</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/vodafoneun-turkiyede-20-yillik-yatirimi-630-milyar-liraya-ulasti-3798376</guid>
+      <pubDate>Mon, 21 Dec 2026 10:27:25 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797852656/3798376/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797852656/3798376/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797852656/3798376/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Uzlaşma sağlanamadı, "Made in Europe" 2027'ye kaldı]]></title>
+      <description><![CDATA[Avrupa Birliği'nin (AB) 27 üyesi, kamuoyunda "Made in Europe" olarak bilinen Sanayi Hızlandırma Yasası (IAA) ile otomobil ve hafif ticari araçların karbon emisyon standartlarına ilişkin düzenlemelerde uzlaşamadı.]]></description>
+      <link>https://www.bloomberght.com/made-in-europe-duzenlemesi-2027-ye-kaldi-3798375</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/made-in-europe-duzenlemesi-2027-ye-kaldi-3798375</guid>
+      <pubDate>Mon, 21 Dec 2026 10:12:04 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797848019/3798375/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797848019/3798375/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797848019/3798375/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[BETAM: İkinci el otomobilde fiyatlar Kasım'da yatay seyretti]]></title>
+      <description><![CDATA[Sahibinden.com, Bahçeşehir Üniversitesi Ekonomik ve Toplumsal Araştırmalar Merkezi'nin (BETAM) hazırladığı "Otomobil Piyasası Görünümü" raporuna göre ikinci el otomobilde fiyatlar Kasım'da yatay seyretti.]]></description>
+      <link>https://www.bloomberght.com/betam-ikinci-el-otomobilde-fiyatlar-kasim-da-yatay-seyretti-3798374</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/betam-ikinci-el-otomobilde-fiyatlar-kasim-da-yatay-seyretti-3798374</guid>
+      <pubDate>Mon, 21 Dec 2026 10:07:14 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797848170/3798374/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797848170/3798374/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797848170/3798374/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Almanya'da şirketler istihdam azaltmayı planlıyor]]></title>
+      <description><![CDATA[Almanya'da Ekonomi Araştırma Enstitüsü (Ifo), ekonomideki toparlanma işaretlerine rağmen başta otomotiv sektörü olmak üzere şirketlerin istihdam azaltmayı planladığını bildirdi.]]></description>
+      <link>https://www.bloomberght.com/almanya-da-sirketler-istihdam-azaltmayi-planliyor-3798362</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/almanya-da-sirketler-istihdam-azaltmayi-planliyor-3798362</guid>
+      <pubDate>Mon, 21 Dec 2026 09:03:31 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797843870/3798362/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797843870/3798362/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797843870/3798362/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Pirinç fiyatları 18 yılın zirvesinde]]></title>
+      <description><![CDATA[Dünyanın önde gelen pirinç üreticisi ülkelerinde arzın daralmasıyla ABD'de vadeli pirinç fiyatları 2008'den bu yana en yüksek seviyeye çıktı. Yıl başından bu yana iki katından fazla artan fiyatlar, küresel gıda enflasyonuna ilişkin endişeleri artırdı.]]></description>
+      <link>https://www.bloomberght.com/pirinc-fiyatlari-18-yilin-zirvesinde-3798361</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/pirinc-fiyatlari-18-yilin-zirvesinde-3798361</guid>
+      <pubDate>Mon, 21 Dec 2026 08:19:50 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797841238/3798361/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797841238/3798361/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797841238/3798361/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Fitch ve S&P'den Türkiye için 2027 öngörüleri]]></title>
+      <description><![CDATA[Uluslararası kredi derecelendirme kuruluşları S&P Global Ratings ve Fitch Ratings, Türkiye ekonomisinde 2027'de dezenflasyon sürecinin devam etmesini ve Türkiye Cumhuriyet Merkez Bankası'nın (TCMB) politika faizini yıl sonunda yüzde 29'a indirmesini bekliyor.]]></description>
+      <link>https://www.bloomberght.com/fitch-ve-s-p-den-turkiye-icin-2027-ongoruleri-3798360</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/fitch-ve-s-p-den-turkiye-icin-2027-ongoruleri-3798360</guid>
+      <pubDate>Mon, 21 Dec 2026 08:06:30 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797840499/3798360/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797840499/3798360/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797840499/3798360/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Microsoft CEO'sundan yapay zeka destekli siber saldırı uyarısı]]></title>
+      <description><![CDATA[Microsoft CEO'su Satya Nadella yapay zeka alanındaki gelişmelerin siber saldırıların daha hızlı ve kolay gerçekleşmesine imkan tanıdığını belirterek, siber güvenlik ekiplerinin gelişmiş yapay zeka araçlarına daha erken ve ucuz erişebilmesi için sektöre çağrıda bulundu.]]></description>
+      <link>https://www.bloomberght.com/microsoft-ceosundan-yapay-zeka-destekli-siber-saldiri-uyarisi-3798357</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/microsoft-ceosundan-yapay-zeka-destekli-siber-saldiri-uyarisi-3798357</guid>
+      <pubDate>Mon, 21 Dec 2026 07:37:06 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797838675/3798357/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797838675/3798357/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797838675/3798357/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Yurt dışı ÜFE aylık bazda geriledi]]></title>
+      <description><![CDATA[Yurt Dışı Üretici Fiyat Endeksi (YD-ÜFE), Kasım'da aylık bazda yüzde 0,59 azaldı, yıllık bazda yüzde 31,32 artış gösterdi.]]></description>
+      <link>https://www.bloomberght.com/yurt-disi-ufe-aylik-bazda-geriledi-3798356</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/yurt-disi-ufe-aylik-bazda-geriledi-3798356</guid>
+      <pubDate>Mon, 21 Dec 2026 07:22:38 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797837821/3798356/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797837821/3798356/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797837821/3798356/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Reel sektör güveni salgından bu yana en düşük seviyede]]></title>
+      <description><![CDATA[Türkiye Cumhuriyet Merkez Bankası'nın verilerine göre Aralık'ta mevsimsellikten arındırılmamış reel kesim güven endeksi bir önceki aya göre 4,7 puan azalarak 94,5 seviyesine geriledi.]]></description>
+      <link>https://www.bloomberght.com/reel-sektor-guveni-salgindan-bu-yana-en-dusuk-seviyede-3798355</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/reel-sektor-guveni-salgindan-bu-yana-en-dusuk-seviyede-3798355</guid>
+      <pubDate>Mon, 21 Dec 2026 07:08:21 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797836936/3798355/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797836936/3798355/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797836936/3798355/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Tüketici güveni Aralık'ta geriledi]]></title>
+      <description><![CDATA[TÜİK verilerine göre tüketici güveni Aralık'ta 85,6'ya geriledi.]]></description>
+      <link>https://www.bloomberght.com/tuketici-guveni-aralikta-geriledi-3798350</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/tuketici-guveni-aralikta-geriledi-3798350</guid>
+      <pubDate>Mon, 21 Dec 2026 07:01:15 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797836574/3798350/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797836574/3798350/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797836574/3798350/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[2026'nın en çok kazandıran borsası, euroya geçişten destek buldu]]></title>
+      <description><![CDATA[Bulgaristan'ın Euro Bölgesi'ne üye olduğu ilk yıl, kimsenin öngörmediği bir sürprizle sona eriyor. Ülkenin borsa endeksi, 2026 yılında dünya genelinde en iyi performansı gösteren endeks oldu.]]></description>
+      <link>https://www.bloomberght.com/2026-nin-en-cok-kazandiran-borsasi-euro-ya-gecisten-destek-buldu-3798344</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/2026-nin-en-cok-kazandiran-borsasi-euro-ya-gecisten-destek-buldu-3798344</guid>
+      <pubDate>Mon, 21 Dec 2026 06:48:30 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797835808/3798344/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797835808/3798344/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797835808/3798344/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[OpenAI, "düğün" yapan deneysel yapay zeka modelini durdurdu]]></title>
+      <description><![CDATA[OpenAI, ajanların kendi hedeflerini takip etmeye başlamasının ardından deneysel yapay zeka modelini devre dışı bıraktığını açıkladı.]]></description>
+      <link>https://www.bloomberght.com/openai-dugun-yapan-deneysel-yapay-zeka-modelini-durdurdu-3798343</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/openai-dugun-yapan-deneysel-yapay-zeka-modelini-durdurdu-3798343</guid>
+      <pubDate>Mon, 21 Dec 2026 06:43:36 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797835484/3798343/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797835484/3798343/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797835484/3798343/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Petrolde jeopolitik gerilimin etkileri sürüyor]]></title>
+      <description><![CDATA[İran'ın deniz taşımacılığına yönelik saldırılarını yoğunlaştırması ve Tahran destekli Husilerin Suudi Arabistan'daki bir limanı hedef almasıyla birlikte petrol fiyatları üst üste dördüncü gün yükseliş kaydetti.]]></description>
+      <link>https://www.bloomberght.com/petrolde-jeopolitik-gerilimin-etkileri-suruyor-3798336</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/petrolde-jeopolitik-gerilimin-etkileri-suruyor-3798336</guid>
+      <pubDate>Mon, 21 Dec 2026 05:46:06 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797831990/3798336/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797831990/3798336/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797831990/3798336/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[ABD tahvil piyasasında gözler Ocak verilerinde]]></title>
+      <description><![CDATA[ABD tahvil yatırımcıları Fed'in 2027'deki faiz patikasına ilişkin ipuçları için Ocak ayındaki enflasyon ve istihdam verilerine odaklanıyor.]]></description>
+      <link>https://www.bloomberght.com/abd-tahvil-piyasasinda-gozler-ocak-verilerinde-3798335</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/abd-tahvil-piyasasinda-gozler-ocak-verilerinde-3798335</guid>
+      <pubDate>Mon, 21 Dec 2026 05:35:12 GMT</pubDate>
+      <category><![CDATA[Piyasalar]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797831339/3798335/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797831339/3798335/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797831339/3798335/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Küresel piyasalarda yeni haftaya iyimser başlangıç]]></title>
+      <description><![CDATA[Cuma günü ABD piyasalarında yaşanan yükseliş yeni haftanın ilk işlem gününde de etkisini devam ettirdi.]]></description>
+      <link>https://www.bloomberght.com/kuresel-piyasalarda-yeni-haftaya-iyimser-baslangic-3798334</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/kuresel-piyasalarda-yeni-haftaya-iyimser-baslangic-3798334</guid>
+      <pubDate>Mon, 21 Dec 2026 05:29:01 GMT</pubDate>
+      <category><![CDATA[Piyasalar]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797830964/3798334/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797830964/3798334/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797830964/3798334/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[2027 bütçesi TBMM'de onaylandı]]></title>
+      <description><![CDATA[2027 Yılı Merkezi Yönetim Bütçe Kanunu Teklifi TBMM Genel Kurulu'nda kabul edildi.]]></description>
+      <link>https://www.bloomberght.com/2027-butcesi-tbmm-de-onaylandi-3798333</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/2027-butcesi-tbmm-de-onaylandi-3798333</guid>
+      <pubDate>Mon, 21 Dec 2026 05:19:12 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797830667/3798333/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797830667/3798333/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797830667/3798333/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Fon devleri gelişen piyasalarda daha seçici olacak]]></title>
+      <description><![CDATA[Güçlü dolar ve yüksek ABD tahvil getirileri nedeniyle gelişmekte olan ülkelere yönelik yatırımlarında daha seçici davranan küresel fonlar, dolar cinsi tahvilleri ve yüksek reel faiz sunan ülkeleri tercih ediyor.]]></description>
+      <link>https://www.bloomberght.com/fon-devleri-gelisen-piyasalarda-daha-secici-olacak-3798332</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/fon-devleri-gelisen-piyasalarda-daha-secici-olacak-3798332</guid>
+      <pubDate>Mon, 21 Dec 2026 05:11:44 GMT</pubDate>
+      <category><![CDATA[Piyasalar]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797829976/3798332/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797829976/3798332/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797829976/3798332/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Piyasalarda günün özeti: 21 Aralık 2026 BIST 100'de değişimler ve döviz fiyatları]]></title>
+      <description><![CDATA[Borsa İstanbul günü (21 Aralık 2026 Pazartesi) yükselişle tamamladı. BIST 100 endeksi, yüzde 0.80 değer kazanarak 11.098.00 puanla günü kapattı. Dolar 51.44 TL'yi gördü. Kapalı Çarşı'da gram altın ise düne göre yüzde -0,68 düşüşle 5.989,00 TL oldu.]]></description>
+      <link>https://www.bloomberght.com/piyasalarda-gunun-ozeti-21-aralik-2026-bist-100-de-degisimler-ve-doviz-fiyatlari-pkh-3798421</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/piyasalarda-gunun-ozeti-21-aralik-2026-bist-100-de-degisimler-ve-doviz-fiyatlari-pkh-3798421</guid>
+      <pubDate>Mon, 21 Dec 2026 15:30:13 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Altın fiyatları: 21 Aralık 2026 Pazartesi gram altın ne kadar oldu? Çeyrek altın kaç TL'den satılıyor?]]></title>
+      <description><![CDATA[Altının onsu 21 Aralık 2026 Pazartesi günü 3,655 dolardan işlem görürken gram altın 6.047,35 TL olarak güne başladı. Çeyrek altın 9.887,41 liradan Cumhuriyet altını ise 39.428,69 liradan işlem görüyor. Altın fiyatlarındaki son gelişmeler hakkında anında bilgi sahibi olmak istiyorsanız haberimizi takip etmeyi unutmayın...]]></description>
+      <link>https://www.bloomberght.com/altin-fiyatlari-21-aralik-2026-pazartesi-gram-altin-ne-kadar-oldu-ceyrek-altin-kac-tlden-satiliyor-pkh1-3798346</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/altin-fiyatlari-21-aralik-2026-pazartesi-gram-altin-ne-kadar-oldu-ceyrek-altin-kac-tlden-satiliyor-pkh1-3798346</guid>
+      <pubDate>Mon, 21 Dec 2026 07:00:01 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Dolar ve Euro kuru bugün ne kadar oldu? 21 Aralık 2026 döviz fiyatları…]]></title>
+      <description><![CDATA[Serbest piyasada dolar 51.4422 liradan güne başladı. Euro ise 54.9985 lirayı gördü. Dolar, euro ve diğer döviz kurlarıyla ile ilgili en son gelişmeler hakkında aradığınız tüm detayları; 1 dolar/euro kaç TL, dolar/euro ne kadar? gibi merak edilenleri sayfamızda bulabilirsiniz...]]></description>
+      <link>https://www.bloomberght.com/dolar-ve-euro-kuru-bugun-ne-kadar-oldu-21-aralik-2026-doviz-fiyatlari-pkh2-3798340</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/dolar-ve-euro-kuru-bugun-ne-kadar-oldu-21-aralik-2026-doviz-fiyatlari-pkh2-3798340</guid>
+      <pubDate>Mon, 21 Dec 2026 06:30:01 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+    </item>
+    <item>
+      <title><![CDATA[Çin, gösterge kredi faizlerini sabit tuttu]]></title>
+      <description><![CDATA[Çin, piyasa beklentileriyle uyumlu olarak gösterge kredi faiz oranlarını üst üste 19'uncu kez değiştirmedi.]]></description>
+      <link>https://www.bloomberght.com/cin-gosterge-kredi-faizlerini-sabit-tuttu-3798331</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/cin-gosterge-kredi-faizlerini-sabit-tuttu-3798331</guid>
+      <pubDate>Mon, 21 Dec 2026 03:51:33 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797825126/3798331/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797825126/3798331/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797825126/3798331/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Made in EU mu, Made with Türkiye mi?]]></title>
+      <description><![CDATA[Bir Avrupa otomotiv şirketinin aynı marka ve model elektrikli aracını İngiltere'de ürettiğinde Avrupa Birliği'nin sunduğu teşviklerden yararlanabildiğini, Bursa'da ürettiğinde ise bu avantajı kaybedebildiğini düşünün. Üstelik İngiltere, Avrupa Birliği'nden kendi isteğiyle ayrılmış bir ülke. Türkiye ise 1996'dan bu yana Avrupa Birliği ile Gümrük Birliği içerisinde. İşte geçen hafta Brüksel'de yaşanan gelişmeler, önümüzdeki dönemde böyle bir tabloyla karşılaşabileceğimizi gösteriyor. Avrupa'nın son dönemde içinde bulunduğu ekonomik koşulları ve küresel rekabette yaşadığı sıkıntıları dikkate aldığımızda kendi sanayisini koruma arayışını...]]></description>
+      <link>https://www.bloomberght.com/yorum/dr-ali-cinar/3798358-made-in-eu-mu-made-with-turkiye-mi</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/yorum/dr-ali-cinar/3798358-made-in-eu-mu-made-with-turkiye-mi</guid>
+      <pubDate>Mon, 21 Dec 2026 07:38:36 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/21/ver1797839823/3798358/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/21/ver1797839823/3798358/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/21/ver1797839823/3798358/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[ABD Senatosu yapay zeka çiplerinde Çin'e ihracat kontrolünü onayladı]]></title>
+      <description><![CDATA[ABD Senatosu, Nvidia Corp. CEO'su Jensen Huang etrafında dönen tartışmaların ardından Çin'in gelişmiş yapay zeka çiplerine ve ekipmanlarına erişimini sınırlamayı amaçlayan yeni ihracat kontrolü yasasını oybirliğiyle kabul etti.]]></description>
+      <link>https://www.bloomberght.com/abd-senatosu-ndan-yapay-zeka-ciplerinde-cine-ihracat-kontrolu-3798330</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/abd-senatosu-ndan-yapay-zeka-ciplerinde-cine-ihracat-kontrolu-3798330</guid>
+      <pubDate>Sun, 20 Dec 2026 19:54:48 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/20/ver1797796511/3798330/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/20/ver1797796511/3798330/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/20/ver1797796511/3798330/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Hollywood'da tarihi gişe hasılatı: İki film pandemi öncesine götürdü]]></title>
+      <description><![CDATA[Walt Disney Co.'nun Avengers: Doomsday ve Skydance Corp.'a bağlı Warner Bros. Pictures'ın Dune: Part Three filmleri, ABD ve Kanada sinemalarında hafta sonu bilet satışlarını 465 milyon dolarla rekor seviyeye taşıdı.]]></description>
+      <link>https://www.bloomberght.com/hollywood-da-tarihi-gise-hasilati-iki-film-pandemi-oncesine-goturdu-3798329</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/hollywood-da-tarihi-gise-hasilati-iki-film-pandemi-oncesine-goturdu-3798329</guid>
+      <pubDate>Sun, 20 Dec 2026 17:39:59 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/20/ver1797788424/3798329/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/20/ver1797788424/3798329/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/20/ver1797788424/3798329/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[ABD Senatosu'nda savunma bütçesi görüşmeleri tıkandı]]></title>
+      <description><![CDATA[ABD Senatosu, 2027 savunma bütçe görüşmelerine geçilmesini sağlayacak yeterli oya ulaşamadı.]]></description>
+      <link>https://www.bloomberght.com/abd-senatosu-nda-savunma-butcesi-gorusmeleri-tikandi-3798328</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/abd-senatosu-nda-savunma-butcesi-gorusmeleri-tikandi-3798328</guid>
+      <pubDate>Sun, 20 Dec 2026 15:59:40 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/20/ver1797782432/3798328/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/20/ver1797782432/3798328/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/20/ver1797782432/3798328/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Çiftçiden borçlara faizsiz 1 yıl erteleme talebi]]></title>
+      <description><![CDATA[Türkiye Ziraat Odaları Birliği (TZOB) Genel Başkanı Şemsi Bayraktar, çiftçi borçlarının 1 yıl faizsiz olarak ertelenmesini talep etti.]]></description>
+      <link>https://www.bloomberght.com/ciftciden-borclara-faizsiz-1-yil-erteleme-talebi-3798327</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/ciftciden-borclara-faizsiz-1-yil-erteleme-talebi-3798327</guid>
+      <pubDate>Sun, 20 Dec 2026 12:08:07 GMT</pubDate>
+      <category><![CDATA[Tarım]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/20/ver1797768513/3798327/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/20/ver1797768513/3798327/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/20/ver1797768513/3798327/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Wall Street'in büyük hayal kırıklığı: Çin hisseleri]]></title>
+      <description><![CDATA[JPMorgan, Goldman Sachs ve Morgan Stanley'nin 2026 yılına yüzde 20'ye varan ralli beklentisiyle girdiği Çin borsasında, MSCI China Endeksi yüzde 23, CSI 300 Endeksi ise yüzde 14 değer kaybederek küresel piyasaların en kötü performans gösterenleri arasında yer aldı.]]></description>
+      <link>https://www.bloomberght.com/wall-street-in-buyuk-hayal-kirikligi-cin-hisseleri-3798326</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/wall-street-in-buyuk-hayal-kirikligi-cin-hisseleri-3798326</guid>
+      <pubDate>Sun, 20 Dec 2026 10:18:09 GMT</pubDate>
+      <category><![CDATA[Piyasalar]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/20/ver1797761925/3798326/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/20/ver1797761925/3798326/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/20/ver1797761925/3798326/jpg/1280x720" type="image/jpeg"/>
+    </item>
+    <item>
+      <title><![CDATA[Otomotiv sektöründen 'Made in Europe' için koordinasyon mesajı]]></title>
+      <description><![CDATA[Otomotiv Endüstrisi İhracatçıları Birliği (OİB), Otomotiv Sanayii Derneği (OSD) ve Taşıt Araçları Tedarik Sanayicileri Derneği'nin (TAYSAD) ortak açıklamasında, kamu ve özel sektör arasındaki güçlü koordinasyonun devamının "Made in EU" sürecinin başarısı açısından belirleyici olduğuna inanıldığı belirtilerek, "Düzenlemenin Gümrük Birliği'nin ruhuna ve mevcut ekonomik bütünleşmeye uygun şekilde şekillenmesi için çalışmalarımızı azim ve kararlılıkla sürdüreceğiz." ifadesi kullanıldı.]]></description>
+      <link>https://www.bloomberght.com/otomotiv-sektorunden-made-in-europe-icin-koordinasyon-mesaji-3798325</link>
+      <guid isPermaLink="true">https://www.bloomberght.com/otomotiv-sektorunden-made-in-europe-icin-koordinasyon-mesaji-3798325</guid>
+      <pubDate>Sun, 20 Dec 2026 09:21:41 GMT</pubDate>
+      <category><![CDATA[Haberler]]></category>
+      <media:content url="https://geoim.bloomberght.com/l/2026/12/20/ver1797758529/3798325/jpg/1280x720" type="image/jpeg" medium="image"/>
+      <media:thumbnail url="https://geoim.bloomberght.com/l/2026/12/20/ver1797758529/3798325/jpg/320x180"/>
+      <enclosure url="https://geoim.bloomberght.com/l/2026/12/20/ver1797758529/3798325/jpg/1280x720" type="image/jpeg"/>
+    </item>
+  </channel>
+</rss>

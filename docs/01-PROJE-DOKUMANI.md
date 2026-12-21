@@ -647,6 +647,7 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 | **Hesaplama** | Maliyet yöntemi: Ağırlıklı Ortalama / FIFO. Varsayılan komisyonlar (BIST ‰, ABD $ veya %, Kripto %). Otomatik para yatırma kaydı (açık/kapalı). Ana getiri göstergesi: Basit / TWR / XIRR. Risksiz faiz oranı (Sharpe için). Ya Olsaydı ölçüt listesi (seç ve sırala). Mevduat faizi oranı |
 | **Veri ve Bağlantı** | Fiyat yenileme: Canlı / 15 sn / 30 sn / 1 dk / Elle. Mobil veride canlı akış. Gelişmiş: veri kaynağı ve API anahtarları (EVDS, CoinGecko vb.). Önbelleği temizle |
 | **Güvenlik ve Gizlilik** | Face ID / parmak izi kilidi. Otomatik kilit süresi (hemen / 1 dk / 5 dk). Uygulamayı tutarlar gizli aç. Ekran görüntüsünü engelle. Uygulama değiştiricide içeriği bulanıklaştır |
+| **Haberler** | Portföy haberleri açık/kapalı. Kaynak başına anahtar (KAP, KAP fon, Bloomberg HT, AA, Yahoo Finance, CoinDesk, Cointelegraph, Decrypt). Rutin KAP bildirimlerini göster (§6.18) |
 | **Bildirimler** | Fiyat alarmları. Günlük kapanış özeti (saat seçimi). Büyük hareket uyarısı (%X üzeri). *(P2)* |
 | **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
 | **Sıfırlama** | **Her şeyi sıfırla:** uygulama ilk yüklendiği hale döner. Bütün portföyler ve kayıtlar, planlar ve hedefler, tüm ayarlar (tema, kilit, gizlilik, hesaplama), fiyat geçmişi ve izleme listesi silinir; hoş geldin ekranı açılır, boş Ana Portföy ve örnek portföy gelir. Önce yedek alma düğmesi, “SIFIRLA” yazarak onay, kilit açıksa parmak izi / ekran kilidi |
@@ -837,6 +838,52 @@ Varlık grafiğinde alt paneldeki **Çiz** ile açılır. Önizleme: 21–27.
   aralığın 2:1 oranında konur. Seviyeleri kullanıcı belirler; uygulama seviye önermez, yalnızca
   ölçer. Bu bir hesaplayıcıdır, al-sat tavsiyesi değildir.
 - Hesap: [02 §18.10](02-HESAPLAMA-MOTORU.md#1810-çizim-araçları).
+
+
+### 6.18 Portföy Haberleri (21 Aralık 2026)
+
+Elindeki hisse, fon, coin, döviz ve altınla ilgili başlıklar uygulamaya kendiliğinden gelir.
+
+- **Nerede:**
+  - Ana ekranda varlıkların altında **Portföyünle ilgili haberler** kartı yer alır. Kartta son üç
+    günün en fazla dört başlığı görünür; önce başlıkta adı geçenler, sonra özette geçenler.
+  - Zil simgesi **Haberler** ekranını açar ve okunmamış haber varsa üzerinde nokta görünür. Bu
+    ekranda son iki haftanın başlıkları güne göre sıralanır. Tümü, KAP bildirimleri ve varlık
+    başına filtre çipleri vardır. Tümünü okundu say düğmesi ve aşağı çekerek yenileme de buradadır.
+  - Varlık detayında **Haberler** bölümü o varlığın son üç başlığını gösterir.
+  - Ayarlar › Haberler: haberleri açıp kapatma, kaynak başına anahtar ve rutin KAP bildirimleri.
+- **Kaynaklar (varlık sınıfı başına 2–3):**
+  - BIST hisseleri: KAP (resmi bildirimler), Bloomberg HT, AA Ekonomi.
+  - Fonlar ve BES: KAP fon bildirimleri.
+  - ABD hisseleri ve ETF'ler: Yahoo Finance (sembol başına), Bloomberg HT, AA.
+  - Kripto: CoinDesk, Cointelegraph, Decrypt.
+  - Döviz ve altın: Bloomberg HT, AA.
+- **Ne zaman:** Uygulama açılınca, ekrana geri dönülünce ve açık kaldıkça 3 saatte bir taranır.
+  Yeni bir varlık eklenince hemen taranır. İlk taramada KAP'ın son bir haftası okunur.
+- **Nasıl eşleşir:**
+  - KAP bildirimi hisse ya da fon koduyla gelir; eşleşmesi kesindir.
+  - Haber sitelerinde varlık sembolüyle (THYAO), adıyla (Türk Hava Yolları) ve bilinen kısa
+    adıyla (THY, Garanti BBVA, Ether) aranır. Türkçe ekler tanınır (Aselsan'dan, Altında).
+  - Başka anlamı olan kısa semboller (ONE, SOL gibi) yalnızca uygun kaynakta sayılır. Daha
+    uzun başka bir ad kazanır: "Bitcoin Cash" Bitcoin sayılmaz.
+  - Dolar ve altın yalnızca başlıkta kur ya da fiyat olarak geçince sayılır; "26 milyar dolara"
+    gibi tutarlar sayılmaz.
+  - Aynı haber birden fazla sitede çıkmışsa tek satırda gösterilir: "CoinDesk +1".
+- **İlkeler:**
+  - Yalnızca başlık, kaynak, saat ve bağlantı saklanır; haber metni kopyalanmaz. Habere
+    dokununca kaynağında açılır.
+  - Haberlere olumlu ya da olumsuz etiket konmaz, yorum yapılmaz, al-sat önerisi verilmez.
+    Her listede şu not yer alır: "Başlıklar kaynak sitelerden otomatik olarak varlıklarınla
+    eşleştirilir; yorum içermez ve yatırım tavsiyesi değildir."
+  - Telefon kaynakları kendisi okur; araya sunucu girmez ve portföy bilgisi hiçbir yere
+    gönderilmez. Yahoo'ya yalnızca ABD sembolü sorulur.
+  - Rutin KAP bildirimleri (haftalık rapor, repo, portföy dağılım raporu vb.) varsayılan olarak
+    gizlidir.
+- **Sınırlar:**
+  - Uygulama kapalıyken tarama ve bildirim yoktur; bu ileride bildirimlerle birlikte gelecek.
+  - Web önizlemesinde tarayıcı bu sitelere bağlanamaz (CORS). Orada "Örnek" etiketli örnek
+    başlıklar görünür.
+- Önizleme: [onizleme/haberler](onizleme/haberler/). Teknik ayrıntı: [03 §6.10](03-TEKNIK-MIMARI.md#610-haber-kaynakları-21-aralık-2026).
 
 ---
 

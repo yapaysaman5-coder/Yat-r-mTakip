@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLock } from '@/components/AppLock';
 import { FirstRun } from '@/components/FirstRun';
 import { useMarketStore } from '@/state/market';
+import { useNewsStore } from '@/state/news';
 import { usePortfolioStore } from '@/state/portfolio';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
@@ -47,9 +48,12 @@ export default function RootLayout() {
 
   // Market data starts once the stored figures are on screen.
   const startMarket = useMarketStore((s) => s.start);
+  const startNews = useNewsStore((s) => s.start);
   useEffect(() => {
-    if (dataStatus === 'ready') startMarket();
-  }, [dataStatus, startMarket]);
+    if (dataStatus !== 'ready') return;
+    startMarket();
+    startNews();
+  }, [dataStatus, startMarket, startNews]);
 
   if (!ready) return null;
 

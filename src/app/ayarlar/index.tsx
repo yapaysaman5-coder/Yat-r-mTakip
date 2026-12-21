@@ -10,6 +10,7 @@ import {
   Info,
   Layers,
   LineChart,
+  Newspaper,
   Palette,
   RotateCcw,
   ShieldCheck,
@@ -125,6 +126,13 @@ export default function SettingsScreen() {
           leading={icon(Wifi, colors.accent2, colors.accent2Soft)}
           showChevron
           onPress={() => router.push('/ayarlar/kaynaklar')}
+        />
+        <ListRow
+          title="Haberler"
+          subtitle="KAP, Bloomberg HT, AA, kripto haber siteleri"
+          leading={icon(Newspaper, colors.accent2, colors.accent2Soft)}
+          showChevron
+          onPress={() => router.push('/ayarlar/haberler')}
         />
         <ListRow
           title="Piyasalar"

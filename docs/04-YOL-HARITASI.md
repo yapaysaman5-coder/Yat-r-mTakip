@@ -307,6 +307,14 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Alt panel yeniden: büyük düğmeler (Görünüm, Ölçek, Gösterge, Favoriler, Cetvel, Çiz), açılan kartlar, katlanır; son fiyat soluk kesik çizgi
 - [ ] Hacim verisi (VWAP, MFI, OBV; TrendStop VWAP modu, AlphaTrend MFI modu için)
 
+## Portföy Haberleri ✅ (21 Aralık 2026)
+
+- [x] Kaynaklar: KAP (şirket ve fon bildirimleri), Bloomberg HT, AA, Yahoo Finance, CoinDesk, Cointelegraph, Decrypt
+- [x] Eşleştirme: kod, ad, kısa ad, Türkçe ekler, kaynağa göre sembol kuralları, daha uzun ad engeli; aynı haberin birleştirilmesi
+- [x] Otomatik tarama: açılışta, ekrana dönünce, 3 saatte bir; yeni varlıkta hemen
+- [x] Ana ekran kartı, Haberler ekranı (filtreler, okundu), varlık detayında Haberler, Ayarlar › Haberler
+- [ ] Uygulama kapalıyken tarama ve bildirim (Bildirimler ile birlikte)
+
 ## Faz 11: Yayına Hazırlık
 
 - [ ] Uygulama adı, ikon, açılış ekranı

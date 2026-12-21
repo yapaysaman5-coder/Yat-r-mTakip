@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { FundCard } from '@/components/FundCard';
+import { AssetNews } from '@/components/news/NewsList';
 import { changeRatio, formatInstrumentPrice, quoteStatus } from '@/components/marketFormat';
 import { AssetPicker } from '@/components/form/AssetPicker';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
@@ -467,6 +468,8 @@ export default function AssetScreen() {
           </Card>
         </View>
       ) : null}
+
+      <AssetNews assetId={id} />
 
       {matching ? (
         <AssetPicker

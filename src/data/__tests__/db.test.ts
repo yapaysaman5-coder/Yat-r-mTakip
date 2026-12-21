@@ -58,6 +58,8 @@ describe('migrations', () => {
     expect(tables.map((t) => t.name)).toEqual([
       'asset',
       'corporate_action',
+      'news',
+      'news_asset',
       'portfolio',
       'portfolio_snapshot',
       'price_daily',

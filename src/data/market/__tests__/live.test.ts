@@ -28,7 +28,9 @@ import { migrate } from '../../db/migrations';
 import { openNodeDriver } from '../../db/nodeDriver';
 import { upsertAssets } from '../../repo/assets';
 import { insertPortfolio } from '../../repo/portfolios';
+import { loadNews } from '../../repo/news';
 import { loadPortfolioData } from '../../service/load';
+import { scanNews } from '../../service/news';
 import { marketNeeds, refreshQuotes, storeStreamPrices, syncHistory } from '../../service/market';
 import { ensureAsset } from '../../service/trade';
 import { saveTransaction } from '../../service/transactions';
@@ -388,4 +390,66 @@ live('real sources', () => {
     expect(q.get(code)!.price).toBeGreaterThan(0);
     expect(h.closes.length).toBeGreaterThan(200);
   }, 90_000);
+  it('finds news about a portfolio in KAP and the news feeds', async () => {
+    const db = openNodeDriver();
+    await migrate(db);
+    await insertPortfolio(db, {
+      id: 'p',
+      name: 'Ana',
+      kind: 'user',
+      sortOrder: 0,
+      seriesDirtyFrom: null,
+      createdAt: '2026-01-01T00:00:00Z',
+    });
+    const held = [
+      ['BIST:THYAO', 'THYAO', 'Türk Hava Yolları', 'BIST', 'TRY'],
+      ['BIST:ASELS', 'ASELS', 'Aselsan', 'BIST', 'TRY'],
+      ['BIST:GARAN', 'GARAN', 'Garanti BBVA', 'BIST', 'TRY'],
+      ['CRYPTO:BTC', 'BTC', 'Bitcoin', 'CRYPTO', 'USD'],
+      ['CRYPTO:ETH', 'ETH', 'Ethereum', 'CRYPTO', 'USD'],
+      ['US:NVDA', 'NVDA', 'NVIDIA', 'US', 'USD'],
+      ['COMMODITY:GAU', 'GAU', 'Gram Altın', 'COMMODITY', 'TRY'],
+    ] as const;
+    await upsertAssets(
+      db,
+      held.map(([id, symbol, name, market, currency]) => ({ id, symbol, name, market, currency })),
+      '2026-01-01T00:00:00Z',
+    );
+    await saveTransaction(db, 'p', {
+      id: '',
+      type: 'DEPOSIT',
+      ts: '2026-01-02T08:00:00Z',
+      amount: '1000000',
+    });
+    for (const [assetId, , , market] of held) {
+      await saveTransaction(db, 'p', {
+        id: '',
+        type: 'BUY',
+        ts: '2026-01-05T08:00:00Z',
+        assetId,
+        quantity: '1',
+        price: '10',
+        fee: '0',
+        ...(market === 'CRYPTO' || market === 'US' ? { fxRate: '35' } : {}),
+      });
+    }
+    const report = await scanNews(db, createHttp(fetch, 30_000));
+    const items = await loadNews(db, { routine: true });
+    console.log(
+      `Haberler: ${report.added.length} yeni, okunamayan: ${report.failed.map((f) => `${f.source} (${f.error})`).join(', ') || 'yok'}`,
+    );
+    const bySource = new Map<string, number>();
+    for (const n of items) bySource.set(n.source, (bySource.get(n.source) ?? 0) + 1);
+    console.log('Kaynağa göre:', Object.fromEntries(bySource));
+    for (const n of [
+      ...items.filter((n) => n.disclosure),
+      ...items.filter((n) => !n.disclosure),
+    ].slice(0, 30)) {
+      console.log(
+        `${new Date(n.publishedAt).toISOString().slice(5, 16)} ${n.source.padEnd(13)} ${n.assets.map((a) => `${a.id}/${a.strength}`).join(',')} · ${n.title.slice(0, 90)}`,
+      );
+    }
+    expect(report.failed.filter((f) => f.source !== 'yahoo')).toEqual([]);
+    expect(items.length).toBeGreaterThan(0);
+  }, 120_000);
 });

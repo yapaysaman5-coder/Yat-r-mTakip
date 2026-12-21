@@ -20,11 +20,13 @@ import { EmptyPortfolio } from '@/components/EmptyPortfolio';
 import { HoldingMenu, useHoldingActions } from '@/components/HoldingMenu';
 import { HoldingRow } from '@/components/HoldingRow';
 import { MarketTicker } from '@/components/MarketTicker';
+import { NewsCard } from '@/components/news/NewsList';
 import { PortfolioSheet } from '@/components/PortfolioSheet';
 import { PreviewNote } from '@/components/PreviewNote';
 import type { Holding, Summary } from '@/data/view/portfolioView';
 import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
+import { useNewsStore } from '@/state/news';
 import { BesCard } from '@/components/BesCard';
 import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
 import {
@@ -50,7 +52,6 @@ import {
   Screen,
   SectionHeader,
   Text,
-  toast,
 } from '@/ui';
 import { formatPercent } from '@/utils/format';
 
@@ -76,6 +77,7 @@ export default function PortfolioScreen() {
   const holdingActions = useHoldingActions();
   const holdingSort = useSettings((s) => s.holdingSort);
   const cycleSort = useSettings((s) => s.cycleHoldingSort);
+  const newsUnread = useNewsStore((s) => s.unread);
 
   // The figures in lira or in dollars (§20); the switch sits on the chart card.
   const lira = usePortfolioView();
@@ -92,8 +94,6 @@ export default function PortfolioScreen() {
   const holdings = view.holdings
     .filter((h) => filter === 'all' || h.market === filter)
     .sort(SORTERS[holdingSort]);
-
-  const soon = (what: string) => toast.show({ message: `${what} yakında geliyor ✨` });
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -163,11 +163,29 @@ export default function PortfolioScreen() {
             accessibilityLabel={privacy ? tr.privacy.show : tr.privacy.hide}
             onPress={togglePrivacy}
           />
-          <IconButton
-            icon={Bell}
-            accessibilityLabel="Bildirimler"
-            onPress={() => soon('Bildirimler')}
-          />
+          <View>
+            <IconButton
+              icon={Bell}
+              accessibilityLabel={newsUnread > 0 ? `Haberler, ${newsUnread} yeni` : 'Haberler'}
+              onPress={() => router.push('/haberler')}
+            />
+            {newsUnread > 0 ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: 6,
+                  right: 6,
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
+                  backgroundColor: colors.accent,
+                  borderWidth: 2,
+                  borderColor: colors.bg,
+                }}
+              />
+            ) : null}
+          </View>
           <IconButton
             icon={Settings}
             accessibilityLabel="Ayarlar"
@@ -321,6 +339,8 @@ export default function PortfolioScreen() {
               </Card>
             </View>
           ) : null}
+
+          <NewsCard />
         </>
       )}
     </Screen>

@@ -11,6 +11,7 @@ import type { ChartMode } from '@/data/view/chart';
 import { DEFAULT_FEES, type FeeSettings } from '@/data/fees';
 import type { Goal } from '@/data/view/goalView';
 import type { InvestmentPlan } from '@/data/view/planView';
+import type { NewsSourceId } from '@/data/news/types';
 import type { ThemePreference } from '@/theme/types';
 
 /** What the change badge on a holding row shows; tapping the badge cycles through these. */
@@ -111,6 +112,12 @@ interface SettingsState {
   chartFavorites: IndicatorChoice[];
   /** The full-screen chart's bottom bar is open (false: folded to one slim row). */
   chartDockOpen: boolean;
+  /** News about the holdings is looked for (Ayarlar › Haberler). */
+  newsEnabled: boolean;
+  /** News sources the person turned off. */
+  newsDisabled: NewsSourceId[];
+  /** Routine KAP filings (weekly reports, repo contracts) are listed too. */
+  newsRoutine: boolean;
 
   setThemePreference: (preference: ThemePreference) => void;
   setColorBlindSafe: (value: boolean) => void;
@@ -139,6 +146,9 @@ interface SettingsState {
   setGoals: (portfolioId: string, goals: Goal[]) => void;
   setDrawings: (assetId: string, drawings: Drawing[]) => void;
   setDrawingMagnet: (v: boolean) => void;
+  setNewsEnabled: (v: boolean) => void;
+  toggleNewsSource: (id: NewsSourceId) => void;
+  setNewsRoutine: (v: boolean) => void;
 }
 
 export const useSettings = create<SettingsState>()(
@@ -172,6 +182,9 @@ export const useSettings = create<SettingsState>()(
       drawingMagnet: true,
       chartFavorites: DEFAULT_CHART_FAVORITES,
       chartDockOpen: true,
+      newsEnabled: true,
+      newsDisabled: [],
+      newsRoutine: false,
 
       setThemePreference: (themePreference) => set({ themePreference }),
       setColorBlindSafe: (colorBlindSafe) => set({ colorBlindSafe }),
@@ -220,6 +233,14 @@ export const useSettings = create<SettingsState>()(
       setDrawingMagnet: (drawingMagnet) => set({ drawingMagnet }),
       setChartFavorites: (chartFavorites) => set({ chartFavorites }),
       setChartDockOpen: (chartDockOpen) => set({ chartDockOpen }),
+      setNewsEnabled: (newsEnabled) => set({ newsEnabled }),
+      toggleNewsSource: (id) =>
+        set((s) => ({
+          newsDisabled: s.newsDisabled.includes(id)
+            ? s.newsDisabled.filter((x) => x !== id)
+            : [...s.newsDisabled, id],
+        })),
+      setNewsRoutine: (newsRoutine) => set({ newsRoutine }),
     }),
     {
       name: 'settings',
@@ -254,6 +275,9 @@ export const useSettings = create<SettingsState>()(
         drawingMagnet: s.drawingMagnet,
         chartFavorites: s.chartFavorites,
         chartDockOpen: s.chartDockOpen,
+        newsEnabled: s.newsEnabled,
+        newsDisabled: s.newsDisabled,
+        newsRoutine: s.newsRoutine,
       }),
     },
   ),

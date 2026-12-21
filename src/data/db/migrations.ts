@@ -158,6 +158,35 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 6,
+    description: 'Headlines about the holdings (news and KAP disclosures)',
+    // Only titles, sources, times and links: the text of an article is never stored.
+    sql: `
+      CREATE TABLE news (
+        id           TEXT PRIMARY KEY,
+        source       TEXT NOT NULL,
+        title        TEXT NOT NULL,
+        link         TEXT NOT NULL,
+        published_at INTEGER NOT NULL,
+        label        TEXT,
+        disclosure   INTEGER NOT NULL DEFAULT 0,
+        routine      INTEGER NOT NULL DEFAULT 0,
+        also_in      TEXT,
+        read         INTEGER NOT NULL DEFAULT 0,
+        fetched_at   INTEGER NOT NULL
+      ) WITHOUT ROWID;
+      CREATE INDEX news_published ON news (published_at);
+
+      CREATE TABLE news_asset (
+        news_id  TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        strength TEXT NOT NULL,
+        PRIMARY KEY (news_id, asset_id)
+      ) WITHOUT ROWID;
+      CREATE INDEX news_asset_asset ON news_asset (asset_id);
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
