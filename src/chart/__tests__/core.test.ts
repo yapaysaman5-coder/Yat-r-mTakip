@@ -12,7 +12,16 @@ import {
   extremesIn,
   type PathSink,
 } from '../core/geometry';
-import { bollinger, drawdown, ema, INDICATORS, defaultParams, rsi, sma } from '../core/indicators';
+import {
+  bollinger,
+  defaultParams,
+  drawdown,
+  ema,
+  GROUPS,
+  INDICATORS,
+  rsi,
+  sma,
+} from '../core/indicators';
 import { markersAt, placeMarkers } from '../core/markers';
 import {
   formatMoneyTick,
@@ -438,12 +447,22 @@ describe('indicators', () => {
 
   it('lists every indicator with working defaults', () => {
     for (const def of Object.values(INDICATORS)) {
+      const close = Array.from({ length: 120 }, (_, i) => 100 + Math.sin(i / 4) * 5 + i * 0.1);
       const out = def.compute(
-        Array.from({ length: 60 }, (_, i) => 100 + Math.sin(i) * 5),
+        {
+          open: close.map((c, i) => (i ? close[i - 1] : c)),
+          high: close.map((c) => c * 1.01),
+          low: close.map((c) => c * 0.99),
+          close,
+        },
         defaultParams(def.id),
       );
       expect(out.length).toBeGreaterThan(0);
-      expect(out[0].values).toHaveLength(60);
+      for (const o of out) expect(o.values.length).toBeGreaterThanOrEqual(120);
+      // Every indicator has numbers by the end of 120 bars (SuperTrend draws one side,
+      // Ichimoku's lagging span stops 25 bars early).
+      expect(out.some((o) => Number.isFinite(o.values[119]))).toBe(true);
+      expect(GROUPS.some((g) => g.key === def.group)).toBe(true);
       expect(def.short(defaultParams(def.id)).length).toBeGreaterThan(0);
       expect(def.about.length).toBeGreaterThan(10);
     }

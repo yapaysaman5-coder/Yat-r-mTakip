@@ -781,7 +781,8 @@ birimi ile aynı ayar; son seçim hatırlanır).
 ### 6.17 Tam Ekran Grafik (20 Aralık 2026)
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
-[onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27).
+[onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27; alt panel ve
+göstergeler 28–35).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
@@ -790,24 +791,29 @@ Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Öni
   kapanış.
 - **Portföy:** Değer / K/Z / Getiri % ve ₺ / $ ana kartla aynı ayardır. Aralıklar 1G…Tümü;
   pencere seçilen aralıkta açılır, daha eskiye kaydırılabilir.
-- **Araç satırı:** Çizgi / Alan / Mum; mumda Gün / Hafta / Ay; Doğrusal / Log / %. Değer
-  modunda mum yoktur (para girişi yükseliş gibi görünürdü). Gün içinde mum yoktur.
-- **Göstergeler sayfası:** HO 20/50/200, ÜO 20, Bollinger 20, zirveden düşüş; varlıkta ayrıca
-  RSI 14. Her birinin yanında ⓘ kısa açıklaması. Getiri modunda **karşılaştır**: BIST 100,
-  altın, enflasyon, döviz… (aynı gün %0'dan). Değer modunda **hedef çizgisi** (ilk hedef).
+- **Son fiyat:** Eksende renkli kutu ve grafik boyunca soluk, kısa kesik bir çizgi (nokta yok).
+- **Alt panel (21 Aralık 2026):** Üstte aralıklar, altında büyük düğmeler: **Görünüm** (Çizgi /
+  Alan / Mum ve mum süresi), **Ölçek** (Doğrusal / Log / %), **Gösterge** (açık olanların
+  sayısıyla), **Favoriler**, **Cetvel**, **Çiz** (varlıkta). Görünüm, Ölçek ve Favoriler
+  seçeneklerini düğmelerin üstünde açılan bir kartta gösterir; aynı düğme kapatır. Sağdaki ⌄
+  düğmesi paneli yalnızca aralık satırına indirir, grafik büyür; ⌃ geri açar (hatırlanır).
+  Değer modunda mum yoktur (para girişi yükseliş gibi görünürdü). Gün içinde mum yoktur.
+- **Göstergeler** (§6.17.2): 28 gösterge, gruplu sayfa, arama, favoriler, ayarlar. Getiri
+  modunda **karşılaştır**: BIST 100, altın, enflasyon, döviz… (aynı gün %0'dan). Değer modunda
+  **hedef çizgisi** (ilk hedef). Bunlar gösterge sayfasının altındadır.
 - **Varlık:** Fiyat mumları (1 sa / 4 sa / Gün / Hafta / Ay), ortalama maliyet çizgisi,
   alış/satış/temettü rozetleri; fiyat varlığın kendi para biriminde (BTC → BTC/USDT, $).
   Saatlik ve 4 saatlik mumlar son 30 günü gösterir (aralıklar 1G / 1H / 1A); fonların gün içi
   fiyatı yoktur, günlük mumlar gösterilir. Varlık grafiğinde **çizim araçları** vardır (§6.17.1).
 - **Döndürme:** Ekran telefonun yönünü izler; döndür düğmesi elle çevirir. Yatayda modlar
-  başlığa, aralıklar ve araçlar tek satıra geçer.
+  başlığa, aralıklar ve düğmeler tek satıra geçer.
 - Seçimler hatırlanır (portföy ve varlık için ayrı). Göstergeler ve karşılaştırmalar geçmişi
   anlatır; al-sat önerisi değildir.
 - Hesap: [02 §18.9](02-HESAPLAMA-MOTORU.md#189-tam-ekran-grafik).
 
 #### 6.17.1 Çizim Araçları (20 Aralık 2026)
 
-Varlık grafiğinde araç satırındaki **Çiz** ile açılır. Önizleme: 21–27.
+Varlık grafiğinde alt paneldeki **Çiz** ile açılır. Önizleme: 21–27.
 
 | Araç | Ne yapar | Okunanlar |
 |---|---|---|
@@ -838,6 +844,42 @@ Varlık grafiğinde araç satırındaki **Çiz** ile açılır. Önizleme: 21–
 
 Uygulamanın imza öğesi, bakiye grafiğidir. Hedef: Robinhood ve Revolut akıcılığında,
 profesyonel bir yatırım uygulaması ciddiyetinde bir grafik.
+
+
+#### 6.17.2 Göstergeler ve Favoriler (21 Aralık 2026)
+
+Alt paneldeki **Gösterge** düğmesiyle açılır. Önizleme: 28–35. Hesaplar:
+[02 §18.11](02-HESAPLAMA-MOTORU.md#1811-göstergeler).
+
+| Grup | Göstergeler |
+|---|---|
+| **MavilimW ailesi** (fikir @mavilim0732, Pine: Kıvanç Özbilgiç) | MavilimW, MavW Ortalamaları (UBYZ / MavW / ABYZ), A2MK (alt panel), TrendStop |
+| **Kıvanç Özbilgiç · Anıl Özekşi** | OTT, MOST, HOTT · LOTT, AlphaTrend, SuperTrend, Tillson T3, İzleyen stop |
+| **Hareketli ortalamalar** | Basit (HO 20 / 50 / 200), Üssel (ÜO 20 / 50), Ağırlıklı (WMA), Hull (HMA) |
+| **Bantlar ve bulutlar** | Bollinger, Keltner, Donchian, Ichimoku bulutu, Parabolik SAR |
+| **Osilatörler** (alt panel, varlıkta) | RSI, MACD, Stokastik, Stokastik RSI, ADX · DMI, CCI, Williams %R, ATR |
+| **Risk** | Zirveden düşüş |
+
+- **Orijinal görünüm:** MavilimW yükselirken mavi, düşerken kırmızı, yatayken sarı; T3 yeşil /
+  kırmızı; SuperTrend yükselişte alttan yeşil, düşüşte üstten kırmızı; AlphaTrend ile iki mum
+  öncesi arası ve Ichimoku bulutu yeşil / kırmızı dolgulu (bulut son mumun 25 mum ilerisine
+  taşar, oraya kaydırılabilir); SAR noktalı; MACD çubukları büyürken koyu, küçülürken açık.
+- **Lejant:** Grafikteki her gösterge, değerleriyle başlığın altında durur. Basılı tutunca o
+  noktanın, değilse görünen son noktanın değerleri okunur (örn. `AlphaTrend 14 ₺303,97 ₺303,08`).
+  Lejanttaki göstergeye dokunmak **ayarlarını** açar.
+- **Ayarlar:** Açıklama, kaynak, parametreler (− / + düğmeleri, sınırlar ve varsayılan yazılı),
+  favori, varsayılana dön, grafikten kaldır.
+- **Gösterge sayfası:** Arama kutusu (`ott`, `mavilim`, `kıvanç`…); **Grafikte** (ayar ve kaldır
+  düğmeleriyle), **Favoriler**, sonra gruplar. Her satırda ⓘ açıklama, ☆ favori, açma anahtarı.
+- **Favoriler:** ☆ ile işaretlenir, parametreleriyle saklanır (örn. HO 200), portföy ve
+  varlık grafiğinde ortaktır. Alt paneldeki **Favoriler** kartında tek dokunuşla açılıp kapanır.
+  İlk kurulumda MavilimW, HO 50, HO 200, RSI 14, MACD favoridir.
+- **Portföy grafiği:** Fiyatın üstündeki göstergeler ve zirveden düşüş sunulur; osilatörler
+  sunulmaz (para girişi yükseliş gibi görünürdü). Portföyde gün içi tepe ve dip olmadığı için
+  yüksek / düşük okuyan göstergeler mum kapanışlarıyla hesaplanır; ayarlarında yazılır.
+- **Sınırlar:** Uygulama hacim verisi tutmaz: VWAP, MFI, OBV yoktur; TrendStop orijinalin
+  "normal" modunda, AlphaTrend "hacim verisi yok" modunda (RSI) çalışır.
+- Göstergeler ölçer ve anlatır; al-sat önerisi değildir.
 
 ### Görsel Yapı
 

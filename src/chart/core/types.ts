@@ -43,6 +43,15 @@ export interface LineSeries extends LineStyle {
    * window; the values themselves can be in any unit (an index, a price in another currency).
    */
   compare?: boolean;
+  /**
+   * A colour per point (TradingView's per-bar plot colour): the segment that ends at point i
+   * takes `toneColors[0]` when `tones[i]` is 1, `[1]` when −1 and `[2]` when 0 (MavilimW's
+   * blue / red / yellow by its slope).
+   */
+  tones?: readonly number[];
+  toneColors?: readonly [string, string, string];
+  /** Each point drawn as a dot, without joining them (Parabolic SAR). */
+  dots?: boolean;
 }
 
 /** A line with a soft fill below it. */
@@ -91,9 +100,31 @@ export interface HistogramSeries {
   values: readonly number[];
   up: string;
   down: string;
+  /**
+   * Bars shrinking toward zero in these softer colours (TradingView's MACD histogram: strong
+   * while growing, pale while fading).
+   */
+  upSoft?: string;
+  downSoft?: string;
 }
 
-export type Series = LineSeries | AreaSeries | BaselineSeries | CandleSeries | HistogramSeries;
+/**
+ * The area between two series (Ichimoku's cloud, AlphaTrend's band), coloured by which one is
+ * on top; colour changes exactly where they cross. Draws no lines of its own.
+ */
+export interface CloudSeries {
+  kind: 'cloud';
+  id: string;
+  a: readonly number[];
+  b: readonly number[];
+  /** Fill where a ≥ b. */
+  up: string;
+  /** Fill where a < b. */
+  down: string;
+}
+
+export type Series =
+  LineSeries | AreaSeries | BaselineSeries | CandleSeries | HistogramSeries | CloudSeries;
 
 /** A horizontal line across a pane (target, previous close, zero). */
 export interface HorizontalLine extends LineStyle {
@@ -149,6 +180,8 @@ export interface ChartModel {
   interval: Interval;
   panes: Pane[];
   markers?: Marker[];
+  /** Points some series reach past the last time (Ichimoku's cloud, drawn ahead). */
+  ahead?: number;
 }
 
 /** The visible window, in point indices (fractional). `to` may pass the last point. */

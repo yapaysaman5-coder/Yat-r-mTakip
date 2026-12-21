@@ -23,7 +23,7 @@ import {
   type Drawing,
   type PriceSource,
 } from '../core/drawings';
-import type { PaneScale } from '../core/geometry';
+import { seriesValues, type PaneScale } from '../core/geometry';
 import { formatValue } from '../core/scale';
 import type { ChartModel, Rect, ValueFormat } from '../core/types';
 import { xOf } from '../core/viewport';
@@ -59,7 +59,7 @@ export function pricesOf(model: ChartModel): PriceSource {
   const s = model.panes[0]?.series[0];
   if (!s) return { close: [] };
   if (s.kind === 'candles') return { open: s.open, high: s.high, low: s.low, close: s.close };
-  return { close: s.values };
+  return { close: seriesValues(s) };
 }
 
 /** A small coloured label box with its own text colour. */

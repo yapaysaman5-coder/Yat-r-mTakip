@@ -44,6 +44,15 @@ export const DEFAULT_PORTFOLIO_CHART: FullChartPrefs = {
   goal: true,
 };
 
+/** Favourite indicators at first: one tap away in the chart's bottom bar. */
+export const DEFAULT_CHART_FAVORITES: IndicatorChoice[] = [
+  { id: 'mavilimw' },
+  { id: 'sma', params: { n: 50 } },
+  { id: 'sma', params: { n: 200 } },
+  { id: 'rsi' },
+  { id: 'macd' },
+];
+
 export const DEFAULT_ASSET_CHART: FullChartPrefs = {
   type: 'candles',
   scale: 'linear',
@@ -98,6 +107,10 @@ interface SettingsState {
   chartDrawings: Record<string, Drawing[]>;
   /** Drawings snap to the candles' open, high, low and close. */
   drawingMagnet: boolean;
+  /** Indicators starred by the user (with their parameters), shared by every chart. */
+  chartFavorites: IndicatorChoice[];
+  /** The full-screen chart's bottom bar is open (false: folded to one slim row). */
+  chartDockOpen: boolean;
 
   setThemePreference: (preference: ThemePreference) => void;
   setColorBlindSafe: (value: boolean) => void;
@@ -108,6 +121,8 @@ interface SettingsState {
   setHomeChartMode: (m: ChartMode) => void;
   setDisplayCurrency: (c: 'TRY' | 'USD') => void;
   setChartPrefs: (which: 'portfolioChart' | 'assetChart', p: Partial<FullChartPrefs>) => void;
+  setChartFavorites: (list: IndicatorChoice[]) => void;
+  setChartDockOpen: (open: boolean) => void;
   setDepositRate: (rate: number) => void;
   setCostMethod: (m: EngineOptions['method']) => void;
   setFees: (f: FeeSettings) => void;
@@ -155,6 +170,8 @@ export const useSettings = create<SettingsState>()(
       goals: {},
       chartDrawings: {},
       drawingMagnet: true,
+      chartFavorites: DEFAULT_CHART_FAVORITES,
+      chartDockOpen: true,
 
       setThemePreference: (themePreference) => set({ themePreference }),
       setColorBlindSafe: (colorBlindSafe) => set({ colorBlindSafe }),
@@ -201,6 +218,8 @@ export const useSettings = create<SettingsState>()(
           return { chartDrawings };
         }),
       setDrawingMagnet: (drawingMagnet) => set({ drawingMagnet }),
+      setChartFavorites: (chartFavorites) => set({ chartFavorites }),
+      setChartDockOpen: (chartDockOpen) => set({ chartDockOpen }),
     }),
     {
       name: 'settings',
@@ -233,6 +252,8 @@ export const useSettings = create<SettingsState>()(
         goals: s.goals,
         chartDrawings: s.chartDrawings,
         drawingMagnet: s.drawingMagnet,
+        chartFavorites: s.chartFavorites,
+        chartDockOpen: s.chartDockOpen,
       }),
     },
   ),

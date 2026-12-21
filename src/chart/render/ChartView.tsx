@@ -141,7 +141,8 @@ function limitsFor(model: ChartModel, mode: 'inspect' | 'navigate'): ViewportLim
   return {
     count: model.times.length,
     minSpan: Math.min(model.times.length, model.interval === 'day' ? 12 : 24),
-    rightRoom: mode === 'navigate' ? 4 : 0,
+    // Room after the last point; more when a series reaches ahead (Ichimoku's cloud).
+    rightRoom: mode === 'navigate' ? Math.max(4, (model.ahead ?? 0) + 2) : 0,
     edge: candles ? 0.6 : 0,
   };
 }
@@ -161,7 +162,13 @@ function shapeOf(
   const layout = layoutChart(model, width, height, options);
   const pane = model.panes[0];
   const series = pane?.series[0];
-  if (!pane || !series || series.kind === 'candles' || series.kind === 'histogram') {
+  if (
+    !pane ||
+    !series ||
+    series.kind === 'candles' ||
+    series.kind === 'histogram' ||
+    series.kind === 'cloud'
+  ) {
     return { xn: [], y: [] };
   }
   const plot = layout.panes[0];

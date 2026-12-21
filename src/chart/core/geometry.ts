@@ -16,6 +16,7 @@ export interface PathSink {
   lineTo(x: number, y: number): unknown;
   close(): unknown;
   addRect(rect: { x: number; y: number; width: number; height: number }): unknown;
+  addCircle?(x: number, y: number, r: number): unknown;
 }
 
 /**
@@ -53,9 +54,18 @@ function extendRange(values: readonly number[], a: number, b: number, r: number[
   }
 }
 
+/** The values a series is read by (crosshair, extremes, last value, range start). */
+export function seriesValues(s: Series): readonly number[] {
+  'worklet';
+  return s.kind === 'candles' ? s.close : s.kind === 'cloud' ? s.a : s.values;
+}
+
 function seriesRange(s: Series, a: number, b: number, r: number[], k = 1) {
   'worklet';
-  if (s.kind === 'candles') {
+  if (s.kind === 'cloud') {
+    extendRange(s.a, a, b, r);
+    extendRange(s.b, a, b, r);
+  } else if (s.kind === 'candles') {
     extendRange(s.low, a, b, r);
     extendRange(s.high, a, b, r);
   } else if (s.kind === 'histogram') {
@@ -85,7 +95,7 @@ export function firstVisible(pane: Pane, vp: Viewport, count: number): number {
   'worklet';
   const s = pane.series[0];
   if (!s) return 0;
-  const v = firstVisibleOf(s.kind === 'candles' ? s.close : s.values, vp, count);
+  const v = firstVisibleOf(seriesValues(s), vp, count);
   return isNum(v) ? v : 0;
 }
 
@@ -454,7 +464,10 @@ export function traceCandles(
   }
 }
 
-/** Bars from zero, split by sign. */
+/**
+ * Bars from zero, split by sign. With `soft` sinks, a bar smaller than the one before it (same
+ * sign) goes there instead: strong while the bars grow, pale while they fade.
+ */
 export function traceHistogram(
   up: PathSink,
   down: PathSink,
@@ -462,6 +475,8 @@ export function traceHistogram(
   vp: Viewport,
   plot: Rect,
   s: PaneScale,
+  upSoft?: PathSink,
+  downSoft?: PathSink,
 ): void {
   'worklet';
   const [a, b] = visibleIndices(vp, values.length);
@@ -473,13 +488,146 @@ export function traceHistogram(
     if (!isNum(v) || v === 0) continue;
     const x = xOf(i, vp, plot);
     const y = yOf(v, s);
-    (v > 0 ? up : down).addRect({
+    const prev = i > 0 ? values[i - 1] : NaN;
+    // TradingView's rule: above zero a fall is pale; below zero a rise is pale.
+    let sink = v > 0 ? up : down;
+    if (v > 0 && upSoft && isNum(prev) && prev > v) sink = upSoft;
+    if (v < 0 && downSoft && isNum(prev) && prev < v) sink = downSoft;
+    sink.addRect({
       x: x - w / 2,
       y: Math.min(y, y0),
       width: w,
       height: Math.max(0.5, Math.abs(y0 - y)),
     });
   }
+}
+
+/**
+ * A line coloured point by point: the segment ending at point i goes to `sinks[0]` when
+ * `tones[i]` is 1, `sinks[1]` when −1 and `sinks[2]` otherwise. Runs of one colour stay one
+ * path, so joins are smooth.
+ */
+export function traceTonedLine(
+  sinks: [PathSink, PathSink, PathSink],
+  values: readonly number[],
+  tones: readonly number[],
+  vp: Viewport,
+  plot: Rect,
+  s: PaneScale,
+): void {
+  'worklet';
+  const [a, b] = visibleIndices(vp, values.length);
+  let lastSink = -1;
+  let px = NaN;
+  let py = NaN;
+  for (let i = a; i <= b; i++) {
+    const v = values[i];
+    if (!isNum(v)) {
+      lastSink = -1;
+      px = NaN;
+      continue;
+    }
+    const x = xOf(i, vp, plot);
+    const y = yOf(v, s);
+    if (isNum(px)) {
+      const t = tones[i];
+      const k = t === 1 ? 0 : t === -1 ? 1 : 2;
+      if (k !== lastSink) sinks[k].moveTo(px, py);
+      sinks[k].lineTo(x, y);
+      lastSink = k;
+    }
+    px = x;
+    py = y;
+  }
+}
+
+/** Each visible point as a small dot (Parabolic SAR). */
+export function traceDots(
+  sink: PathSink,
+  values: readonly number[],
+  vp: Viewport,
+  plot: Rect,
+  s: PaneScale,
+  r: number,
+): void {
+  'worklet';
+  const [a, b] = visibleIndices(vp, values.length);
+  for (let i = a; i <= b; i++) {
+    const v = values[i];
+    if (!isNum(v)) continue;
+    const x = xOf(i, vp, plot);
+    const y = yOf(v, s);
+    if (sink.addCircle) sink.addCircle(x, y, r);
+    else sink.addRect({ x: x - r, y: y - r, width: 2 * r, height: 2 * r });
+  }
+}
+
+/**
+ * The area between two series, one closed shape per stretch where the same one is on top;
+ * a stretch ends exactly where the two cross (found on the drawn, straight segments).
+ */
+export function traceCloud(
+  up: PathSink,
+  down: PathSink,
+  a: readonly number[],
+  b: readonly number[],
+  vp: Viewport,
+  plot: Rect,
+  s: PaneScale,
+): void {
+  'worklet';
+  const [i0, i1] = visibleIndices(vp, Math.max(a.length, b.length));
+  // The current stretch: points along a (forward) and b (to be walked back).
+  let ax: number[] = [];
+  let ay: number[] = [];
+  let by: number[] = [];
+  let side = 0;
+  const flush = () => {
+    if (ax.length >= 2 && side !== 0) {
+      const sink = side > 0 ? up : down;
+      sink.moveTo(ax[0], ay[0]);
+      for (let k = 1; k < ax.length; k++) sink.lineTo(ax[k], ay[k]);
+      for (let k = ax.length - 1; k >= 0; k--) sink.lineTo(ax[k], by[k]);
+      sink.close();
+    }
+    ax = [];
+    ay = [];
+    by = [];
+  };
+  for (let i = i0; i <= i1; i++) {
+    const va = a[i];
+    const vb = b[i];
+    if (!isNum(va) || !isNum(vb)) {
+      flush();
+      side = 0;
+      continue;
+    }
+    const x = xOf(i, vp, plot);
+    const ya = yOf(va, s);
+    const yb = yOf(vb, s);
+    const now = va > vb ? 1 : va < vb ? -1 : 0;
+    if (ax.length > 0 && now !== 0 && side !== 0 && now !== side) {
+      // Crossing between the last point and this one, on the drawn segments.
+      const k = ax.length - 1;
+      const e0 = ay[k] - by[k];
+      const e1 = ya - yb;
+      const t = e0 / (e0 - e1);
+      const xm = ax[k] + (x - ax[k]) * t;
+      const ym = ay[k] + (ya - ay[k]) * t;
+      ax.push(xm);
+      ay.push(ym);
+      by.push(ym);
+      flush();
+      ax.push(xm);
+      ay.push(ym);
+      by.push(ym);
+    }
+    if (now !== 0) side = now;
+    ax.push(x);
+    ay.push(ya);
+    by.push(yb);
+  }
+  flush();
 }
 
 /** Highest and lowest finite value inside the window: [iMax, iMin] (−1 when none). */

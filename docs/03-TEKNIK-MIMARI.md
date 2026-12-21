@@ -103,7 +103,9 @@ Katmanlar, bağımlılık yönü yukarıdan aşağıya:
 | | `core/viewport.ts` | Görünen pencere (`from`–`to`, kesirli indeks): yakınlaştırma, kaydırma, sınırlar |
 | | `core/geometry.ts` | Değer→piksel, yol çizicileri (çizgi, alan, taban çizgisi bandı, mum, sütun); geniş veride M4 seyreltme |
 | | `core/timeAxis.ts` | İstanbul saatine göre zaman etiketleri; yıl > ay > hafta > gün > saat önceliğiyle çakışmasız seçim |
-| | `core/indicators.ts` | Gösterge kaydı: HO, ÜO, Bollinger, zirveden düşüş, RSI (yenisi tek kayıtla eklenir) |
+| | `core/ta.ts` | Pine'ın `ta.*` işlevleri, bütün seri üstünde: `sma`, `ema`, `rma`, `wma`, `highest`, `stdev`, `tr`, `atr`, `rsi`, `valuewhen`, `fixnan`… (`na` kuralları Pine'daki gibi) |
+| | `core/studies.ts` | Göstergelerin hesapları (MavilimW, OTT, SuperTrend, Ichimoku, MACD…), Pine kaynaklarından satır satır |
+| | `core/indicators.ts` | Gösterge kaydı: ad, grup, yer (fiyat / alt panel), parametreler ve sınırları, çıktılar (renk, ton, nokta, histogram), dolgular, ısınma gizleme, açıklama (yenisi tek kayıtla eklenir) |
 | | `core/stats.ts`, `core/markers.ts` | En yüksek/düşük, en derin düşüş, yıllık hız; işaretlerin çakışmadan yerleşmesi |
 | | `core/candles.ts` | Noktaları 1 sa / 4 sa / gün / hafta / ay mumlarına gruplar; her mum hangi noktalardan yapıldığını bilir |
 | | `core/drawings.ts` | Kullanıcı çizimleri: zaman/fiyat çapası, mıknatıs, tutamaçlar, isabet, taşıma, pozisyon ölçüleri ve sonucu, saklananın denetimi |
@@ -114,8 +116,12 @@ Katmanlar, bağımlılık yönü yukarıdan aşağıya:
 | | `render/paint.ts`, `render/drawLayer.ts` | Ortak boya yardımcıları; kullanıcı çizimleri katmanı (seriden sonra, imleçten önce) |
 | Bileşen | `render/ChartView.tsx` | Skia tuvali + Gesture Handler v3; iki etkileşim biçimi (aşağıda) |
 
-**Seri türleri:** çizgi (basamaklı olabilir), alan, taban çizgisi (TradingView "Baseline": bir
-seviyenin ya da serinin üstü yeşil, altı kırmızı), mum, sütun. Ölçek doğrusal, log ya da yüzde
+**Seri türleri:** çizgi (basamaklı olabilir; `tones` ile her parçası yükselen / düşen / yatay
+rengini alır; `dots` ile nokta), alan, taban çizgisi (TradingView "Baseline": bir
+seviyenin ya da serinin üstü yeşil, altı kırmızı), mum, sütun (histogramda `upSoft` /
+`downSoft` ile zayıflayan çubuk açık renk), bulut (`CloudSeries`: iki seri arası, üstteyken
+bir renk, alttayken öbürü; kesişme noktası tam hesaplanır). `ChartModel.ahead` son mumun
+ötesine taşan seri sayısıdır (Ichimoku); pencere o kadar sağa kaydırılabilir. Ölçek doğrusal, log ya da yüzde
 olabilir. Bir grafik birden çok bölmeden oluşabilir (ör. altta zirveden düşüş, RSI).
 
 **Göreli bölme ve karşılaştırma (Aşama 3):**
@@ -132,6 +138,13 @@ gösterimine uyar). Ekran yönü `expo-screen-orientation` ile açılır: ekrand
 satırına, aralıklar ve araçlar tek satıra geçer; yükseklik grafiğe kalır. Grafik türü, mum
 süresi, ölçek, göstergeler, karşılaştırmalar ve hedef çizgisi ayarlarda saklanır
 (`portfolioChart`, `assetChart`).
+
+**Alt panel ve göstergeler (§01 6.17.2):** `src/components/chart/ChartDock.tsx` aralıklar ve
+büyük düğmeler; Görünüm, Ölçek, Favoriler kartları düğmelerin üstünde açılır; katlanma durumu
+`chartDockOpen` ayarındadır. `src/components/chart/IndicatorUi.tsx` gösterge sayfası (arama,
+gruplar), ayar sayfası, lejant. Favoriler `chartFavorites` ayarında parametreleriyle durur
+(portföy ve varlık ortak, yedeğe girmez). `fullPortfolioModel` / `fullAssetModel` göstergeleri
+mumlardan (A/Y/D/K) hesaplar; her seçim `id:parametreler` anahtarıyla bir kez eklenir.
 
 **Çizim araçları (§01 6.17.1):** `ChartView`'in `drawings`, `tool`, `magnet`,
 `selectedDrawing` girdileri yalnızca `navigate` modunda çalışır. Parmak hareket ederken çizim

@@ -11,25 +11,17 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import {
-  ChevronLeft,
-  Info,
-  PenLine,
-  Ruler,
-  RotateCw,
-  SlidersHorizontal,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { ChevronLeft, RotateCw } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isIntradayPeriod, type CandlePeriod } from '@/chart/core/candles';
 import type { Drawing, DrawingKind } from '@/chart/core/drawings';
-import { INDICATORS } from '@/chart/core/indicators';
 import type { ScaleMode, Viewport } from '@/chart/core/types';
 import {
   candlesAllowed,
+  choiceKey,
   drawsBars,
   eventsOn,
   fullAssetModel,
@@ -40,14 +32,21 @@ import {
   type FullChart,
   type FullPalette,
   type IndicatorChoice,
-  type LegendItem,
 } from '@/chart/models/full';
 import { priceSpan, sourceIndex, sourceRange, visibleRange } from '@/chart/models/fullReading';
 import { markerId } from '@/chart/models/portfolio';
 import { ChartView, NO_SELECTION, type ChartSelection } from '@/chart/render/ChartView';
 import { pricesOf } from '@/chart/render/drawLayer';
 import { chartTheme } from '@/chart/render/theme';
+import { ChartDock } from '@/components/chart/ChartDock';
 import { DrawingPanel, DrawToolbar, QtySheet, toolOf } from '@/components/chart/DrawingBar';
+import {
+  ChartLegend,
+  IndicatorEditSheet,
+  IndicatorSheet,
+  labelOf,
+  offeredOn,
+} from '@/components/chart/IndicatorUi';
 import { TxnRow } from '@/components/history/TxnRow';
 import { useIntraday } from '@/components/home/useIntraday';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
@@ -79,15 +78,14 @@ import {
 import { useTheme } from '@/theme/ThemeProvider';
 import { alpha } from '@/theme/themes';
 import type { ThemeColors } from '@/theme/types';
-import { GUTTER, radius, space } from '@/theme/tokens';
+import { GUTTER, space } from '@/theme/tokens';
+import { INDICATORS } from '@/chart/core/indicators';
 import {
   AmountCurrency,
   ChangeBadge,
-  Chip,
   IconButton,
   ListRow,
   Money,
-  PressableScale,
   SegmentedControl,
   Sheet,
   Text,
@@ -152,18 +150,6 @@ const ASSET_PERIODS: { key: CandlePeriod; label: string }[] = [
 ];
 const SCALES: Record<ScaleMode, string> = { linear: 'Doğrusal', log: 'Log', percent: '%' };
 
-/** Indicator presets offered in the sheet. */
-const PRESETS: { key: string; choice: IndicatorChoice; assetOnly?: boolean }[] = [
-  { key: 'sma:20', choice: { id: 'sma', params: { n: 20 } } },
-  { key: 'sma:50', choice: { id: 'sma', params: { n: 50 } } },
-  { key: 'sma:200', choice: { id: 'sma', params: { n: 200 } } },
-  { key: 'ema:20', choice: { id: 'ema', params: { n: 20 } } },
-  { key: 'bollinger:20', choice: { id: 'bollinger', params: { n: 20, k: 2 } } },
-  { key: 'drawdown', choice: { id: 'drawdown' } },
-  { key: 'rsi:14', choice: { id: 'rsi', params: { n: 14 } }, assetOnly: true },
-];
-const keyOf = (c: IndicatorChoice) => (c.params?.n ? `${c.id}:${c.params.n}` : c.id);
-
 function fullPalette(colors: ThemeColors, dark: boolean): FullPalette {
   return {
     up: colors.up,
@@ -186,6 +172,17 @@ function fullPalette(colors: ThemeColors, dark: boolean): FullPalette {
     compare: [colors.market.bist, colors.market.crypto, colors.market.fund, colors.market.cash],
     goal: colors.accent2,
     cost: colors.textSecondary,
+    signal: {
+      blue: colors.market.us,
+      red: colors.down,
+      green: colors.up,
+      yellow: colors.market.crypto,
+      orange: colors.warning,
+      purple: colors.market.fund,
+      aqua: colors.market.cash,
+    },
+    cloudUp: alpha(colors.up, dark ? 0.16 : 0.14),
+    cloudDown: alpha(colors.down, dark ? 0.16 : 0.14),
   };
 }
 
@@ -233,7 +230,6 @@ function PortfolioFull() {
   const privacy = useSettings((s) => s.privacyMode);
   const goals = useSettings((s) => s.goals[view.portfolio.id]);
   const [range, setRange] = useState<HomeRange>('1Y');
-  const [sheet, setSheet] = useState(false);
   const [detail, setDetail] = useState<HistoryItem | null>(null);
   const [records, setRecords] = useState<{ title: string; items: HistoryItem[] } | null>(null);
 
@@ -360,19 +356,6 @@ function PortfolioFull() {
           setDetail(item);
         }}
       />
-      <IndicatorSheet
-        visible={sheet}
-        onClose={() => setSheet(false)}
-        prefs={prefs}
-        set={set}
-        asset={false}
-        compare={
-          mode === 'return' && !intradayRange
-            ? benchOptions.map((b) => ({ key: b.key, name: b.name }))
-            : null
-        }
-        goal={mode === 'value' && view.currency === 'TRY' && goals?.length ? goals[0].target : null}
-      />
       <FullLayout
         title={view.portfolio.name}
         top={
@@ -415,7 +398,22 @@ function PortfolioFull() {
             : 'Değer modunda mum yok: para girişi yükseliş gibi görünürdü. K/Z ya da Getiri % seç.'
         }
         scales={scalesFor(mode)}
-        onIndicators={() => setSheet(true)}
+        asset={false}
+        rangeNote="Portföy grafiğinde gün içi tepe ve dip yok: göstergenin yüksek ve düşük değerleri mumun kapanışlarından alınır."
+        sheetFooter={
+          <PortfolioExtras
+            prefs={prefs}
+            set={set}
+            compare={
+              mode === 'return' && !intradayRange
+                ? benchOptions.map((b) => ({ key: b.key, name: b.name }))
+                : null
+            }
+            goal={
+              mode === 'value' && view.currency === 'TRY' && goals?.length ? goals[0].target : null
+            }
+          />
+        }
         accessibilityLabel={`${view.portfolio.name} tam ekran grafiği`}
       />
     </AmountCurrency>
@@ -512,7 +510,6 @@ function AssetFull({ id }: { id: string }) {
   const setPrefs = useSettings((s) => s.setChartPrefs);
   const set = (p: Partial<FullChartPrefs>) => setPrefs('assetChart', p);
   const [range, setRange] = useState<HomeRange>('6A');
-  const [sheet, setSheet] = useState(false);
   const [detail, setDetail] = useState<HistoryItem | null>(null);
   const [records, setRecords] = useState<{ title: string; items: HistoryItem[] } | null>(null);
   const [days, setDays] = useState<{ id: string; days: DailyClose[] } | null>(null);
@@ -716,15 +713,6 @@ function AssetFull({ id }: { id: string }) {
           setDetail(item);
         }}
       />
-      <IndicatorSheet
-        visible={sheet}
-        onClose={() => setSheet(false)}
-        prefs={prefs}
-        set={set}
-        asset
-        compare={null}
-        goal={null}
-      />
       <FullLayout
         title={symbol}
         full={full}
@@ -742,7 +730,7 @@ function AssetFull({ id }: { id: string }) {
         candles={list.length > 1}
         candlesNote={null}
         scales={['linear', 'log', 'percent']}
-        onIndicators={() => setSheet(true)}
+        asset
         draw={{
           drawings,
           setDrawings: (next) => setDrawings(id, next),
@@ -779,7 +767,9 @@ function FullLayout({
   candles,
   candlesNote,
   scales,
-  onIndicators,
+  asset,
+  rangeNote,
+  sheetFooter,
   draw,
   periods = PERIODS,
   notice,
@@ -801,7 +791,12 @@ function FullLayout({
   candles: boolean;
   candlesNote: string | null;
   scales: ScaleMode[];
-  onIndicators: () => void;
+  /** An asset's price chart (all indicators) or the portfolio (overlays and the fall). */
+  asset: boolean;
+  /** Said under indicators that read highs and lows when the chart has none. */
+  rangeNote?: string;
+  /** More choices under the indicator list (comparisons, the goal line). */
+  sheetFooter?: ReactNode;
   draw?: DrawSetup;
   periods?: { key: CandlePeriod; label: string }[];
   /** A note under the legend (hourly data loading, illustrative…). */
@@ -815,6 +810,12 @@ function FullLayout({
   const landscape = width > height;
   const rotate = useRotation();
   const [ruler, setRuler] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [editing, setEditing] = useState<IndicatorChoice | null>(null);
+  const favorites = useSettings((s) => s.chartFavorites);
+  const setFavorites = useSettings((s) => s.setChartFavorites);
+  const dockOpen = useSettings((s) => s.chartDockOpen);
+  const setDockOpen = useSettings((s) => s.setChartDockOpen);
   // Drawing: the tools row is open, the tool in hand, the selected drawing, the quantity
   // sheet's drawing, and the colour new drawings take (the last one picked).
   const [drawMode, setDrawMode] = useState(false);
@@ -873,97 +874,6 @@ function FullLayout({
     }
   };
 
-  const rangeChips = ranges.map((r) => (
-    <PressableScale
-      key={r}
-      onPress={() => onRange(r)}
-      haptic="selection"
-      accessibilityRole="button"
-      accessibilityState={{ selected: r === range }}
-      accessibilityLabel={r}
-      style={{
-        paddingHorizontal: space.sm,
-        height: 30,
-        borderRadius: radius.pill,
-        justifyContent: 'center',
-        backgroundColor: r === range ? colors.accentSoft : 'transparent',
-      }}>
-      <Text variant="subhead" color={r === range ? colors.accent : colors.textSecondary}>
-        {r}
-      </Text>
-    </PressableScale>
-  ));
-  const tools = (
-    <>
-      {TYPES.map((t) => (
-        <Chip
-          key={t.key}
-          size="sm"
-          label={t.label}
-          selected={full.type === t.key}
-          onPress={() => {
-            if (t.key === 'candles' && !candles) {
-              if (candlesNote) toast.show({ message: candlesNote });
-              return;
-            }
-            set({ type: t.key });
-          }}
-          accessibilityLabel={
-            t.key === 'candles' && !candles
-              ? `Mum: ${candlesNote ?? 'yok'}`
-              : `Grafik türü: ${t.label}`
-          }
-        />
-      ))}
-      <Divider />
-      {full.type === 'candles'
-        ? periods.map((p) => (
-            <Chip
-              key={p.key}
-              size="sm"
-              label={p.label}
-              selected={prefs.period === p.key}
-              onPress={() => set({ period: p.key })}
-              accessibilityLabel={`Mum süresi: ${p.label}`}
-            />
-          ))
-        : null}
-      {full.type === 'candles' ? <Divider /> : null}
-      {scales.length > 1
-        ? scales.map((s) => (
-            <Chip
-              key={s}
-              size="sm"
-              label={SCALES[s]}
-              selected={full.scale === s}
-              onPress={() => set({ scale: s })}
-              accessibilityLabel={`Ölçek: ${SCALES[s]}`}
-            />
-          ))
-        : null}
-      {scales.length > 1 ? <Divider /> : null}
-      <Chip
-        size="sm"
-        icon={Ruler}
-        label="Cetvel"
-        selected={ruler}
-        onPress={() => setRuler((r) => !r)}
-        accessibilityLabel={ruler ? 'Cetveli kapat' : 'Cetvel: tek parmakla ölç'}
-      />
-      {draw ? (
-        <Chip
-          size="sm"
-          icon={PenLine}
-          label={drawings.length ? `Çiz (${drawings.length})` : 'Çiz'}
-          onPress={() => {
-            setDrawMode(true);
-            setRuler(false);
-          }}
-          accessibilityLabel="Çizim araçları: yatay, trend, kanal, uzun ve kısa pozisyon"
-        />
-      ) : null}
-    </>
-  );
   const drawRow = draw ? (
     <DrawToolbar
       tool={tool}
@@ -979,15 +889,35 @@ function FullLayout({
     />
   ) : null;
   const drawing = draw && drawMode;
-  const row = (children: ReactNode) => (
-    <ScrollView
-      horizontal
-      style={{ flexGrow: 0, flexShrink: 0 }}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: space.xs, alignItems: 'center', paddingHorizontal: GUTTER }}>
-      {children}
-    </ScrollView>
-  );
+  const count = full.model.times.length;
+  // The legend reads the crosshair's point, else the last point in view.
+  const legendAt = sel.cross ?? Math.max(0, Math.min(count - 1, Math.floor(vp.to + 1e-9)));
+  const setIndicators = (list: IndicatorChoice[]) => set({ indicators: list });
+  const editChoice = (next: IndicatorChoice) => {
+    if (!editing) return;
+    const k = choiceKey(editing);
+    setIndicators(prefs.indicators.map((c) => (choiceKey(c) === k ? next : c)));
+    setEditing(next);
+  };
+  const offered = favorites.filter((f) => INDICATORS[f.id] && offeredOn(INDICATORS[f.id], asset));
+  const dockFavorites = offered.map((f) => {
+    const key = choiceKey(f);
+    return {
+      key,
+      label: labelOf(f),
+      on: prefs.indicators.some((c) => choiceKey(c) === key),
+      color: full.legend.find((l) => l.id === key)?.color,
+    };
+  });
+  const flipFavorite = (key: string) => {
+    const f = offered.find((x) => choiceKey(x) === key);
+    if (!f) return;
+    setIndicators(
+      prefs.indicators.some((c) => choiceKey(c) === key)
+        ? prefs.indicators.filter((c) => choiceKey(c) !== key)
+        : [...prefs.indicators, f],
+    );
+  };
   const read = full.model.times.length > 0 ? reading(sel, vp) : null;
 
   return (
@@ -1018,11 +948,6 @@ function FullLayout({
         {/* On its side the modes sit in the title row, to leave the height to the chart. */}
         {landscape ? <View style={{ flex: 1 }}>{top}</View> : null}
         <IconButton
-          icon={SlidersHorizontal}
-          accessibilityLabel="Göstergeler ve karşılaştırma"
-          onPress={onIndicators}
-        />
-        <IconButton
           icon={RotateCw}
           accessibilityLabel={landscape ? 'Dikey çevir' : 'Yatay çevir'}
           onPress={() => void rotate(landscape)}
@@ -1051,7 +976,7 @@ function FullLayout({
           </>
         ) : null}
       </View>
-      <Legend items={full.legend} />
+      <ChartLegend items={full.legend} at={legendAt} onPress={setEditing} />
       {notice ? (
         <Text
           variant="caption"
@@ -1141,39 +1066,75 @@ function FullLayout({
           setQtyFor(null);
         }}
       />
-      {landscape ? (
-        <View style={{ paddingTop: space.xs }}>
-          {drawing
-            ? drawRow
-            : row(
-                <>
-                  {rangeChips}
-                  <Divider />
-                  {tools}
-                </>,
-              )}
-        </View>
+      {drawing ? (
+        <View style={{ paddingTop: space.xs }}>{drawRow}</View>
       ) : (
-        <View style={{ gap: space.xs, paddingTop: space.xs }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              paddingHorizontal: space.sm,
-            }}>
-            {rangeChips}
-          </View>
-          {drawing ? drawRow : row(tools)}
-        </View>
+        <ChartDock
+          ranges={ranges}
+          range={range}
+          onRange={onRange}
+          types={TYPES}
+          type={full.type}
+          onType={(t) => {
+            if (t === 'candles' && !candles) {
+              if (candlesNote) toast.show({ message: candlesNote });
+              return;
+            }
+            set({ type: t });
+          }}
+          periods={full.type === 'candles' ? periods : null}
+          period={prefs.period}
+          onPeriod={(p) => set({ period: p })}
+          scales={scales.map((k) => ({ key: k, label: SCALES[k] }))}
+          scale={full.scale}
+          onScale={(k) => set({ scale: k })}
+          indicatorCount={full.legend.filter((l) => l.choice).length}
+          onIndicators={() => setSheet(true)}
+          favorites={dockFavorites}
+          onFavorite={flipFavorite}
+          onEditFavorites={() => setSheet(true)}
+          ruler={ruler}
+          onRuler={() => setRuler((r) => !r)}
+          drawCount={draw ? drawings.length : null}
+          onDraw={() => {
+            setDrawMode(true);
+            setRuler(false);
+          }}
+          open={dockOpen}
+          onOpen={setDockOpen}
+          landscape={landscape}
+        />
       )}
+      <IndicatorSheet
+        visible={sheet}
+        onClose={() => setSheet(false)}
+        indicators={prefs.indicators}
+        onIndicators={setIndicators}
+        favorites={favorites}
+        onFavorites={setFavorites}
+        onEdit={(c) => {
+          setSheet(false);
+          setEditing(c);
+        }}
+        asset={asset}
+        footer={sheetFooter}
+      />
+      <IndicatorEditSheet
+        choice={editing}
+        onClose={() => setEditing(null)}
+        onChange={editChoice}
+        onRemove={() => {
+          if (editing) {
+            const k = choiceKey(editing);
+            setIndicators(prefs.indicators.filter((c) => choiceKey(c) !== k));
+          }
+          setEditing(null);
+        }}
+        favorites={favorites}
+        onFavorites={setFavorites}
+        note={rangeNote}
+      />
     </View>
-  );
-}
-
-function Divider() {
-  const { colors } = useTheme();
-  return (
-    <View style={{ width: 1, height: 18, backgroundColor: colors.border, marginHorizontal: 2 }} />
   );
 }
 
@@ -1185,36 +1146,6 @@ function BackButton() {
       accessibilityLabel="Geri"
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
     />
-  );
-}
-
-function Legend({ items }: { items: LegendItem[] }) {
-  if (items.length === 0) return null;
-  return (
-    <ScrollView
-      horizontal
-      style={{ flexGrow: 0, flexShrink: 0 }}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: space.md, paddingHorizontal: GUTTER, paddingTop: space.xs }}>
-      {items.map((l) => (
-        <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View
-            style={{
-              width: 14,
-              height: l.dash ? 0 : 3,
-              borderRadius: 2,
-              backgroundColor: l.dash ? 'transparent' : l.color,
-              borderTopWidth: l.dash ? 2 : 0,
-              borderStyle: 'dashed',
-              borderColor: l.color,
-            }}
-          />
-          <Text variant="caption" tone="secondary">
-            {l.name}
-          </Text>
-        </View>
-      ))}
-    </ScrollView>
   );
 }
 
@@ -1252,119 +1183,65 @@ function RecordsSheet({
   );
 }
 
-function IndicatorSheet({
-  visible,
-  onClose,
+/** The portfolio chart's extra lines: comparisons (Getiri) and the goal (Değer). */
+function PortfolioExtras({
   prefs,
   set,
-  asset,
   compare,
   goal,
 }: {
-  visible: boolean;
-  onClose: () => void;
   prefs: FullChartPrefs;
   set: (p: Partial<FullChartPrefs>) => void;
-  asset: boolean;
   /** Benchmarks that can be drawn (Getiri mode), or null when not offered. */
   compare: { key: string; name: string }[] | null;
   /** The first goal's target (Değer mode), or null. */
   goal: number | null;
 }) {
-  const [about, setAbout] = useState<string | null>(null);
-  const on = new Set(prefs.indicators.map(keyOf));
-  const toggle = (key: string, choice: IndicatorChoice) =>
-    set({
-      indicators: on.has(key)
-        ? prefs.indicators.filter((c) => keyOf(c) !== key)
-        : [...prefs.indicators, choice],
-    });
   return (
-    <Sheet
-      visible={visible}
-      onClose={onClose}
-      title="Göstergeler"
-      subtitle="Seçimler hatırlanır"
-      scroll>
-      <View style={{ gap: space.md }}>
-        <View>
-          {PRESETS.filter((p) => asset || !p.assetOnly).map((p) => {
-            const def = INDICATORS[p.choice.id];
-            const name = def.short({ ...p.choice.params });
-            return (
-              <ListRow
-                key={p.key}
-                title={p.choice.id === 'drawdown' ? name : `${def.name} · ${name}`}
-                subtitle={about === p.key ? def.about : undefined}
-                leading={
-                  <IconButton
-                    icon={Info as LucideIcon}
-                    size={32}
-                    variant="plain"
-                    accessibilityLabel={`${def.name} nedir?`}
-                    onPress={() => setAbout((a) => (a === p.key ? null : p.key))}
-                  />
-                }
-                trailing={
-                  <Toggle
-                    value={on.has(p.key)}
-                    onValueChange={() => toggle(p.key, p.choice)}
-                    accessibilityLabel={name}
-                  />
-                }
-              />
-            );
-          })}
+    <View style={{ gap: space.md }}>
+      {compare ? (
+        <View style={{ gap: space.xs }}>
+          <Text variant="overline" tone="secondary">
+            {'KARŞILAŞTIR · AYNI GÜN %0’DAN'}
+          </Text>
+          {compare.map((b) => (
+            <ListRow
+              key={b.key}
+              title={b.name}
+              trailing={
+                <Toggle
+                  value={prefs.compare.includes(b.key)}
+                  onValueChange={(v) =>
+                    set({
+                      compare: v
+                        ? [...prefs.compare, b.key]
+                        : prefs.compare.filter((k) => k !== b.key),
+                    })
+                  }
+                  accessibilityLabel={`${b.name} ile karşılaştır`}
+                />
+              }
+            />
+          ))}
         </View>
-        {!asset ? (
-          <Text variant="footnote" tone="tertiary">
-            Zirveden düşüş, portföyde getiri endeksiyle ölçülür: para yatırmak yükseliş sayılmaz.
-          </Text>
-        ) : null}
-        {compare ? (
-          <View style={{ gap: space.xs }}>
-            <Text variant="overline" tone="secondary">
-              {'KARŞILAŞTIR · AYNI GÜN %0’DAN'}
-            </Text>
-            {compare.map((b) => (
-              <ListRow
-                key={b.key}
-                title={b.name}
-                trailing={
-                  <Toggle
-                    value={prefs.compare.includes(b.key)}
-                    onValueChange={(v) =>
-                      set({
-                        compare: v
-                          ? [...prefs.compare, b.key]
-                          : prefs.compare.filter((k) => k !== b.key),
-                      })
-                    }
-                    accessibilityLabel={`${b.name} ile karşılaştır`}
-                  />
-                }
-              />
-            ))}
-          </View>
-        ) : !asset ? (
-          <Text variant="footnote" tone="tertiary">
-            Karşılaştırma Getiri % modunda, günlük aralıklarda çizilir.
-          </Text>
-        ) : null}
-        {goal !== null ? (
-          <ListRow
-            title="Hedef çizgisi"
-            subtitle={`İlk hedefin: Plan › Hedefler`}
-            trailing={
-              <Toggle
-                value={prefs.goal}
-                onValueChange={(v) => set({ goal: v })}
-                accessibilityLabel="Hedef çizgisi"
-              />
-            }
-          />
-        ) : null}
-      </View>
-    </Sheet>
+      ) : (
+        <Text variant="footnote" tone="tertiary">
+          Karşılaştırma Getiri % modunda, günlük aralıklarda çizilir.
+        </Text>
+      )}
+      {goal !== null ? (
+        <ListRow
+          title="Hedef çizgisi"
+          subtitle={`İlk hedefin: Plan › Hedefler`}
+          trailing={
+            <Toggle
+              value={prefs.goal}
+              onValueChange={(v) => set({ goal: v })}
+              accessibilityLabel="Hedef çizgisi"
+            />
+          }
+        />
+      ) : null}
+    </View>
   );
 }

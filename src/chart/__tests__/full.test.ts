@@ -163,6 +163,17 @@ const palette: FullPalette = {
   compare: ['c1', 'c2'],
   goal: 'goal',
   cost: 'cost',
+  signal: {
+    blue: 'blue',
+    red: 'red',
+    green: 'green',
+    yellow: 'yellow',
+    orange: 'orange',
+    purple: 'purple',
+    aqua: 'aqua',
+  },
+  cloudUp: 'cloudUp',
+  cloudDown: 'cloudDown',
 };
 
 function chart(): HomeChart {
@@ -243,8 +254,11 @@ describe('full-screen portfolio model', () => {
       12,
     );
     expect(f.model.markers?.[0].index).toBe(0); // the deposit is inside the first candle
-    // Lower panes carry their own title.
-    expect(f.legend.map((l) => l.name)).toEqual(['Portföy', 'BIST 100', 'HO 2']);
+    // Lower panes carry their own title; every indicator is in the legend with its reading.
+    expect(f.legend.map((l) => l.name)).toEqual(['Portföy', 'BIST 100', 'HO 2', 'Zirveden düşüş']);
+    expect(f.legend[3].read?.[0].values).toEqual(
+      f.model.panes[1].series[0].kind === 'baseline' ? f.model.panes[1].series[0].values : [],
+    );
   });
 });
 

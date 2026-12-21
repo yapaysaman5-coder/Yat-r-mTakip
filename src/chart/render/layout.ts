@@ -80,6 +80,9 @@ function seriesExtremes(series: Series): [number, number] {
   if (series.kind === 'candles') {
     scan(series.high);
     scan(series.low);
+  } else if (series.kind === 'cloud') {
+    scan(series.a);
+    scan(series.b);
   } else scan(series.values);
   return [lo, hi];
 }

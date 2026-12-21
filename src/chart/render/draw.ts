@@ -13,12 +13,16 @@ import {
   extremesIn,
   labelOf,
   paneScale,
+  seriesValues,
   traceArea,
   traceBand,
   traceCandles,
+  traceCloud,
+  traceDots,
   traceHistogram,
   traceLine,
   traceSide,
+  traceTonedLine,
   valueTicks,
   yOf,
   type PaneScale,
@@ -105,8 +109,30 @@ function drawSeries(
   switch (series.kind) {
     case 'line': {
       if (!(k === k)) return; // a comparison with nothing visible
+      const v = values ?? series.values;
+      if (series.dots) {
+        const b = Skia.PathBuilder.Make();
+        traceDots(b, v, vp, plot, s, Math.max(1.2, (series.width ?? 1.6) * 0.9));
+        canvas.drawPath(b.build(), fill(series.color));
+        return;
+      }
+      if (series.tones && series.toneColors) {
+        const sinks: [
+          ReturnType<typeof Skia.PathBuilder.Make>,
+          ReturnType<typeof Skia.PathBuilder.Make>,
+          ReturnType<typeof Skia.PathBuilder.Make>,
+        ] = [Skia.PathBuilder.Make(), Skia.PathBuilder.Make(), Skia.PathBuilder.Make()];
+        traceTonedLine(sinks, v, series.tones, vp, plot, s);
+        for (let t = 0; t < 3; t++) {
+          canvas.drawPath(
+            sinks[t].build(),
+            stroke(series.toneColors[t], series.width ?? 1.6, series.dash),
+          );
+        }
+        return;
+      }
       const b = Skia.PathBuilder.Make();
-      traceLine(b, values ?? series.values, vp, plot, s, series.step, k);
+      traceLine(b, v, vp, plot, s, series.step, k);
       canvas.drawPath(b.build(), stroke(series.color, series.width ?? 1.6, series.dash));
       return;
     }
@@ -197,7 +223,19 @@ function drawSeries(
     case 'histogram': {
       const up = Skia.PathBuilder.Make();
       const down = Skia.PathBuilder.Make();
-      traceHistogram(up, down, series.values, vp, plot, s);
+      const upSoft = series.upSoft ? Skia.PathBuilder.Make() : undefined;
+      const downSoft = series.downSoft ? Skia.PathBuilder.Make() : undefined;
+      traceHistogram(up, down, series.values, vp, plot, s, upSoft, downSoft);
+      canvas.drawPath(up.build(), fill(series.up));
+      canvas.drawPath(down.build(), fill(series.down));
+      if (upSoft && series.upSoft) canvas.drawPath(upSoft.build(), fill(series.upSoft));
+      if (downSoft && series.downSoft) canvas.drawPath(downSoft.build(), fill(series.downSoft));
+      return;
+    }
+    case 'cloud': {
+      const up = Skia.PathBuilder.Make();
+      const down = Skia.PathBuilder.Make();
+      traceCloud(up, down, series.a, series.b, vp, plot, s);
       canvas.drawPath(up.build(), fill(series.up));
       canvas.drawPath(down.build(), fill(series.down));
       return;
@@ -205,17 +243,17 @@ function drawSeries(
   }
 }
 
-/** The values a series is read by (crosshair, extremes, last value). */
-function readValues(series: Series): readonly number[] {
-  'worklet';
-  return series.kind === 'candles' ? series.close : series.values;
-}
+const readValues = seriesValues;
 
 /** The colour of a series at point i (baseline: by side of its base). */
 function colorAt(series: Series, i: number): string {
   'worklet';
   switch (series.kind) {
-    case 'line':
+    case 'line': {
+      if (!series.tones || !series.toneColors) return series.color;
+      const t = series.tones[i];
+      return series.toneColors[t === 1 ? 0 : t === -1 ? 1 : 2];
+    }
     case 'area':
       return series.color;
     case 'baseline': {
@@ -226,6 +264,8 @@ function colorAt(series: Series, i: number): string {
       return series.close[i] >= series.open[i] ? series.up : series.down;
     case 'histogram':
       return series.values[i] >= 0 ? series.up : series.down;
+    case 'cloud':
+      return series.a[i] >= series.b[i] ? series.up : series.down;
   }
 }
 
@@ -285,9 +325,18 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
     ClipOp.Intersect,
     true,
   );
+  // Fills and bars first (behind the price and the lines), then everything else in order.
+  const behind = (x: Series) => x.kind === 'cloud' || x.kind === 'histogram';
   pane.series.forEach((series, k) => {
+    if (!behind(series) || (isMain && k === 0)) return;
+    drawSeries(canvas, series, null, frame, plot, s);
+  });
+  pane.series.forEach((series, k) => {
+    if (behind(series) && !(isMain && k === 0)) return;
     const values =
-      isMain && k === 0 && series.kind !== 'candles' && series.kind !== 'histogram'
+      isMain &&
+      k === 0 &&
+      (series.kind === 'line' || series.kind === 'area' || series.kind === 'baseline')
         ? morphed(series.values, frame, plot, s)
         : null;
     drawSeries(
@@ -396,10 +445,12 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
     if (i >= 0) {
       const y = Math.max(plot.y + 8, Math.min(plot.y + plot.height - 8, yOf(values[i], s)));
       const c = colorAt(first, i);
-      const x = xOf(i, frame.vp, plot);
-      if (x >= plot.x && x <= plot.x + plot.width + 1 && !morphing) {
-        canvas.drawCircle(x, yOf(values[i], s), 5.5, fill(theme.surface));
-        canvas.drawCircle(x, yOf(values[i], s), 3.5, fill(c));
+      const ly = yOf(values[i], s);
+      // The last price as a faint short-dashed line across the plot (TradingView's price line).
+      if (ly >= plot.y && ly <= plot.y + plot.height && !morphing) {
+        const paint = stroke(c, 1, [2, 3]);
+        paint.setAlphaf(0.55);
+        canvas.drawLine(plot.x, ly, plot.x + plot.width, ly, paint);
       }
       pill(
         canvas,

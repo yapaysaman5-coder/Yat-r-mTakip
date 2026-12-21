@@ -21,16 +21,15 @@ import {
   type CandlePeriod,
   type Candles,
 } from '../core/candles';
-import { defaultParams, INDICATORS } from '../core/indicators';
-import type {
-  ChartModel,
-  HorizontalLine,
-  LineSeries,
-  Pane,
-  ScaleMode,
-  Series,
-  ValueFormat,
-} from '../core/types';
+import {
+  closeBars,
+  INDICATORS,
+  paramsOf,
+  type Bars,
+  type Hue,
+  type IndicatorDef,
+} from '../core/indicators';
+import type { ChartModel, LineSeries, Pane, ScaleMode, Series, ValueFormat } from '../core/types';
 import { eventMarkers, type PortfolioPalette } from './portfolio';
 
 export type ChartType = 'line' | 'area' | 'candles';
@@ -38,6 +37,12 @@ export type ChartType = 'line' | 'area' | 'candles';
 export interface IndicatorChoice {
   id: string;
   params?: Record<string, number>;
+}
+
+/** One key per indicator and parameters ("sma:50", "mavilimw:3,5"). */
+export function choiceKey(c: IndicatorChoice): string {
+  const values = Object.values(paramsOf(c.id, c.params));
+  return values.length ? `${c.id}:${values.join(',')}` : c.id;
 }
 
 export interface FullPalette extends PortfolioPalette {
@@ -51,6 +56,11 @@ export interface FullPalette extends PortfolioPalette {
   goal: string;
   /** Cost line on an asset. */
   cost: string;
+  /** The named colours indicators ask for (MavilimW's blue, red and yellow…). */
+  signal: Record<Exclude<Hue, 'auto'>, string>;
+  /** Fills between two indicator lines (Ichimoku's cloud, AlphaTrend's band). */
+  cloudUp: string;
+  cloudDown: string;
 }
 
 /** A comparison series on the chart's points (a benchmark's closes). */
@@ -65,6 +75,12 @@ export interface LegendItem {
   name: string;
   color: string;
   dash?: boolean;
+  /** An indicator's lines, read at the crosshair (or the last point) in the legend. */
+  read?: { name: string; color: string; values: readonly number[] }[];
+  /** How those values are written. */
+  format?: ValueFormat;
+  /** The indicator this item stands for (the screen edits or removes it from here). */
+  choice?: IndicatorChoice;
 }
 
 export interface FullChart {
@@ -139,81 +155,152 @@ export function eventsOn(grid: Pick<Grid, 'pointOf'>, events: readonly ChartEven
   return out;
 }
 
+/** How many points the longest series reaches past the last time. */
+function aheadOf(panes: readonly Pane[], count: number): number {
+  let most = 0;
+  for (const p of panes)
+    for (const s of p.series) {
+      const n =
+        s.kind === 'candles' ? s.close.length : s.kind === 'cloud' ? s.a.length : s.values.length;
+      most = Math.max(most, n - count);
+    }
+  return most;
+}
+
 /** Drawn point of a chart point (-1 when it is not drawn). */
 export const pointOf = (full: Pick<FullChart, 'candles'>, i: number) =>
   full.candles ? candleOf(full.candles, i) : i;
 
+/**
+ * Indicators over the drawn bars: lines (and fills) over the price, or panes of their own
+ * below it. `bars(def)` gives each indicator its input.
+ */
 function addIndicators(
   main: Pane,
   panes: Pane[],
   legend: LegendItem[],
   choices: readonly IndicatorChoice[],
-  source: (id: string) => number[],
+  bars: (def: IndicatorDef) => Bars,
   palette: FullPalette,
 ) {
   let colorIndex = 0;
+  const seen = new Set<string>();
   for (const choice of choices) {
     const def = INDICATORS[choice.id];
     if (!def) continue;
-    const params = { ...defaultParams(def.id), ...choice.params };
-    const outputs = def.compute(source(def.id), params);
+    const key = choiceKey(choice);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const params = paramsOf(def.id, choice.params);
+    const outputs = def.compute(bars(def), params);
     const name = def.short(params);
-    const key = `${def.id}:${Object.values(params).join(',')}`;
-    if (def.place === 'main') {
-      const color = palette.overlays[colorIndex++ % palette.overlays.length];
-      outputs.forEach((o, k) => {
-        const edge = outputs.length === 3 && k !== 1; // bands: dashed edges
-        main.series.push({
-          kind: 'line',
-          id: `${key}:${o.id}`,
+    const usesAuto = outputs.some(
+      (o) => (!o.color || o.color === 'auto') && !o.tones && o.style !== 'histogram',
+    );
+    const auto = usesAuto ? palette.overlays[colorIndex++ % palette.overlays.length] : palette.line;
+    const hue = (h?: Hue) => (!h || h === 'auto' ? auto : palette.signal[h]);
+    const colorOf = (o: (typeof outputs)[number]) =>
+      o.style === 'histogram' ? palette.up : o.toneColors ? hue(o.toneColors[0]) : hue(o.color);
+
+    const lines: Series[] = [];
+    const back: Series[] = [];
+    for (const o of outputs) {
+      const id = `${key}:${o.id}`;
+      if (o.style === 'histogram') {
+        back.push({
+          kind: 'histogram',
+          id,
           values: o.values,
-          color,
-          width: edge ? 1 : 1.4,
-          dash: edge ? [4, 4] : undefined,
+          up: palette.up,
+          down: palette.down,
+          upSoft: palette.upFill,
+          downSoft: palette.downFill,
         });
+        continue;
+      }
+      lines.push({
+        kind: 'line',
+        id,
+        values: o.values,
+        color: hue(o.color),
+        width: o.width ?? 1.4,
+        dash: o.dash ? [4, 4] : undefined,
+        dots: o.style === 'dots' || undefined,
+        tones: o.tones,
+        toneColors: o.toneColors
+          ? [hue(o.toneColors[0]), hue(o.toneColors[1]), hue(o.toneColors[2])]
+          : undefined,
       });
-      legend.push({ id: key, name, color });
+    }
+    for (const f of def.fills ?? []) {
+      const a = outputs.find((o) => o.id === f.a);
+      const b = outputs.find((o) => o.id === f.b);
+      if (!a || !b) continue;
+      const fillOf = (c: 'green' | 'red') => (c === 'green' ? palette.cloudUp : palette.cloudDown);
+      back.push({
+        kind: 'cloud',
+        id: `${key}:fill:${f.a}:${f.b}`,
+        a: a.values,
+        b: b.values,
+        up: fillOf(f.up),
+        down: fillOf(f.down),
+      });
+    }
+    const format: ValueFormat =
+      def.place === 'main' || def.format === 'same'
+        ? main.format
+        : def.format === 'percent'
+          ? { kind: 'percent' }
+          : { kind: 'number', decimals: def.decimals ?? 2 };
+    const read = outputs
+      .filter((o) => o.style !== 'histogram' || outputs.length === 1)
+      .map((o) => ({ name: o.name, color: colorOf(o), values: o.values }));
+
+    if (def.place === 'main') {
+      main.series.push(...back, ...lines);
+      legend.push({ id: key, name, color: colorOf(outputs[0]), read, format, choice });
       continue;
     }
-    const values = outputs[0]?.values ?? [];
-    const format: ValueFormat =
-      def.format === 'percent' ? { kind: 'percent' } : { kind: 'number', decimals: 0 };
-    const series: Series =
+    // The fall from the peak: a red area under zero.
+    const series: Series[] =
       def.id === 'drawdown'
-        ? {
-            kind: 'baseline',
-            id: key,
-            values,
-            base: 0,
-            up: palette.down,
-            down: palette.down,
-            upFill: palette.downFill,
-            downFill: palette.downFill,
-            width: 1.4,
-          }
-        : {
-            kind: 'line',
-            id: key,
-            values,
-            color: palette.overlays[colorIndex++ % palette.overlays.length],
-            width: 1.4,
-          };
-    const lines: HorizontalLine[] =
-      def.id === 'rsi'
         ? [
-            { id: 'rsi70', value: 70, color: palette.base, dash: [3, 4] },
-            { id: 'rsi30', value: 30, color: palette.base, dash: [3, 4] },
+            {
+              kind: 'baseline',
+              id: key,
+              values: outputs[0]?.values ?? [],
+              base: 0,
+              up: palette.down,
+              down: palette.down,
+              upFill: palette.downFill,
+              downFill: palette.downFill,
+              width: 1.4,
+            },
           ]
-        : [];
+        : [...lines, ...back];
+    const color = def.id === 'drawdown' ? palette.down : colorOf(outputs[0]);
     panes.push({
       id: key,
       weight: 0.3,
       format,
-      series: [series],
-      include: def.id === 'rsi' ? [0, 100] : [0],
-      lines,
+      series,
+      include: def.bounds ?? [],
+      lines: (def.levels ?? []).map((v) => ({
+        id: `${key}:level:${v}`,
+        value: v,
+        color: palette.base,
+        dash: [3, 4],
+      })),
       lastValue: true,
       title: name,
+    });
+    legend.push({
+      id: key,
+      name,
+      color,
+      read: def.id === 'drawdown' ? [{ name: 'Düşüş', color, values: read[0].values }] : read,
+      format,
+      choice,
     });
   }
 }
@@ -358,18 +445,25 @@ export function fullPortfolioModel(c: HomeChart, o: FullPortfolioOptions): FullC
   const panes: Pane[] = [main];
   const units = grid.at(c.units);
   // The fall from the peak is measured on the return index: deposits are not rises.
+  const priceBars: Bars = grid.candles ?? closeBars(drawn);
   addIndicators(
     main,
     panes,
     legend,
     o.indicators,
-    (id) => (id === 'drawdown' ? units : drawn),
+    (def) => (def.id === 'drawdown' ? closeBars(units) : priceBars),
     palette,
   );
 
   const markers = o.events?.length ? eventMarkers(eventsOn(grid, o.events), palette) : undefined;
   return {
-    model: { times: grid.times, interval: c.interval, panes, markers },
+    model: {
+      times: grid.times,
+      interval: c.interval,
+      panes,
+      markers,
+      ahead: aheadOf(panes, grid.times.length),
+    },
     type,
     scale: main.scale ?? 'linear',
     candles: grid.candles,
@@ -489,10 +583,23 @@ export function fullAssetModel(days: readonly DailyClose[], o: FullAssetOptions)
   if (cost !== null)
     legend.push({ id: 'cost', name: 'Ortalama maliyet', color: palette.cost, dash: true });
   const panes: Pane[] = [main];
-  addIndicators(main, panes, legend, o.indicators, () => drawn, palette);
+  // A line chart reads the days' own highs and lows where they are stored.
+  const priceBars: Bars = grid.candles ?? {
+    open: days.map((d) => d.open ?? d.close),
+    high: days.map((d) => d.high ?? d.close),
+    low: days.map((d) => d.low ?? d.close),
+    close: drawn,
+  };
+  addIndicators(main, panes, legend, o.indicators, () => priceBars, palette);
   const markers = o.events?.length ? eventMarkers(eventsOn(grid, o.events), palette) : undefined;
   return {
-    model: { times: grid.times, interval: bars ? 'intraday' : 'day', panes, markers },
+    model: {
+      times: grid.times,
+      interval: bars ? 'intraday' : 'day',
+      panes,
+      markers,
+      ahead: aheadOf(panes, grid.times.length),
+    },
     type,
     scale: o.scale,
     candles: grid.candles,

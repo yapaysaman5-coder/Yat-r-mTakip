@@ -801,8 +801,9 @@ Kod: `src/domain/intraday.ts` (hesap), `src/data/service/intraday.ts` (fiyatlar)
 ### 18.9 Tam Ekran Grafik
 
 Kod: `src/chart/core/candles.ts` (mumlar), `src/chart/models/full.ts` (çizim modeli),
-`src/chart/models/fullReading.ts` (üst bilgi), `src/app/grafik.tsx` (ekran). Testler:
-`src/chart/__tests__/full.test.ts`.
+`src/chart/models/fullReading.ts` (üst bilgi), `src/app/grafik.tsx` (ekran),
+`src/components/chart/ChartDock.tsx` (alt panel), `src/components/chart/IndicatorUi.tsx`
+(gösterge sayfası, ayarlar, lejant). Testler: `src/chart/__tests__/full.test.ts`.
 
 Ana karttaki ve varlık sayfasındaki genişlet düğmesiyle açılır. Tek parmak pencereyi kaydırır,
 iki parmak yakınlaştırır, basılı tutmak noktayı okur, çift dokunmak hepsini gösterir. Cetvel
@@ -855,20 +856,7 @@ mumlar çizilir ve bu yazılır. Örnek portföy ve web önizlemesi temsili çub
 Hesap §18.4 ve §18.5'tekiyle aynıdır: K/Z'ye para hareketi girmez, getiri zaman ağırlıklıdır.
 Varlıkta fiyattan okunur: `fiyat(b) − fiyat(a)`, `fiyat(b) / fiyat(a) − 1`.
 
-**Göstergeler** (`src/chart/core/indicators.ts`)
-
-| Gösterge | Formül | Yer |
-|---|---|---|
-| Hareketli ortalama (HO n) | Son `n` değerin ortalaması | Fiyatın üstünde |
-| Üssel ortalama (ÜO n) | `e(t) = e(t−1) + k × (v(t) − e(t−1))`, `k = 2/(n+1)`; ilk değer HO n | Fiyatın üstünde |
-| Bollinger (BB n) | HO n ± 2 × standart sapma (son `n` değer) | Fiyatın üstünde |
-| Zirveden düşüş | `v(t) / max(v(0..t)) − 1` | Alt panel |
-| RSI n (yalnız varlık) | Wilder ortalamasıyla `100 − 100 / (1 + ort. artış / ort. azalış)`; 30 ve 70 çizgili | Alt panel |
-
-- Göstergeler grafiğin çizdiği noktalarla hesaplanır: mum seçiliyse mum kapanışlarıyla.
-- Portföyde **zirveden düşüş**, değerle değil birim değerle (`U`) ölçülür. Para yatırmak
-  yükseliş, çekmek düşüş sayılmaz.
-- Göstergeler geçmişi anlatır; al-sat sinyali olarak sunulmaz.
+**Göstergeler:** 28 gösterge; formüller ve doğrulama §18.11'dedir.
 
 **Karşılaştırma (Getiri modu)**
 
@@ -937,6 +925,101 @@ parmağın fiyatı kalır.
 **Saklama.** Çizimler ayarlarda varlık kimliğine göre durur (`chartDrawings`) ve yedeğe girer.
 Geri yüklemede her çizim denetlenir (`cleanDrawings`): türü, nokta sayısı, sonlu ve pozitif
 fiyatlar; bozuk olan atlanır. Her şeyi sıfırla çizimleri de siler.
+
+### 18.11 Göstergeler
+
+Kod: `src/chart/core/ta.ts` (Pine'ın `ta.*` işlevleri), `src/chart/core/studies.ts` (göstergeler),
+`src/chart/core/indicators.ts` (liste, parametreler, gösterim), `src/chart/models/full.ts`
+(grafiğe ekleme). Testler: `src/chart/__tests__/studies.test.ts`. Bağımsız kontrol:
+`scripts/pine/emulator.py`.
+
+**Kural:** Her gösterge yayımlanmış Pine Script kaynağından (ya da TradingView'in aynı adlı
+yerleşik göstergesinden) satır satır yazılmıştır. Grafikteki çizgi bu hesabın kendisidir;
+görsel bir yaklaşık değil.
+
+**Girdi.** Mumlar (A/Y/D/K). Varlıkta günlük veya saatlik çubuklar; portföyde mum yoksa her
+noktanın A = Y = D = K = değerdir (gün içi tepe ve dip bilinmez). Hacim tutulmadığı için hacim
+isteyen gösterge ya da mod yoktur.
+
+**Pine kuralları** (`ta.ts`):
+
+- `na` içeren bir pencere `na` verir (`sma`, `wma`, `highest`, `stdev`…).
+- `ema` ve `rma` ilk `n` sonlu değerin basit ortalamasıyla başlar; `ema` için `α = 2/(n+1)`,
+  `rma` (Wilder) için `α = 1/n`.
+- Sıfıra bölme `na`; `na` ile karşılaştırma yanlış; `nz(x)` `na` yerine 0.
+- `ta.tr` değişkeni ilk mumda `na`dır; `ta.atr` ilk mumda `Y − D` kullanır.
+- `stdev` nüfus standart sapmasıdır (`n`'e bölünür). `valuewhen(koşul, x, k)`: koşulun doğru
+  olduğu sondan `k`'ncı mumdaki `x`. `fixnan`: `na` yerine son geçerli değer.
+
+**MavilimW ailesi** (fikir @mavilim0732; Pine: Kıvanç Özbilgiç)
+
+| Gösterge | Hesap |
+|---|---|
+| MavilimW (3, 5) | `M1 = wma(K, 3)`, `M2 = wma(M1, 5)`, `M3 = wma(M2, 8)`, `M4 = wma(M3, 13)`, `M5 = wma(M4, 21)`, `MAVW = wma(M5, 34)`. Uzunluklar Fibonacci gibi büyür. Renk: önceki değerden büyükse mavi, küçükse kırmızı, eşitse sarı |
+| MavW Ortalamaları | MavilimW'nin üç kopyası: `max(K[1], Y)` üstünde UBYZ, `K` üstünde MAVW, `min(K[1], D)` üstünde ABYZ |
+| A2MK (10, 6) | `orta = (max(K[1], Y) + min(K[1], D)) / 2`, `SR1 = ema(orta, 10)`; `k4 = ema(highest(SR1, 3), 6)`, `k5 = ema(lowest(SR1, 3), 6)`; sarı çizgi `SR1 > k4` ise `k5`, değilse `k4`. Alt panelde, fiyatın biriminde |
+| TrendStop (14) | `MACD = ema(K, 12) − ema(K, 26)`; +DI / −DI `rma(…, 14)` ile. `MACD > 0` ve `+DI > −DI` olan son mumun kapanışı yeşil çizgi; kırmızı çizgi bunun %2,5 altı. Orijinalin "normal" modu (VWAP modu hacim ister) |
+
+MavilimW ilk 78 mumda çizilmez: altı ortalamanın ısınması `3 + 5 + 8 + 13 + 21 + 34 − 6`.
+
+**Anıl Özekşi ve Kıvanç Özbilgiç**
+
+| Gösterge | Hesap |
+|---|---|
+| OTT (2, %1,4) | Destek: VAR ortalaması, `VAR = α·|CMO9|·K + (1 − α·|CMO9|)·VAR[1]`, `α = 2/(n+1)`, CMO9 son 9 mumun artış ve azalış toplamından. İzleyen stop: yükselişte `VAR × (1 − %/100)` (aşağı inmez), düşüşte `VAR × (1 + %/100)` (yukarı çıkmaz); VAR karşı stopu geçince yön döner. `OTT = stop × (200 ± %) / 200` (VAR stopun üstündeyse +). Orijinal gibi iki mum kaydırılarak (`OTT[2]`) çizilir |
+| MOST (3, %2) | `ema(K, 3)` ve aynı izleyen stop (kaydırma yok) |
+| HOTT · LOTT (2, %0,6, 10, 10) | OTT'nin `highest(Y, 10)` ve `lowest(D, 10)` üstünde hesaplanmışı |
+| AlphaTrend (1, 14) | `ATR = sma(tr, 14)`; `RSI(14) ≥ 50` ise `max(D − ATR, AT[1])`, değilse `min(Y + ATR, AT[1])` (ilk değer `nz` ile 0). AT ile iki mum öncesi `AT[2]` arası yeşil / kırmızı dolgu. Orijinalin "hacim yok" modu (varsayılan mod MFI ister) |
+| SuperTrend (10, 3) | `orta = (Y + D) / 2`; alt bant `orta − 3·ATR10` (önceki kapanış üstündeyse yükselir, inmez), üst bant `orta + 3·ATR10` (inmez gibi tersine). Kapanış karşı bandı geçince yön döner; yükselişte yalnız alt bant (yeşil), düşüşte yalnız üst bant (kırmızı) çizilir |
+| Tillson T3 (8, 0,7) | Kaynak `(Y + D + 2K) / 4`; altı kez arka arkaya `ema(·, 8)`; `T3 = c1·e6 + c2·e5 + c3·e4 + c4·e3`, `c1 = −a³`, `c2 = 3a² + 3a³`, `c3 = −6a² − 3a − 3a³`, `c4 = 1 + 3a + a³ + 3a²`. Yükselirken yeşil, düşerken kırmızı |
+| İzleyen stop | `valuewhen(D > D[1], D[1], 1)`: dibi yükselen sondan ikinci mumun önceki dibi |
+
+**Ortalamalar, bantlar, bulut** (TradingView yerleşikleri)
+
+| Gösterge | Hesap |
+|---|---|
+| HO n / ÜO n / WMA n | `sma`, `ema`, `wma` (ağırlıklar 1…n) |
+| Hull (HMA n) | `wma(2·wma(K, n/2) − wma(K, n), √n)` (yarım ve kök aşağı yuvarlanır) |
+| Bollinger (20, 2) | `sma(K, 20) ± 2·stdev(K, 20)` |
+| Keltner (20, 2) | `ema(K, 20) ± 2·atr(10)` |
+| Donchian (20) | `highest(Y, 20)`, `lowest(D, 20)`, ortası |
+| Ichimoku (9, 26, 52, 26) | Dönüşüm ve taban: dönemin `(en yüksek + en düşük) / 2`'si. Öncü A = `(dönüşüm + taban) / 2`, öncü B = 52 mumun ortası; ikisi 25 mum ileri çizilir (son mumun ötesine taşar). Gecikmeli = kapanış 25 mum geri. A > B yeşil, A < B kırmızı bulut; kesişme noktası tam hesaplanır |
+| Parabolik SAR (0,02, 0,02, 0,2) | Pine `ta.sar` adım adım; noktalarla |
+
+**Osilatörler** (alt panel, yalnız varlıkta)
+
+| Gösterge | Hesap |
+|---|---|
+| RSI 14 | `rma` ile ortalama artış `u` ve azalış `d`; `d = 0` ise 100, `u = 0` ise 0, değilse `100 − 100 / (1 + u/d)`. 70 / 30 çizgili |
+| MACD (12, 26, 9) | `ema12 − ema26`, sinyal `ema(MACD, 9)`, çubuk `MACD − sinyal`. Çubuk 0'ın üstünde büyürken koyu yeşil, küçülürken açık; altında büyürken koyu kırmızı, küçülürken açık |
+| Stokastik (14, 1, 3) | `%K = sma(100·(K − lowest(D, 14)) / (highest(Y, 14) − lowest(D, 14)), 1)`, `%D = sma(%K, 3)`. 80 / 20 |
+| Stokastik RSI (3, 3, 14, 14) | Stokastik formülü RSI 14'ün üstünde; `%K = sma(·, 3)`, `%D = sma(%K, 3)` |
+| ADX · DMI (14, 14) | +DM / −DM ilk mumda `na`; `+DI = 100·rma(+DM)/rma(TR)`; `ADX = 100·rma(|+DI − −DI| / (+DI + −DI), 14)`. 25 çizgili |
+| CCI 20 | `(t − sma(t)) / (0,015 · ortalama mutlak sapma)`, `t = (Y + D + K) / 3`. ±100 |
+| Williams %R 14 | `100·(K − highest(Y)) / (highest(Y) − lowest(D))`, 0 ile −100 arası. −20 / −80 |
+| ATR 14 | `rma(tr, 14)` |
+
+**Risk:** Zirveden düşüş `v(t) / max(v(0..t)) − 1`. Portföyde birim değer (`U`) ile ölçülür;
+para girişi yükseliş, çıkışı düşüş sayılmaz.
+
+**Gösterim (değerler değişmez, yalnızca gizlenir):**
+
+- Isınmamış mumlar (`na`) çizilmez; lejantta değer yazılmaz.
+- OTT, HOTT · LOTT: VAR, Pine'daki `nz` yüzünden 0'dan başlar. İlk değerin VAR'daki payı
+  (`Π(1 − α·|CMO|)`) %0,1'in altına inene kadar çizgi gizlenir.
+- AlphaTrend: `nz` kaynaklı baştaki 0'lar gizlenir.
+- Parametreler sınırlar içine kırpılır (örn. HO en çok 400 mum); aynı gösterge aynı parametrelerle
+  iki kez eklenemez.
+
+**Doğrulama.** `scripts/pine/emulator.py` Pine'ın çalışma modelini (her mumda bir kez, `x[1]`
+geçmişi, `var` ve `nz`) Python'da ayrıca kurar ve göstergeleri orijinal kaynakların yapısıyla,
+TypeScript koduna bakmadan yeniden hesaplar. `scripts/pine/fixture.py` 300 mumluk sabit bir
+seriden 49 çıktının örneklerini `src/chart/__tests__/fixtures/pine-studies.json`'a yazar; test
+her örneği 10⁻⁹ göreli farkla karşılaştırır. Ayrıca elle hesaplanmış küçük örnekler (HO, ÜO,
+RSI, ATR, `valuewhen`, `fixnan`, Stokastik) ve davranış testleri (MavilimW 78. mumda başlar,
+SuperTrend tek taraflı, Ichimoku 25 mum ileride) vardır.
+
+Göstergeler geçmişi ölçer ve anlatır; al-sat önerisi değildir.
 
 ## 19. Döviz Varlığı (20 Aralık 2026)
 

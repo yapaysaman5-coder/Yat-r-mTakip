@@ -5,3 +5,4 @@ package-lock.json
 docs
 *.md
 src/data/market/__tests__/fixtures
+src/chart/__tests__/fixtures
