@@ -147,6 +147,17 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 5,
+    description: 'Download again the coins that only CoinGecko lists: their days get a range now',
+    // CoinGecko gave closes only; its last 90 days now take their range from hourly prices.
+    sql: `
+      UPDATE price_sync SET first_date = NULL, last_date = NULL
+      WHERE source = 'coingecko' AND asset_id IN (
+        SELECT asset_id FROM price_daily WHERE high IS NULL GROUP BY asset_id HAVING COUNT(*) > 3
+      );
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -101,6 +101,11 @@ export interface MarketSource {
    * A session that has not opened yet gives no bars (not an error).
    */
   bars?(ref: string, span: IntradaySpan, from: number, http: Http): Promise<Bar[]>;
+  /**
+   * Real 4-hour candles from `from` on (open time, UTC 4-hour boundaries), for a source whose
+   * hourly bars are only hourly prices (CoinGecko): its 4-hour candles keep the true range.
+   */
+  candles4h?(ref: string, from: number, http: Http): Promise<Bar[]>;
 }
 
 /** Fetches a URL and returns the body text; throws a MarketError on any failure. */

@@ -457,6 +457,13 @@ function candleLabel(full: FullChart, k: number): string {
 }
 
 /** One candle's open, high, low and close; in Getiri mode only the candle's own return. */
+/** Decimals for a price: 2 from 1 up, 4 down to 0,01, below that four significant digits. */
+function priceDigits(v: number): number {
+  if (!(v > 0) || v >= 1) return 2;
+  if (v >= 0.01) return 4;
+  return Math.min(10, Math.ceil(-Math.log10(v)) + 3);
+}
+
 function CandleOhlc({ full, k, mode }: { full: FullChart; k: number; mode: ChartMode | 'price' }) {
   const c = full.candles!;
   const open = c.open[k];
@@ -478,7 +485,14 @@ function CandleOhlc({ full, k, mode }: { full: FullChart; k: number; mode: Chart
       ) : (
         parts.map(([l, v]) => (
           <Text key={l} variant="footnote" tone="secondary">
-            {l} <Money value={v} variant="numS" tone="primary" sensitive={mode !== 'price'} />
+            {l}{' '}
+            <Money
+              value={v}
+              variant="numS"
+              tone="primary"
+              sensitive={mode !== 'price'}
+              decimals={mode === 'price' ? priceDigits(Math.abs(close)) : undefined}
+            />
           </Text>
         ))
       )}
@@ -565,7 +579,8 @@ function AssetFull({ id }: { id: string }) {
   const dates = list.map((d) => d.date);
   const index = new Map(dates.map((d, i) => [d, i]));
   const loaded = bars?.id === id ? bars : null;
-  const hourBars = hourly && loaded?.data ? loaded.data.bars : null;
+  const fourBars = prefs.period === 'hour4' ? loaded?.data?.four : undefined;
+  const hourBars = hourly && loaded?.data ? (fourBars?.length ? fourBars : loaded.data.bars) : null;
   const onBars = drawsBars({ type: prefs.type, period: prefs.period, bars: hourBars });
   // A record's point: its day, or with hourly bars the bar it fell in.
   const pointOfRecord = (ts: string): number | undefined => {
@@ -632,7 +647,9 @@ function AssetFull({ id }: { id: string }) {
           : 'Saatlik veriler alınamadı; günlük mumlar gösteriliyor.'
         : loaded.data?.illustrative
           ? 'Örnek portföy: saatlik mumlar temsilidir.'
-          : null;
+          : loaded.data?.pricesOnly && prefs.period === 'hour'
+            ? 'Bu coinin kaynağı saatlik fiyat verir: 1 saatlik mumların fitili yok. 4 saatlik mumlar tam.'
+            : null;
 
   const onMarkers = (ids: string[]) => {
     const hit = eventsOn({ pointOf: (i) => pointOf(full, i) }, events).filter((e) =>
@@ -676,15 +693,36 @@ function AssetFull({ id }: { id: string }) {
         : undefined,
     );
     if (!span) return null;
+    // Small prices (many coins) need more than two decimals: $0,004615, not $0,00.
+    const decimals = priceDigits(Math.abs(close[to]));
     const price = (v: number) => (
-      <Money value={v} currency={currency} variant="numS" tone="primary" sensitive={false} />
+      <Money
+        value={v}
+        currency={currency}
+        variant="numS"
+        tone="primary"
+        sensitive={false}
+        decimals={decimals}
+      />
     );
     return {
       label,
       main: (
         <>
-          <Money value={close[to]} currency={currency} variant="title1" sensitive={false} />
-          <ChangeBadge value={span.amount} kind="money" currency={currency} size="md" />
+          <Money
+            value={close[to]}
+            currency={currency}
+            variant="title1"
+            sensitive={false}
+            decimals={decimals}
+          />
+          <ChangeBadge
+            value={span.amount}
+            kind="money"
+            currency={currency}
+            size="md"
+            decimals={decimals}
+          />
           {span.ratio !== null ? <ChangeBadge value={span.ratio} size="md" /> : null}
           <Text variant="footnote" tone="secondary">
             {point !== null ? 'pencere başından' : sel.range ? 'arası' : 'görünen dönem'}

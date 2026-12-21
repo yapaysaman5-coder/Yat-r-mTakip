@@ -16,6 +16,13 @@ export const ASSET_BAR_DAYS = 30;
 
 export interface AssetBars {
   bars: Bar[];
+  /**
+   * Real 4-hour candles, where the hourly bars are only hourly prices (coins that only
+   * CoinGecko lists); the 4 sa candles use these instead of grouping the hourly bars.
+   */
+  four?: Bar[];
+  /** The hourly bars are prices without a range (no wicks). */
+  pricesOnly?: boolean;
   illustrative: boolean;
   /** When they were read (epoch ms). */
   at: number;
@@ -71,12 +78,13 @@ export async function loadAssetBars(
   const kept = CACHE.get(id);
   if (kept && now - kept.at < MAX_AGE) return kept;
   if (!inst) return { bars: [], illustrative, at: now };
-  const { bars } = await router.bars(inst, 'week', from);
-  const out = {
-    bars: bars.filter((b) => b.t >= from && trDay(b.t) <= trDay(now)),
-    illustrative,
-    at: now,
-  };
+  const { bars, four } = await router.bars(inst, 'week', from);
+  const keep = (list: Bar[]) => list.filter((b) => b.t >= from && trDay(b.t) <= trDay(now));
+  const out: AssetBars = { bars: keep(bars), illustrative, at: now };
+  if (four?.length) {
+    out.four = keep(four);
+    out.pricesOnly = true;
+  }
   CACHE.set(id, out);
   return out;
 }

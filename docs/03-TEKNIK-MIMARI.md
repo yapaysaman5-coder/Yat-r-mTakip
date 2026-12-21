@@ -159,6 +159,12 @@ sayfası `src/components/chart/DrawingBar.tsx`'tedir.
 `syntheticBars` temsili çubuk üretir. `fullAssetModel` saatlik dönem seçiliyse ve çubuk varsa
 onları çizer (`interval: 'intraday'`), yoksa günlük mumlara düşer.
 
+**Pencerenin güncellenmesi (21 Aralık 2026):** Telefonda JS'ten yazılan paylaşılan değer UI iş
+parçacığına sonra ulaşır ve hemen geri okunursa eski değeri verir (web'de her şey aynı iş
+parçacığında olduğu için görülmez). Bu yüzden model değişince pencere UI iş parçacığında
+hesaplanır (`scheduleOnUI`): yeni `dataKey` pencereyi sıfırlar, aynı seride pencere korunur.
+Önceden tür ya da mum süresi değişince telefonda eski pencere kalıyordu.
+
 **Görünen pencere bildirimi:** `onViewport` en çok 100 ms'de bir çağrılır, ama son pencere hep
 iletilir (JS tarafında gecikmeli son çağrı). Veri hızlı değiştiğinde üst bilginin eski pencereyi
 okuması böyle önlenir.
@@ -457,11 +463,21 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
 | **Yahoo** | `v8/finance/chart/<sembol>?range=2d&interval=5m&includePrePost=false` | `range=7d&interval=60m` |
 | **Binance** | `api/v3/klines?symbol=<P>&interval=5m&startTime=<t0>&limit=…` | `interval=1h` |
 | **TEFAS** | — (günde bir fiyat; günlük kapanışlar kullanılır) | — |
+| **CoinGecko** (yalnız onda olan coinler) | `coins/<id>/market_chart?vs_currency=usd&days=1` (5 dk fiyat) | `days=31` (saatlik fiyat); 4 saatlik gerçek mumlar `coins/<id>/ohlc?vs_currency=usd&days=30` |
 
 - **Yönlendirici** (`MarketRouter.bars`): kaynakları sırayla dener. Yanıt veren bir kaynağın
   boş cevabı geçerlidir (seans dışı). Ölçek ve çarpan aynı uygulanır: EUR/USDT × USD/TRY gibi
   çarpılan bir enstrümanda her çubuk, o andaki ya da hemen önceki çarpan çubuğuyla çarpılır.
 - **Ayrıştırma:** Yahoo'nun boş (null) kapanışlı çubukları ve `t0`'dan önceki çubuklar atılır.
+- **CoinGecko (21 Aralık 2026):** Fiyattan yapılan çubuk bir fiyattan sonrakine uzanır; aralığı
+  bilinmediği için fitili yoktur (`parsePriceBars`). `/ohlc` satırının zamanı mumun **kapanış**
+  anıdır; mum açılış anıyla tutulur (`t − 4 sa`). Ücretsiz sürüm 4 saatlik mumu en çok 30 gün
+  verir. Yönlendirici bu mumları `four` olarak saatlik çubukların yanına koyar ve henüz
+  bitmemiş son 4 saati saatlik çubuklardan ekler (`withTail`); 4 sa mumu bunlarla çizilir.
+  Günlük geçmişte son 90 günün aralığı saatlik fiyatlardan gelir (`dayRangesFromHourly`: açılış
+  günden önceki son fiyat, en yüksek ve en düşük gün içindeki saatlik fiyatlardan; en az 18 saati
+  olan günler). İkinci istek başarısız olursa yalnızca kapanışlar yazılır. Şema 5 bu coinlerin
+  geçmişini bir kez yeniden indirir.
 - **Önbellek** (`BarCache`, bellek içi): 1G 60 sn, 1H 5 dk. Çubuklar yalnızca 1G ya da 1H
   seçiliyken istenir; açılıştaki 1A grafiği günlük kapanışlarla çizilir.
 - **Kurgusal çubuklar** (`market/synthetic.ts`): yalnızca örnek portföy ve web önizleme için,

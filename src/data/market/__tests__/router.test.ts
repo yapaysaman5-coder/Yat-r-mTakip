@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { FIXED_INSTRUMENTS, instrumentFor } from '../instruments';
-import { MarketRouter, multiply } from '../router';
+import { MarketRouter, multiply, withTail } from '../router';
 import { searchInstruments, catalogSize } from '../search';
 import {
   dayRange,
@@ -205,5 +205,50 @@ describe('symbol search', () => {
     expect(r.map((x) => x.id)).toEqual(['BIST:ZZZQ', 'US:ZZZQ', 'CRYPTO:ZZZQ']);
     expect(r.every((x) => x.unverified)).toBe(true);
     expect(searchInstruments('zzzq', { market: 'US' }).map((x) => x.id)).toEqual(['US:ZZZQ']);
+  });
+});
+
+describe('4-hour candles', () => {
+  const H = 3_600_000;
+  const bar = (t: number, o: number, h: number, l: number, c: number) => ({
+    t,
+    open: o,
+    high: h,
+    low: l,
+    close: c,
+  });
+
+  it('adds the candle still forming from the hourly bars after the last one', () => {
+    const four = [bar(0, 1, 3, 0.5, 2)];
+    const hourly = [
+      bar(2 * H, 9, 9, 9, 9), // inside the finished candle: left out
+      bar(4 * H, 2, 2.5, 1.8, 2.2),
+      bar(5 * H, 2.2, 4, 2.1, 3),
+      bar(8 * H, 3, 3.1, 2.9, 3.05),
+    ];
+    expect(withTail(four, hourly)).toEqual([
+      bar(0, 1, 3, 0.5, 2),
+      bar(4 * H, 2, 4, 1.8, 3),
+      bar(8 * H, 3, 3.1, 2.9, 3.05),
+    ]);
+    expect(four).toEqual([bar(0, 1, 3, 0.5, 2)]); // not changed
+  });
+
+  it('come with the hourly bars from a source that has them', async () => {
+    const hourly = [bar(0, 1, 1, 1, 1), bar(4 * H, 1, 1, 1, 1.5)];
+    const src: MarketSource = {
+      ...source('coingecko', {}),
+      bars: async () => hourly,
+      candles4h: async () => [bar(0, 1, 2, 0.5, 1)],
+    };
+    const r = new MarketRouter({ coingecko: src }, fakeHttp([]));
+    const coin = { ...inst('CRYPTO:BTC'), sources: [{ source: 'coingecko' as const, ref: 'x' }] };
+    const out = await r.bars(coin, 'week', 0);
+    expect(out.four).toEqual([bar(0, 1, 2, 0.5, 1), bar(4 * H, 1, 1, 1, 1.5)]);
+    // A day's 5-minute bars ask for none; a failure keeps the hourly bars.
+    expect((await r.bars(coin, 'day', 0)).four).toBeUndefined();
+    const failing = { ...src, candles4h: async () => Promise.reject(new Error('x')) };
+    const r2 = new MarketRouter({ coingecko: failing }, fakeHttp([]));
+    expect(await r2.bars(coin, 'week', 0)).toEqual({ bars: hourly, source: 'coingecko' });
   });
 });

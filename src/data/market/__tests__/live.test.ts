@@ -55,6 +55,27 @@ live('real sources', () => {
     }
   }, 120_000);
 
+  it('gives a coin only CoinGecko lists hourly bars, 4-hour candles and day ranges', async () => {
+    const router = new MarketRouter({ coingecko }, createHttp(fetch, 20_000));
+    const coin = {
+      ...instrumentFor('CRYPTO:BTC')!,
+      id: 'CRYPTO:LOFI',
+      symbol: 'LOFI',
+      sources: [{ source: 'coingecko' as const, ref: 'lofi-2' }],
+    };
+    const { bars, four } = await router.bars(coin, 'week', Date.now() - 30 * 86_400_000);
+    const days = (
+      await router.history(coin, trDay(addDays(trDay(Date.now()), -10)), trDay(Date.now()))
+    ).closes;
+    const ranged = days.filter((d) => d.high !== undefined && d.low! < d.high);
+    console.log(
+      `LOFI: ${bars.length} saatlik, ${four?.length ?? 0} dört saatlik (son ${JSON.stringify(four?.at(-1))}); ${days.length} gün, ${ranged.length} aralıklı`,
+    );
+    expect(bars.length).toBeGreaterThan(500);
+    expect(four!.length).toBeGreaterThan(150);
+    expect(ranged.length).toBeGreaterThan(5);
+  }, 120_000);
+
   it('prices the watchlist and downloads history', async () => {
     const router = new MarketRouter(
       { yahoo, binance, coingecko, isyatirim, tcmb, tcmbcpi: tcmbCpi },

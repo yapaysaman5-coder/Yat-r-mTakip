@@ -34,7 +34,7 @@ import {
   withDecay,
   withTiming,
 } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { haptics } from '@/lib/haptics';
 
@@ -55,7 +55,7 @@ import {
 } from '../core/drawings';
 import { paneScale, yOf } from '../core/geometry';
 import { markersAt } from '../core/markers';
-import { timeMarks } from '../core/timeAxis';
+import { timeMarks, type TimeMarks } from '../core/timeAxis';
 import type { ChartModel, Viewport } from '../core/types';
 import {
   clampViewport,
@@ -256,44 +256,55 @@ export function ChartView({
   const editAnchor = useSharedValue<Anchor>({ t: 0, p: 0 });
   const previous = useRef<{ model: ChartModel; vp: Viewport; width: number } | null>(null);
 
-  // New data: reset the window and morph from the old line.
+  const lastKey = useRef<string | null>(null);
+
+  // New data (a different `dataKey`): reset the window and morph from the old line. Same
+  // series, new numbers (a live price): no morph; a card keeps showing everything, full screen
+  // keeps its window (following the end when it was there).
+  //
+  // A shared value written here reaches the UI thread later, and reading it back here gives
+  // the old value; so the window is worked out on the UI thread, after the writes before it.
   useEffect(() => {
+    const fresh = lastKey.current !== dataKey;
+    lastKey.current = dataKey;
+    const inspect = mode === 'inspect';
     const next = initialViewport(limits, initialSpan);
     const prev = previous.current;
-    if (prev && prev.width > 0 && mode === 'inspect') {
+    if (fresh && prev && prev.width > 0 && inspect) {
       const shape = shapeOf(prev.model, prev.vp, prev.width, height, options);
       morphXn.set(shape.xn);
       morphY.set(shape.y);
       morphT.set(0);
       morphT.set(withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
     }
-    modelSV.set(model);
-    marksSV.set(marks);
-    limitsSV.set(limits);
-    cancelAnimation(decayFrom);
-    decaying.set(false);
-    vp.set(next);
-    previous.current = { model, vp: next, width };
+    scheduleOnUI(
+      (m: ChartModel, mk: TimeMarks, lim: ViewportLimits, start: Viewport, reset: boolean) => {
+        'worklet';
+        const before = limitsSV.get();
+        modelSV.set(m);
+        marksSV.set(mk);
+        limitsSV.set(lim);
+        if (reset) {
+          cancelAnimation(decayFrom);
+          decaying.set(false);
+          vp.set(start);
+        } else if (inspect) vp.set(fitAll(lim));
+        else {
+          const v = vp.get();
+          const grow = v.to >= before.count - 1 ? lim.count - before.count : 0;
+          vp.set(clampViewport({ from: v.from + grow, to: v.to + grow }, lim));
+        }
+      },
+      model,
+      marks,
+      limits,
+      next,
+      fresh,
+    );
+    const shown = fresh ? next : inspect ? fitAll(limits) : (prev?.vp ?? next);
+    previous.current = { model, vp: shown, width };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataKey]);
-
-  // Same series, new numbers (a live price): no morph. A card keeps showing everything; full
-  // screen keeps its window (following the end when it was there).
-  useEffect(() => {
-    const before = limitsSV.get();
-    modelSV.set(model);
-    marksSV.set(marks);
-    limitsSV.set(limits);
-    if (mode === 'inspect') vp.set(fitAll(limits));
-    else {
-      const v = vp.get();
-      const atEnd = v.to >= before.count - 1;
-      const grow = atEnd ? limits.count - before.count : 0;
-      vp.set(clampViewport({ from: v.from + grow, to: v.to + grow }, limits));
-    }
-    if (previous.current) previous.current = { model, vp: vp.get(), width };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model]);
+  }, [model, dataKey]);
 
   useEffect(() => {
     widthSV.set(width);

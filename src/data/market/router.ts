@@ -190,7 +190,7 @@ export class MarketRouter {
     inst: Instrument,
     span: IntradaySpan,
     from: number,
-  ): Promise<{ bars: Bar[]; source: SourceId | null }> {
+  ): Promise<{ bars: Bar[]; source: SourceId | null; four?: Bar[] }> {
     if (venueOf(inst) === 'TEFAS') return { bars: [], source: null };
     let last: unknown = null;
     let answered: SourceId | null = null;
@@ -202,14 +202,24 @@ export class MarketRouter {
         this.ok(ref.source);
         answered ??= ref.source;
         if (bars.length === 0) continue;
-        if (ref.scale) bars = bars.map((b) => scaleBar(b, ref.scale!));
+        // Real 4-hour candles where the hourly bars are only prices (a failure keeps those).
+        let four =
+          span === 'week' && src.candles4h
+            ? await src.candles4h(ref.ref, from, this.http).catch(() => undefined)
+            : undefined;
+        if (ref.scale) {
+          bars = bars.map((b) => scaleBar(b, ref.scale!));
+          four = four?.map((b) => scaleBar(b, ref.scale!));
+        }
         if (ref.times) {
           const dep = instrumentFor(ref.times);
           if (!dep) continue;
           const m = await this.bars(dep, span, from - 24 * 3_600_000);
           bars = multiplyBars(bars, m.bars);
+          four = four && multiplyBars(four, m.bars);
           if (bars.length === 0) continue;
         }
+        if (four?.length) return { bars, source: ref.source, four: withTail(four, bars) };
         return { bars, source: ref.source };
       } catch (e) {
         last = e;
@@ -220,6 +230,28 @@ export class MarketRouter {
     if (last) throw last;
     return { bars: [], source: null };
   }
+}
+
+const FOUR_HOURS = 4 * 3_600_000;
+
+/**
+ * The 4-hour candles followed by the one still forming, made from the hourly bars after the
+ * last finished candle (a source lists only finished ones).
+ */
+export function withTail(four: readonly Bar[], hourly: readonly Bar[]): Bar[] {
+  const out = four.map((b) => ({ ...b }));
+  const end = out.length ? out[out.length - 1].t + FOUR_HOURS : -Infinity;
+  for (const b of hourly) {
+    if (b.t < end) continue;
+    const t = Math.floor(b.t / FOUR_HOURS) * FOUR_HOURS;
+    const cur = out[out.length - 1];
+    if (cur && cur.t === t) {
+      cur.high = Math.max(cur.high, b.high);
+      cur.low = Math.min(cur.low, b.low);
+      cur.close = b.close;
+    } else out.push({ ...b, t });
+  }
+  return out;
 }
 
 function scaleClose(c: DailyClose, f: number): DailyClose {

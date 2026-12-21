@@ -2,7 +2,15 @@ import { describe, expect, it } from '@jest/globals';
 
 import { createHttp } from '../http';
 import { binance, parseKlines, parseTradingDay } from '../providers/binance';
-import { coingecko, parseMarketChart, parseSimplePrice } from '../providers/coingecko';
+import {
+  coingecko,
+  dayRangesFromHourly,
+  parseMarketChart,
+  parseOhlc,
+  parsePriceBars,
+  parseSimplePrice,
+  withDayRange,
+} from '../providers/coingecko';
 import { isyatirim, parseHisseTekil, yearChunks } from '../providers/isyatirim';
 import { mock } from '../providers/mock';
 import { parseTcmb, tcmb } from '../providers/tcmb';
@@ -110,6 +118,71 @@ describe('CoinGecko (recorded responses)', () => {
     expect(q.size).toBe(3);
     expect(http.calls[0]).toContain('ids=bitcoin,ethereum');
     expect((await coingecko.quotes([], http)).size).toBe(0);
+  });
+});
+
+describe('CoinGecko intraday (recorded 21 Dec 2026, a coin Binance does not list)', () => {
+  const hourly = fixture('coingecko-chart-lofi-hourly.json');
+  const ohlc = fixture('coingecko-ohlc-lofi.json');
+  const H = 3_600_000;
+
+  it('makes hourly bars from hourly prices: one price to the next, no wick', () => {
+    const prices = (JSON.parse(hourly) as { prices: [number, number][] }).prices;
+    const bars = parsePriceBars(hourly, H);
+    expect(bars.length).toBe(prices.length - 1);
+    expect(bars.every((b) => b.t % H === 0)).toBe(true);
+    expect(new Set(bars.map((b) => b.t)).size).toBe(bars.length);
+    for (let k = 1; k < bars.length; k++) expect(bars[k].open).toBe(bars[k - 1].close);
+    expect(bars.at(-1)!.close).toBe(prices.at(-1)![1]); // ends at the latest price
+    expect(bars.every((b) => b.high === Math.max(b.open, b.close))).toBe(true);
+  });
+
+  it('reads 4-hour candles by their open time (the source gives the close time)', () => {
+    const rows = JSON.parse(ohlc) as number[][];
+    const c = parseOhlc(ohlc);
+    expect(c).toHaveLength(rows.length);
+    expect(c[0]).toEqual({
+      t: rows[0][0] - 4 * H,
+      open: rows[0][1],
+      high: rows[0][2],
+      low: rows[0][3],
+      close: rows[0][4],
+    });
+    expect(c.every((b) => b.t % (4 * H) === 0 && b.high >= b.low)).toBe(true);
+    // A candle closes at the hourly price of its close time.
+    const prices = new Map((JSON.parse(hourly) as { prices: [number, number][] }).prices);
+    const end = rows[rows.length - 1][0];
+    expect(Math.abs(c.at(-1)!.close / prices.get(end)! - 1)).toBeLessThan(0.001);
+  });
+
+  it('gives each full Istanbul day its range from the hourly prices', () => {
+    const r = dayRangesFromHourly(hourly);
+    const prices = (JSON.parse(hourly) as { prices: [number, number][] }).prices;
+    const day = '2026-12-10';
+    const inDay = prices.filter(
+      ([ms]) => ms >= Date.parse('2026-12-09T21:00:00Z') && ms < Date.parse('2026-12-10T21:00:00Z'),
+    );
+    const before = prices.filter(([ms]) => ms < Date.parse('2026-12-09T21:00:00Z')).at(-1)![1];
+    const vals = [before, ...inDay.map(([, p]) => p)];
+    expect(r.get(day)).toEqual({ open: before, high: Math.max(...vals), low: Math.min(...vals) });
+    // A past day with only a few hourly prices gets no range.
+    const few = JSON.stringify({
+      prices: [0, 1, 2].map((k) => [Date.parse('2026-12-01T06:00:00Z') + k * 3_600_000, 1 + k]),
+    });
+    expect(dayRangesFromHourly(few).size).toBe(0);
+    // The close is always inside the range.
+    expect(withDayRange({ date: day, close: 1 }, r.get(day))).toMatchObject({ high: 1 });
+  });
+
+  it('serves hourly bars and 4-hour candles through the source', async () => {
+    const http = fakeHttp([
+      [/\/ohlc\?vs_currency=usd&days=30/, ohlc],
+      [/market_chart\?vs_currency=usd&days=31$/, hourly],
+    ]);
+    const from = Date.now() - 30 * 86_400_000;
+    expect((await coingecko.bars!('lofi-2', 'week', from, http)).length).toBeGreaterThan(0);
+    expect((await coingecko.candles4h!('lofi-2', from, http)).length).toBeGreaterThan(0);
+    expect(await coingecko.candles4h!('lofi-2', Date.now() - 60 * 86_400_000, http)).toEqual([]);
   });
 });
 
