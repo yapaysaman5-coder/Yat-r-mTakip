@@ -19,6 +19,13 @@ const SOURCES: { id: string; what: string; note: string }[] = [
     note: 'BIST 15 dk gecikmeli',
   },
   { id: 'binance', what: 'Kripto paralar, USDT/TRY, PAXG (altın)', note: 'Anlık, 7/24' },
+  {
+    id: 'kucoin',
+    what: 'Binance’te olmayan coinler (en çok işlem gören borsa önce)',
+    note: 'Anlık; borsalar haftada bir CoinGecko’dan bulunur',
+  },
+  { id: 'gate', what: 'Binance’te olmayan coinler (yedek borsa)', note: 'Anlık' },
+  { id: 'mexc', what: 'Binance’te olmayan coinler (yedek borsa)', note: 'Anlık' },
   { id: 'coingecko', what: 'Kripto (yedek)', note: 'Dakikada birkaç istek sınırı' },
   { id: 'isyatirim', what: 'BIST günlük kapanışlar, BIST 100, USD/TRY (yedek)', note: 'Gün sonu' },
   { id: 'tcmb', what: 'Resmi döviz kurları (son yedek)', note: 'Günde bir kez' },

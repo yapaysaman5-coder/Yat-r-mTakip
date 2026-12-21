@@ -2,6 +2,7 @@ import type { Currency, Market } from '@/domain';
 
 import cryptoCatalog from './catalog/crypto.json';
 import type { SourceId } from './types';
+import { venuesFor } from './venues';
 
 /**
  * What can be priced, and where each price comes from (docs/03-TEKNIK-MIMARI.md §6.2).
@@ -168,6 +169,24 @@ export function pinSources(
   }
 }
 
+const EXCHANGE_SOURCES = new Set<SourceId>(['kucoin', 'gate', 'mexc']);
+
+/** KuCoin, Gate or MEXC pairs of a CoinGecko coin, busiest first (see venues.ts). */
+const exchangeRefs = (coingeckoId: string): SourceRef[] =>
+  venuesFor(coingeckoId).map((v) => ({ source: v.source, ref: v.ref }));
+
+/**
+ * The CoinGecko coin behind a crypto asset priced without Binance (pinned, or a catalog coin
+ * Binance does not list): the coins whose exchanges are looked up.
+ */
+export function coingeckoIdWithoutBinance(assetId: string): string | null {
+  if (!assetId.startsWith('CRYPTO:')) return null;
+  const pin = pinned.get(assetId);
+  if (pin) return pin.ref;
+  const row = CRYPTO.get(assetId.slice('CRYPTO:'.length));
+  return row && !row[3] ? row[2] : null;
+}
+
 /** Test helper. */
 export function clearPinnedSources() {
   pinned.clear();
@@ -175,7 +194,9 @@ export function clearPinnedSources() {
 
 /** What to store as the asset's provider symbol (keeps a pinned source). */
 export function providerSymbolOf(inst: Instrument): string | undefined {
-  return pinned.has(inst.id) ? `${COINGECKO_PIN}${pinned.get(inst.id)!.ref}` : inst.sources[0]?.ref;
+  if (pinned.has(inst.id)) return `${COINGECKO_PIN}${pinned.get(inst.id)!.ref}`;
+  // Exchange pairs are looked up again on each device; the stored symbol stays the coin's own.
+  return inst.sources.find((s) => !EXCHANGE_SOURCES.has(s.source))?.ref ?? inst.sources[0]?.ref;
 }
 
 /** The instrument behind an asset id; null for ids no source covers (demo:, custom…). */
@@ -215,14 +236,18 @@ export function instrumentFor(assetId: string, name?: string): Instrument | null
           name: name ?? pin.name ?? symbol,
           market: 'CRYPTO',
           currency: 'USD',
-          sources: [{ source: 'coingecko', ref: pin.ref }],
+          sources: [...exchangeRefs(pin.ref), { source: 'coingecko', ref: pin.ref }],
         };
       }
       const row = CRYPTO.get(symbol);
       const sources: SourceRef[] = [];
       // Unknown coins still get a try on Binance; a stablecoin without a USDT pair is ~1 USD.
       if (row?.[3] ?? !row) sources.push({ source: 'binance', ref: row?.[3] ?? `${symbol}USDT` });
-      if (row) sources.push({ source: 'coingecko', ref: row[2] });
+      if (row) {
+        // Without a Binance pair, the exchanges that trade the coin come before CoinGecko.
+        if (!row[3]) sources.push(...exchangeRefs(row[2]));
+        sources.push({ source: 'coingecko', ref: row[2] });
+      }
       return {
         id: assetId,
         symbol,

@@ -831,7 +831,11 @@ ayıdır. Varlıkta saatlik mumlar kaynakların saatlik çubuklarından gelir
 çubuktur. **4 saatlik** mum, çubukları UTC'ye göre 4 saatlik dilimlere (`⌊t / 4 sa⌋`) toplar;
 borsalar da 4 saatlik mumu böyle keser. Saatlik veri okunamazsa (bağlantı yok, fon) günlük
 mumlar çizilir ve bu yazılır. Örnek portföy ve web önizlemesi temsili çubuk kullanır.
-Yalnız CoinGecko'da olan coinlerde (Binance'te yok) saatlik çubuk saatlik fiyattan yapılır,
+Binance'te olmayan bir coini KuCoin, Gate veya MEXC işliyorsa saatlik ve 5 dakikalık çubuklar
+o borsanın gerçek mumlarıdır ([03 §6.9](03-TEKNIK-MIMARI.md#69-binancete-olmayan-coinler-için-borsalar-kucoin-gate-mexc-21-aralık-2026)):
+fitilleri gerçektir, 4 saatlik mumlar onlardan toplanır. Son 40 günün günlük mumu saatlik
+mumlardan İstanbul gününe göre toplanır (ilk açılış, en yüksek, en düşük, son kapanış).
+Hiçbir borsada olmayan, yalnız CoinGecko'da olan coinlerde saatlik çubuk saatlik fiyattan yapılır,
 fitili yoktur; **4 saatlik** mum ise CoinGecko'nun gerçek 4 saatlik mumudur (son 30 gün), son
 dilim saatlik fiyatlardan tamamlanır. Bu coinlerde günlük mumun açılış, en yüksek ve en düşüğü
 son 90 gün için saatlik fiyatlardan çıkar; saat arasındaki iğneyi görmediği için gerçek

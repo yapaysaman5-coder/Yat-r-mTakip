@@ -2,7 +2,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { create } from 'zustand';
 
 import { getDatabase } from '@/data/database';
-import { getMarketRouter, usesMockPrices } from '@/data/market';
+import { findCryptoVenues, getMarketRouter, usesMockPrices } from '@/data/market';
 import { instrumentFor, type Instrument } from '@/data/market/instruments';
 import { dueInstruments } from '@/data/market/session';
 import {
@@ -185,6 +185,11 @@ async function tick(force = false) {
 
     if (!needs || force || now - needsAt > NEEDS_MS) {
       needs = await marketNeeds(db, new Date(now));
+      // Coins Binance does not list: their exchanges (a change lists new sources).
+      if (await findCryptoVenues(db, needs.instruments.keys()).catch(() => false)) {
+        needs = await marketNeeds(db, new Date(now));
+        lastSyncAt = 0;
+      }
       needsAt = now;
       const key = [...needs.historyFrom].map(([k, v]) => `${k}@${v}`).join('|');
       if (key !== needsKey) {

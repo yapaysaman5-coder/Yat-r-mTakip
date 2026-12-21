@@ -4,7 +4,17 @@
  */
 
 export type SourceId =
-  'yahoo' | 'binance' | 'coingecko' | 'isyatirim' | 'tcmb' | 'tcmbcpi' | 'tefas' | 'mock';
+  | 'yahoo'
+  | 'binance'
+  | 'coingecko'
+  | 'kucoin'
+  | 'gate'
+  | 'mexc'
+  | 'isyatirim'
+  | 'tcmb'
+  | 'tcmbcpi'
+  | 'tefas'
+  | 'mock';
 
 /** A live (or latest) price as a source reports it, in the instrument's own unit. */
 export interface SourceQuote {

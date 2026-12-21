@@ -39,6 +39,8 @@ interface Health {
 }
 
 const REST_MS = 30_000;
+/** Sources whose history may start after a coin's: older days are filled from the next one. */
+const PARTIAL_SOURCES = new Set<SourceId>(['kucoin', 'gate', 'mexc']);
 const MAX_REST_MS = 15 * 60_000;
 
 export class MarketRouter {
@@ -171,6 +173,19 @@ export class MarketRouter {
           // The multiplier needs its own history, from a week earlier to carry a close in.
           const m = await this.history(dep, addDays(from, -7), to);
           closes = multiply(closes, m.closes);
+        }
+        // An exchange lists a coin later than CoinGecko tracks it: the days before its first
+        // candle come from the sources behind it.
+        const rest = inst.sources.slice(inst.sources.indexOf(ref) + 1);
+        if (PARTIAL_SOURCES.has(ref.source) && closes[0].date > from && rest.length) {
+          const older = await this.history(
+            { ...inst, sources: rest },
+            from,
+            addDays(closes[0].date, -1),
+          )
+            .then((o) => o.closes.filter((c) => c.date < closes[0].date))
+            .catch(() => []);
+          closes = [...older, ...closes];
         }
         return { ...h, closes, source: ref.source };
       } catch (e) {

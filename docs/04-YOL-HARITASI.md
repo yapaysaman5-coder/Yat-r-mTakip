@@ -303,6 +303,7 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Çizim araçları (varlık grafiği): yatay çizgi, trend çizgisi, paralel kanal, uzun/kısa pozisyon (R/K, hedef ve stop % ve tutarı, fiyatın önce hangisine ulaştığı); zamana ve fiyata bağlı çapa, mıknatıs, tutamaçla düzenleme, renk, sağa uzatma, geri alınabilir silme; varlık başına saklama ve yedek
 - [x] Varlık grafiğinde 1 saatlik ve 4 saatlik mumlar (son 30 gün; Binance, Yahoo)
 - [x] Göstergeler (21 Aralık 2026): 28 gösterge, Pine kaynaklarından satır satır ve bağımsız bir Pine emülatörüyle doğrulanmış. MavilimW ailesi (MavilimW, MavW Ortalamaları, A2MK, TrendStop), Anıl Özekşi ve Kıvanç Özbilgiç (OTT, MOST, HOTT · LOTT, AlphaTrend, SuperTrend, T3, izleyen stop), ortalamalar, Bollinger, Keltner, Donchian, Ichimoku bulutu, SAR, RSI, MACD, Stokastik, Stokastik RSI, ADX · DMI, CCI, Williams %R, ATR; değerli lejant, ayar sayfası, arama, favoriler
+- [x] Binance'te olmayan coinler için KuCoin, Gate, MEXC (21 Aralık 2026): borsa CoinGecko'dan haftada bir bulunur, hacme göre sıralanır; gerçek fitilli saatlik mumlar, İstanbul günü geçmişi, donmuş pariteyi atlama
 - [x] Alt panel yeniden: büyük düğmeler (Görünüm, Ölçek, Gösterge, Favoriler, Cetvel, Çiz), açılan kartlar, katlanır; son fiyat soluk kesik çizgi
 - [ ] Hacim verisi (VWAP, MFI, OBV; TrendStop VWAP modu, AlphaTrend MFI modu için)
 

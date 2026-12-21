@@ -8,11 +8,15 @@ import { describe, expect, it } from '@jest/globals';
 import { addDays, trDay } from '@/domain';
 
 import { createHttp } from '../http';
-import { instrumentFor } from '../instruments';
+import { clearPinnedSources, instrumentFor, pinSources } from '../instruments';
 import { binance } from '../providers/binance';
 import { fetchBytes, frenchFactors } from '../providers/french';
 import { tefas, tefasFunds } from '../providers/tefas';
 import { coingecko } from '../providers/coingecko';
+import { gate } from '../providers/gate';
+import { kucoin } from '../providers/kucoin';
+import { mexc } from '../providers/mexc';
+import { clearVenues, discoverVenues, venuesFor } from '../venues';
 import { isyatirim } from '../providers/isyatirim';
 import { tcmb } from '../providers/tcmb';
 import { tcmbCpi } from '../providers/tcmbCpi';
@@ -74,6 +78,37 @@ live('real sources', () => {
     expect(bars.length).toBeGreaterThan(500);
     expect(four!.length).toBeGreaterThan(150);
     expect(ranged.length).toBeGreaterThan(5);
+  }, 120_000);
+
+  it('finds the exchanges for a coin Binance does not list and prices it from them', async () => {
+    const http = createHttp(fetch, 20_000);
+    clearVenues();
+    pinSources([{ id: 'CRYPTO:LOFI', name: 'LOFI', providerSymbol: 'coingecko:lofi-2' }]);
+    await discoverVenues(['lofi-2'], http, null);
+    const venues = venuesFor('lofi-2');
+    const coin = instrumentFor('CRYPTO:LOFI')!;
+    const router = new MarketRouter({ kucoin, gate, mexc, coingecko }, http);
+    const q = (await router.quotes([coin])).quotes.get('CRYPTO:LOFI');
+    const { bars, source } = await router.bars(coin, 'week', Date.now() - 7 * 86_400_000);
+    const today = trDay(Date.now());
+    const h = await router.history(coin, addDays(today, -120), today);
+    const ranged = h.closes.filter((d) => d.high !== undefined && d.low! < d.high);
+    const wicks = bars.filter((b) => b.high > Math.max(b.open, b.close)).length;
+    console.log(
+      [
+        `LOFI borsaları: ${venues.map((v) => `${v.source} ${v.ref} ${Math.round(v.volumeUsd)} USD`).join(', ')}`,
+        `fiyat ${q?.price} (${q?.source}); ${bars.length} saatlik mum (${source}), fitilli ${wicks}`,
+        `${h.closes.length} gün (${h.source}), ${ranged.length} aralıklı, ilk ${h.closes[0]?.date}`,
+      ].join('\n'),
+    );
+    expect(venues.length).toBeGreaterThan(0);
+    expect(coin.sources[0].source).toBe(venues[0].source);
+    expect(q?.price).toBeGreaterThan(0);
+    expect(bars.length).toBeGreaterThan(150);
+    expect(h.closes.length).toBeGreaterThan(100);
+    expect(ranged.length).toBeGreaterThan(80);
+    clearPinnedSources();
+    clearVenues();
   }, 120_000);
 
   it('prices the watchlist and downloads history', async () => {

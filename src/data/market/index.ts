@@ -6,7 +6,10 @@ import { createHttp } from './http';
 import { lookupCoins, mockLookup, type LookupResult } from './lookup';
 import { binance } from './providers/binance';
 import { coingecko } from './providers/coingecko';
+import { gate } from './providers/gate';
 import { isyatirim } from './providers/isyatirim';
+import { kucoin } from './providers/kucoin';
+import { mexc } from './providers/mexc';
 import { MOCK_FUNDS, fundCatalog, type FundCatalog } from './funds';
 import { mock } from './providers/mock';
 import { tcmb } from './providers/tcmb';
@@ -14,6 +17,9 @@ import { tcmbCpi } from './providers/tcmbCpi';
 import { tefas, tefasPrices } from './providers/tefas';
 import { yahoo } from './providers/yahoo';
 import { MarketRouter } from './router';
+import { hydrateVenues } from './venues';
+import type { SqlExecutor } from '../db/driver';
+import { refreshCryptoVenues } from '../service/cryptoVenues';
 
 let router: MarketRouter | null = null;
 
@@ -22,6 +28,7 @@ let router: MarketRouter | null = null;
  * uses fictional prices (browsers block these sources with CORS).
  */
 export function getMarketRouter(): MarketRouter {
+  if (!router && Platform.OS !== 'web') hydrateVenues(kvStorage);
   router ??=
     Platform.OS === 'web'
       ? new MarketRouter(
@@ -29,6 +36,9 @@ export function getMarketRouter(): MarketRouter {
             yahoo: mock,
             binance: mock,
             coingecko: mock,
+            kucoin: mock,
+            gate: mock,
+            mexc: mock,
             isyatirim: mock,
             tcmb: mock,
             tcmbcpi: mock,
@@ -37,13 +47,33 @@ export function getMarketRouter(): MarketRouter {
           createHttp(),
         )
       : new MarketRouter(
-          { yahoo, binance, coingecko, isyatirim, tcmb, tcmbcpi: tcmbCpi, tefas },
+          {
+            yahoo,
+            binance,
+            coingecko,
+            kucoin,
+            gate,
+            mexc,
+            isyatirim,
+            tcmb,
+            tcmbcpi: tcmbCpi,
+            tefas,
+          },
           createHttp(),
         );
   return router;
 }
 
 export const usesMockPrices = () => Platform.OS === 'web';
+
+/**
+ * Looks up which of KuCoin, Gate and MEXC trade the coins Binance does not list (weekly, see
+ * venues.ts). True when a coin's sources changed. Nothing to look up in the web preview.
+ */
+export function findCryptoVenues(db: SqlExecutor, assetIds: Iterable<string>): Promise<boolean> {
+  if (usesMockPrices()) return Promise.resolve(false);
+  return refreshCryptoVenues(db, assetIds, createHttp(fetch, 10_000), kvStorage);
+}
 
 /** Looks a coin up on Binance and CoinGecko (fictional results in the web preview). */
 export function lookupCoinsOnline(query: string): Promise<LookupResult> {

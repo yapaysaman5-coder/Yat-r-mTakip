@@ -362,6 +362,7 @@ interface MarketSource {
 | **BIST 30** | Yahoo (`XU030.IS`) | — | 15 dk | ✅ |
 | **ABD hisse, ETF, endeks** | Yahoo (`AAPL`, `^GSPC`, `^NDX`, `^RUT`) | — | Anlık | ✅ |
 | **Kripto** | Binance (`BTCUSDT`, İstanbul gününe göre `timeZone=3`) | CoinGecko | Anlık, 7/24 | ✅ İkisi de |
+| **Binance'te olmayan coin** | En çok işlem gördüğü borsa: KuCoin, Gate veya MEXC (§6.9) | Öteki borsalar → CoinGecko | Anlık, 7/24 | ✅ Hepsi |
 | **Dolar/TL** | Yahoo (`USDTRY=X`) | Binance `USDTTRY` → İş Yatırım → TCMB | Anlık / gün sonu | ✅ Hepsi |
 | **Euro/TL** | Yahoo (`EURTRY=X`) | Binance `EURUSDT` × Dolar/TL → TCMB | Anlık | ✅ |
 | **Gram altın** | Binance `PAXGTRY` ÷ 31,1035 | Yahoo `GC=F` × Dolar/TL ÷ 31,1035 | Anlık, 7/24 | ✅ |
@@ -404,7 +405,7 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
 | CoinGecko | `GET /api/v3/search?query=…`, ardından tek istekte `simple/price` | Sembolü veya adı eşleşen en fazla 8 coin; önce sembolü tam tutanlar (piyasa değeri sırasına göre). Katalogdakiler tekrar gösterilmez |
 
 - **Aynı sembol, farklı coin:** Örneğin "BOB" sembolünü 8 ayrı coin kullanıyor (9 Kasım 2026). Liste ad, CoinGecko sırası ve fiyatla gösterilir; doğru olanı kişi seçer.
-- **Seçimin saklanması:** CoinGecko'dan seçilen coin varlık kaydında `provider_symbol = "coingecko:<id>"` olarak tutulur. Böylece yedeğe girer, uygulama açılınca okunur. Bu varlık yalnızca CoinGecko'dan fiyatlanır: 15 sn'de bir sorgu, en fazla 1 yıllık geçmiş.
+- **Seçimin saklanması:** CoinGecko'dan seçilen coin varlık kaydında `provider_symbol = "coingecko:<id>"` olarak tutulur. Böylece yedeğe girer, uygulama açılınca okunur. Bu varlık Binance'ten fiyatlanmaz: onu işleyen KuCoin, Gate veya MEXC varsa önce onlardan (§6.9), yoksa CoinGecko'dan fiyatlanır (15 sn'de bir sorgu, en fazla 1 yıllık geçmiş).
 - **Çakışma:** Bir sembol kayıtlı bir coine aitse, aynı sembollü başka bir coin seçilemez. İstisna: kayıtlı varlığın hiç fiyat kaynağı yoksa (Binance'te paritesi olmayan eski bir kayıt) yeni seçimle eşleştirilebilir.
 - **Kaynak değişince:** Eski kaynaktan gelen fiyatlar, canlı fiyat ve indirme durumu silinir; geçmiş yeni kaynaktan baştan indirilir, portföyün değer önbelleği ilk kayıt gününden yenilenir.
 - **Hiçbir kaynakta yoksa:** "Fiyatsız ekle" ile eklenebilir. Fiyat elle girilir, varlık son işlem fiyatıyla değerlenir. Satırda "fiyat yok" etiketi, detayda uyarı ve "Coini eşleştir" düğmesi görünür.
@@ -463,7 +464,8 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
 | **Yahoo** | `v8/finance/chart/<sembol>?range=2d&interval=5m&includePrePost=false` | `range=7d&interval=60m` |
 | **Binance** | `api/v3/klines?symbol=<P>&interval=5m&startTime=<t0>&limit=…` | `interval=1h` |
 | **TEFAS** | — (günde bir fiyat; günlük kapanışlar kullanılır) | — |
-| **CoinGecko** (yalnız onda olan coinler) | `coins/<id>/market_chart?vs_currency=usd&days=1` (5 dk fiyat) | `days=31` (saatlik fiyat); 4 saatlik gerçek mumlar `coins/<id>/ohlc?vs_currency=usd&days=30` |
+| **KuCoin, Gate, MEXC** (Binance'te olmayan coinler, §6.9) | 5 dk gerçek mum | 1 sa gerçek mum |
+| **CoinGecko** (borsası da bulunamayan coinler) | `coins/<id>/market_chart?vs_currency=usd&days=1` (5 dk fiyat) | `days=31` (saatlik fiyat); 4 saatlik gerçek mumlar `coins/<id>/ohlc?vs_currency=usd&days=30` |
 
 - **Yönlendirici** (`MarketRouter.bars`): kaynakları sırayla dener. Yanıt veren bir kaynağın
   boş cevabı geçerlidir (seans dışı). Ölçek ve çarpan aynı uygulanır: EUR/USDT × USD/TRY gibi
@@ -491,6 +493,65 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
 - **Kayıtlı örnekler:** `binance-klines-5m-BTCUSDT.json`, `binance-klines-1h-BTCUSDT.json` gerçek
   yanıtlardır. Yahoo komut satırına 429 döndüğü için `yahoo-chart-THYAO-5m.json` Yahoo'nun
   biçiminde elle kuruldu.
+
+### 6.9 Binance'te Olmayan Coinler İçin Borsalar: KuCoin, Gate, MEXC (21 Aralık 2026)
+
+Binance'te paritesi olmayan bir coin (CoinGecko ile eşleştirilmiş ya da katalogda Binance
+paritesi boş olan) önceden yalnız CoinGecko'dan fiyatlanıyordu. CoinGecko böyle bir coin için
+gün içinde yalnız fiyat noktası verir; saatlik mumların fitili olmaz. Artık o coini işleyen
+büyük borsalar bulunur ve fiyat, mum ve geçmiş önce onlardan alınır. Bu borsalar da anahtar
+istemez.
+
+**Borsanın bulunması** (`venues.ts`, `service/cryptoVenues.ts`):
+
+- CoinGecko'ya `coins/<id>/tickers?exchange_ids=kucoin,gate,mxc` sorulur (MEXC'in CoinGecko
+  adı `mxc`). Yanıttaki USDT pariteleri süzülür:
+  - CoinGecko'nun "eski" (`is_stale`) ya da "aykırı" (`is_anomaly`) dediği parite alınmaz.
+  - Son işlemi 12 saatten eski olan parite alınmaz.
+  - Günlük hacmi 100 doların altında olan parite alınmaz.
+- Kalan pariteler günlük dolar hacmine göre sıralanır: en çok işlem gören borsa fiyatı verir,
+  diğerleri ve en sonda CoinGecko yedek olarak arkasında durur.
+- Sonuç telefonda saklanır ve haftada bir yenilenir. Başarısız sorgu 6 saat sonra yeniden
+  denenir; bu arada bilinen borsalar geçerli kalır.
+- Bir coinin ilk borsası değişince (ilk bulunuşta da) o coinin indirme aralığı silinir. Geçmiş,
+  borsanın gerçek açılış/en yüksek/en düşük değerleriyle baştan indirilir.
+- Varlık kaydındaki `provider_symbol` değişmez (`coingecko:<id>` ya da CoinGecko kimliği).
+  Borsalar her telefonda yeniden bulunur, yedeğe girmez.
+- Web önizlemesinde sorgu yapılmaz.
+
+**Örnek (LOFI, 21 Aralık 2026):** KuCoin 28,3 bin $, Gate 3,9 bin $, MEXC 3,1 bin $ günlük
+hacim. MEXC'in saatlik mumları o gün hacimsiz ve donmuş bir fiyat gösteriyordu. Bu yüzden
+sıralama hacme göre yapılır ve donmuş aralık "yanıt yok" sayılır (aşağıda).
+
+| Borsa | Parite | Mumlar | Sorgu (24 saat) | Bilinmeyen parite |
+|---|---|---|---|---|
+| **KuCoin** | `LOFI-USDT` | `api/v1/market/candles?type=5min\|1hour\|1day&symbol=…&startAt=<sn>&endAt=<sn>`; en yeni önce, `[t, açılış, kapanış, yüksek, düşük, hacim, tutar]`, istekte en çok 1 500 | `api/v1/market/stats` (`last`, `changeRate`) | HTTP 200 ve `code: "400100"` |
+| **Gate** | `LOFI_USDT` | `api/v4/spot/candlesticks?currency_pair=…&interval=5m\|1h\|1d&from=<sn>&to=<sn>`; eskiden yeniye, `[t, tutar, kapanış, yüksek, düşük, açılış, hacim, bitti]`, en çok 1 000 | `api/v4/spot/tickers` (`last`, `change_percentage`) | HTTP 400 |
+| **MEXC** | `LOFIUSDT` | `api/v3/klines?symbol=…&interval=5m\|60m\|1d&startTime=<ms>&endTime=<ms>`; Binance biçimi, `limit=1000` yazılsa da en çok **500** | `api/v3/ticker/24hr` (`lastPrice`, `priceChange`) | HTTP 400 |
+
+- **Aralığın sonu:** KuCoin ve MEXC verilen bitiş anından önce durur, Gate o anı da verir.
+  Uygulama her isteği bir sonraki mumun hemen öncesine kadar uzatır ve fazlasını atar. Böylece
+  son mum (oluşmakta olan saat) ve sayfa sınırındaki günler kaybolmaz.
+- **Sayfalama:** Uzun bir aralık borsanın sınırına göre parçalara bölünür, en çok 8 istek.
+- **Günler:** Borsaların günlük mumu UTC gece yarısında (İstanbul 03:00) kesilir. Son 40 gün
+  saatlik mumlardan İstanbul günlerine toplanır: ilk açılış, en yüksek, en düşük, son kapanış.
+  Böylece yenilemenin yeniden yazdığı yakın günler Binance coinleriyle aynı kesimdedir. Daha
+  eski günler borsanın kendi günlük mumudur, kendi tarihine yazılır.
+- **Gün içi:** 1G için 5 dakikalık, 1H ve 4 saatlik görünüm için saatlik gerçek mumlar
+  kullanılır. Saatlik mumların fitili gerçektir; 4 saatlik mumlar bunlardan doğru toplanır.
+  CoinGecko'nun `/ohlc` yolu gerekmez.
+- **Önceki kapanış:** Borsalar İstanbul günü açılışı vermez. Önceki kapanış 24 saat önceki
+  fiyattır (CoinGecko'daki gibi).
+- **Donmuş parite:** İstenen aralıkta tek bir işlem yoksa (bütün mumların hacmi 0) borsa yalnız
+  eski bir fiyatı tekrarlıyordur. Bu "yanıt yok" sayılır, sıradaki kaynağa geçilir.
+- **Bilinmeyen parite** "bu borsada yok" demektir (`not_found`). Borsa dinlendirilmez, sıradaki
+  kaynağa geçilir.
+- **Eksik eski günler:** Borsa coini CoinGecko'dan sonra listelemişse, borsanın ilk mumundan
+  önceki günler sıradaki kaynaktan (CoinGecko) tamamlanır.
+- **Canlı deneme (21 Aralık 2026):**
+  - LOFI üç borsada bulundu, fiyat KuCoin'den geldi.
+  - 168 saatlik mumun 112'sinde fitil var.
+  - 120 günün hepsi açılış/yüksek/düşük değerleriyle geldi; üç borsada da eksik gün yok.
 
 ## 7. Canlı Güncelleme Mekanizması (Faz 4 ✅)
 
