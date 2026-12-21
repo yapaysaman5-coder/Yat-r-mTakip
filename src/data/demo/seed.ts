@@ -5,7 +5,8 @@ import type { SqlDriver, SqlExecutor } from '../db/driver';
 import { DEFAULT_ENGINE, fxAssetId } from '../engine';
 import { deleteUnusedAssets, upsertAssets } from '../repo/assets';
 import { deletePortfolio, insertPortfolio, listPortfolios } from '../repo/portfolios';
-import { deleteCloses, upsertCloses } from '../repo/prices';
+import { illustrativeDays } from '../market/synthetic';
+import { deleteCloses, upsertCloses, upsertDays } from '../repo/prices';
 import { insertTransactions } from '../repo/transactions';
 import type { Portfolio, StoredAsset } from '../types';
 import { demoBenchmarks } from './benchmarks';
@@ -87,7 +88,17 @@ export async function writeDemoPrices(tx: SqlExecutor, end: string, stamp: strin
   const { assets, closes } = demoPrices(end);
   await upsertAssets(tx, assets, stamp);
   await deleteCloses(tx, 'demo:');
-  await upsertCloses(tx, closes);
+  // The example's own assets get illustrative open, high and low (their candles); the
+  // benchmarks and the rate stay closes.
+  const own = new Set(DEMO_ASSET_DEFS.map((d) => d.asset.id));
+  await upsertCloses(
+    tx,
+    closes.filter(([id]) => !own.has(id)),
+  );
+  for (const id of own) {
+    const days = closes.filter(([a]) => a === id).map(([, date, close]) => ({ date, close }));
+    await upsertDays(tx, id, illustrativeDays(id, days));
+  }
 }
 
 /** Writes (or rewrites) the example portfolio ending today. */

@@ -98,6 +98,30 @@ describe('migrations', () => {
     expect(cols.map((c) => c.name)).not.toContain('icon');
   });
 
+  it('re-downloads the days that were stored without open, high and low', async () => {
+    const db = openNodeDriver();
+    await migrate(db, MIGRATIONS.slice(0, 3));
+    for (let d = 1; d <= 6; d++) {
+      const date = `2026-01-0${d}`;
+      await db.run(`INSERT INTO price_daily (asset_id, date, close) VALUES ('OLD', '${date}', 10)`);
+      await db.run(
+        `INSERT INTO price_daily (asset_id, date, close, open, high, low) VALUES ('NEW', '${date}', 10, 9, 11, 8)`,
+      );
+    }
+    for (const id of ['OLD', 'NEW'])
+      await db.run(
+        `INSERT INTO price_sync (asset_id, first_date, last_date, source, synced_at) VALUES ('${id}', '2026-01-01', '2026-01-06', 'yahoo', 1)`,
+      );
+    expect(await migrate(db)).toBe(SCHEMA_VERSION);
+    const rows = await db.all<{ asset_id: string; first_date: string | null }>(
+      'SELECT asset_id, first_date FROM price_sync ORDER BY asset_id',
+    );
+    expect(rows).toEqual([
+      { asset_id: 'NEW', first_date: '2026-01-01' },
+      { asset_id: 'OLD', first_date: null },
+    ]);
+  });
+
   it('upgrades a version 1 database with its data', async () => {
     const db = openNodeDriver();
     await migrate(db, MIGRATIONS.slice(0, 1));

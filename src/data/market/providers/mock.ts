@@ -2,7 +2,7 @@ import { addDays, daysBetween } from '@/domain';
 
 import { mulberry32 } from '../../demo/market';
 import type { Venue } from '../session';
-import { syntheticBars } from '../synthetic';
+import { illustrativeDays, syntheticBars } from '../synthetic';
 import { trDay } from '../time';
 import { EMPTY_HISTORY, type MarketSource, type SourceQuote } from '../types';
 
@@ -90,9 +90,9 @@ export const mock: MarketSource = {
 
   async history(ref, from, to) {
     const w = walk(ref, trDay(Date.now()));
-    const closes = [...w.entries()]
-      .filter(([d]) => d >= from && d <= to)
-      .map(([date, close]) => ({ date, close }));
+    const all = [...w.entries()].map(([date, close]) => ({ date, close }));
+    // Ranges from the whole walk, so a day's open is the same whatever the window.
+    const closes = illustrativeDays(ref, all).filter((d) => d.date >= from && d.date <= to);
     return { ...EMPTY_HISTORY, closes };
   },
 

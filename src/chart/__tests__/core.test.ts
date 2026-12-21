@@ -352,6 +352,14 @@ describe('geometry', () => {
       s,
     );
     expect(thin.ops.every((o) => o[0] === 'R')).toBe(true);
+    // 2 units a candle: too narrow at one pixel per unit (one bar each), but on a 3× screen
+    // there is room for a one-pixel wick and a body around it.
+    const dense = { from: 0, to: 49 }; // 100 wide, 50 candles
+    const flat = recorder();
+    traceCandles(flat.sink, flat.sink, values, values, values, values, dense, PLOT, s, 1);
+    const sharp = recorder();
+    traceCandles(sharp.sink, sharp.sink, values, values, values, values, dense, PLOT, s, 1 / 3);
+    expect(sharp.ops.length).toBeGreaterThan(flat.ops.length);
     const hu = recorder();
     const hd = recorder();
     traceHistogram(hu.sink, hd.sink, [5, -5, 0, NaN], { from: 0, to: 3 }, PLOT, {

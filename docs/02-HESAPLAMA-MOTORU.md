@@ -844,6 +844,9 @@ mumlar çizilir ve bu yazılır. Örnek portföy ve web önizlemesi temsili çub
   yazılır. K/Z mumunda değişim tutardır (`K − A`), Getiri mumunda yüzdedir (`K / A − 1`).
 - Aynı mumun farklı günlerindeki aynı tür kayıtlar tek rozette birleşir; dokununca hepsi
   listelenir.
+- **Çizim:** Mumun genişliği aralığa göre değişir; ölçüler cihaz pikseline oturtulur. Fitil 1
+  piksel, gövde iki yanında birer piksel boşlukla fitilden geniştir. Bu sığmayacak kadar sık
+  mumda (örn. Tümü) her mum en düşükten en yükseğe tek bir çubuktur.
 
 **Üst bilgi**
 

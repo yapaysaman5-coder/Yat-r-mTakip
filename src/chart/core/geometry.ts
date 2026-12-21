@@ -436,12 +436,19 @@ export function traceCandles(
   vp: Viewport,
   plot: Rect,
   s: PaneScale,
+  /** One device pixel in drawing units (1 / pixel ratio): the thinnest wick. */
+  hairline = 1,
 ): void {
   'worklet';
   const [a, b] = visibleIndices(vp, c.length);
   const spacing = barSpacing(vp, plot);
-  const body = Math.max(1, Math.min(14, spacing * 0.72));
-  const wick = spacing < 2.5 ? Math.max(0.6, spacing * 0.6) : 1;
+  const px = hairline > 0 ? hairline : 1;
+  // Widths snap to whole device pixels so neighbours look alike.
+  const snap = (w: number) => Math.max(px, Math.round(w / px) * px);
+  // A one-pixel wick (a touch thicker on wide candles), a body with a pixel gap on each side.
+  const wick = spacing >= 9 ? snap(Math.min(1.2, spacing * 0.12)) : px;
+  const body = snap(Math.min(14, spacing * 0.72));
+  const bodies = body >= wick + 2 * px;
   for (let i = a; i <= b; i++) {
     if (!isNum(c[i]) || !isNum(h[i]) || !isNum(l[i])) continue;
     const open = isNum(o[i]) ? o[i] : c[i];
@@ -449,18 +456,21 @@ export function traceCandles(
     const x = xOf(i, vp, plot);
     const yh = yOf(h[i], s);
     const yl = yOf(l[i], s);
-    sink.addRect({ x: x - wick / 2, y: yh, width: wick, height: Math.max(0.5, yl - yh) });
-    if (spacing >= 2.5) {
-      const yo = yOf(open, s);
-      const yc = yOf(c[i], s);
-      const topY = Math.min(yo, yc);
-      sink.addRect({
-        x: x - body / 2,
-        y: topY,
-        width: body,
-        height: Math.max(1, Math.abs(yc - yo)),
-      });
+    if (!bodies) {
+      // Too dense for a body to show: one bar from the low to the high, as wide as fits.
+      const w = snap(Math.max(px, spacing * 0.6));
+      sink.addRect({ x: x - w / 2, y: yh, width: w, height: Math.max(px, yl - yh) });
+      continue;
     }
+    sink.addRect({ x: x - wick / 2, y: yh, width: wick, height: Math.max(px, yl - yh) });
+    const yo = yOf(open, s);
+    const yc = yOf(c[i], s);
+    sink.addRect({
+      x: x - body / 2,
+      y: Math.min(yo, yc),
+      width: body,
+      height: Math.max(px, Math.abs(yc - yo)),
+    });
   }
 }
 

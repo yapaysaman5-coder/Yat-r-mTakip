@@ -34,6 +34,27 @@ import { buildPortfolioView } from '../../view/portfolioView';
 const live = process.env.LIVE === '1' ? describe : describe.skip;
 
 live('real sources', () => {
+  it('reads hourly bars and daily OHLC for the full-screen candles', async () => {
+    const router = new MarketRouter({ yahoo, binance, coingecko }, createHttp(fetch, 20_000));
+    for (const id of ['CRYPTO:BTC', 'BIST:THYAO']) {
+      const inst = instrumentFor(id)!;
+      const from = Date.now() - 30 * 86_400_000;
+      const { bars, source } = await router.bars(inst, 'week', from);
+      const last = bars.at(-1);
+      const days = (
+        await router.history(inst, trDay(addDays(trDay(Date.now()), -10)), trDay(Date.now()))
+      ).closes;
+      const wick = days.filter(
+        (d) => d.high !== undefined && d.low !== undefined && d.high > d.low,
+      );
+      console.log(
+        `${id}: ${bars.length} saatlik çubuk (${source}), son A/Y/D/K ${last?.open}/${last?.high}/${last?.low}/${last?.close}; ${days.length} gün, ${wick.length} fitilli`,
+      );
+      expect(bars.length).toBeGreaterThan(50);
+      expect(wick.length).toBeGreaterThan(0);
+    }
+  }, 120_000);
+
   it('prices the watchlist and downloads history', async () => {
     const router = new MarketRouter(
       { yahoo, binance, coingecko, isyatirim, tcmb, tcmbcpi: tcmbCpi },

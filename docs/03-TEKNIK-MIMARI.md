@@ -300,6 +300,13 @@ docs/                        dokümanlar ve önizleme görselleri
   - Kaynakların verdiği: Yahoo ve Binance üçünü de; İş Yatırım hisselerde en yüksek ve en düşüğü
     (açılış yok); CoinGecko, TCMB ve TEFAS yalnızca kapanış. Yahoo'nun bölünmeye göre düzeltilmiş
     değerleri kapanış gibi geri çevrilir.
+- **Aralığı yeniden indirme (şema 4, 21 Aralık 2026):** Şema 3'ten önce indirilen günlerin
+  en yüksek ve en düşüğü yoktu ve her eşitleme yalnızca son günleri yenilediği için hiç
+  dolmuyordu (mumlarda fitil çıkmıyordu). Migration, en yüksek değeri boş 3'ten fazla günü olan
+  varlıkların `price_sync` aralığını siler; sonraki eşitleme geçmişi bir kez baştan okur.
+- **Temsili aralık:** Örnek portföyün kendi varlıkları ve web önizlemesi için günün açılışı
+  önceki kapanış, aralığı gövdenin %0,2–1,6 ötesidir (`illustrativeDays`, tohumlu). Gerçek
+  varlıklarda kullanılmaz.
   - Birbiriyle çelişen değerler (kapanışın altında bir en yüksek gibi) saklanmaz (`dayRange`).
   - Ölçeklenen enstrümanda (ons → gram) aralık da ölçeklenir; çarpımla bulunan enstrümanda
     (EUR/USDT × USD/TRY) gerçek aralık bilinmediği için yazılmaz.

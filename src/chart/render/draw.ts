@@ -70,6 +70,8 @@ export interface Frame {
   verticalGrid: boolean;
   /** The user's drawings over the main pane (price charts). */
   drawings?: DrawingsFrame;
+  /** One device pixel in drawing units (1 / pixel ratio); 1 when unknown. */
+  hairline?: number;
 }
 
 // ── Series ────────────────────────────────────────────────────────────────────
@@ -215,7 +217,18 @@ function drawSeries(
     case 'candles': {
       const up = Skia.PathBuilder.Make();
       const down = Skia.PathBuilder.Make();
-      traceCandles(up, down, series.open, series.high, series.low, series.close, vp, plot, s);
+      traceCandles(
+        up,
+        down,
+        series.open,
+        series.high,
+        series.low,
+        series.close,
+        vp,
+        plot,
+        s,
+        frame.hairline ?? 1,
+      );
       canvas.drawPath(up.build(), fill(series.up));
       canvas.drawPath(down.build(), fill(series.down));
       return;

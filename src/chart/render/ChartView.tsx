@@ -15,7 +15,7 @@
  */
 import { Canvas, Picture, createPicture, useFont } from '@shopify/react-native-skia';
 import { useEffect, useRef, useState } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { PixelRatio, View, type LayoutChangeEvent } from 'react-native';
 import {
   GestureDetector,
   useExclusiveGestures,
@@ -750,6 +750,7 @@ export function ChartView({
   const taps = useExclusiveGestures(navDoubleTap, navTap, inspectTap);
   const gesture = useSimultaneousGestures(inspectPan, navPan, navPinch, navLongPress, taps);
 
+  const hairline = 1 / Math.max(1, PixelRatio.get());
   const picture = useDerivedValue(() => {
     const w = widthSV.get();
     return createPicture(
@@ -774,6 +775,7 @@ export function ChartView({
           highWord,
           lowWord,
           verticalGrid,
+          hairline,
           drawings: drawingsOn
             ? {
                 drawings: drawingsSV.get(),

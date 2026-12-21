@@ -134,6 +134,19 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE price_daily ADD COLUMN low  REAL;
     `,
   },
+  {
+    version: 4,
+    description:
+      'Download again the days stored before version 3, so their candles get open, high and low',
+    // Only the last days are refreshed on each sync; older days kept no high or low (no wicks).
+    // Clearing the stored range makes the next sync read the whole history once.
+    sql: `
+      UPDATE price_sync SET first_date = NULL, last_date = NULL
+      WHERE asset_id IN (
+        SELECT asset_id FROM price_daily WHERE high IS NULL GROUP BY asset_id HAVING COUNT(*) > 3
+      );
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

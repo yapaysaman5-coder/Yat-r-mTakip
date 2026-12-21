@@ -1,9 +1,9 @@
 import { addDays } from '@/domain';
 
-import { bridge } from '../demo/market';
+import { bridge, mulberry32 } from '../demo/market';
 import { sessionAt, type Venue } from './session';
 import { trDay, trDayStart } from './time';
-import { BAR_MS, type Bar, type IntradaySpan } from './types';
+import { BAR_MS, type Bar, type DailyClose, type IntradaySpan } from './types';
 
 /**
  * Illustrative intraday bars for the example portfolio and the web preview (which cannot
@@ -109,4 +109,28 @@ function seedOf(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;
+}
+
+/**
+ * Illustrative open, high and low for days that only have a close (the example portfolio and
+ * the web preview): the day opens at the previous close and its range reaches a seeded
+ * 0.2–1.6 % past the body on each side. Real holdings always take these from the source.
+ */
+export function illustrativeDays(
+  key: string,
+  days: readonly { date: string; close: number }[],
+): DailyClose[] {
+  return days.map((d, i) => {
+    const open = i > 0 ? days[i - 1].close : d.close;
+    const r = mulberry32(seedOf(`${key}|${d.date}`));
+    const up = 0.002 + r() * 0.014;
+    const down = 0.002 + r() * 0.014;
+    return {
+      date: d.date,
+      close: d.close,
+      open,
+      high: Math.max(open, d.close) * (1 + up),
+      low: Math.min(open, d.close) * (1 - down),
+    };
+  });
 }
