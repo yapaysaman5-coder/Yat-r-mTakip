@@ -927,6 +927,7 @@ Elde tutulmayan ama takip edilen enstrümanlar. Alt barın ikinci sekmesidir, te
 │ │ SO  Solana       ╲╱╲   $239,00   │ │
 │ │     +%4,1 · eklendi 3 Ara ▲%0,89 │ │
 │ │ › BANKALAR · 3            [+] [⋯]│ │
+│ │   (basılı tut, sürükle: sırala)  │ │
 │ └──────────────────────────────────┘ │
 │ [+ Sembol ekle]  [⊞ Grup başlığı]    │
 │                                      │
@@ -940,7 +941,8 @@ Elde tutulmayan ama takip edilen enstrümanlar. Alt barın ikinci sekmesidir, te
 | **Arama** | Sağ üstteki 🔍 ya da bir grubun **+** düğmesi: BIST, ABD hisseleri, kripto, fonlar, döviz, altın ve endeksler (internetsiz çalışan katalog). Gruptan açılınca sembol o gruba eklenir |
 | **Gruplar** | TradingView'deki bölümler gibi başlıklar: ekle, yeniden adlandır, yukarı/aşağı taşı, sil (içindekiler listenin başına geçer). Başlığa dokununca grup açılır/kapanır, kapalı durum saklanır. Grupsuz semboller listenin başında durur |
 | **Satır** | Ad, eklendiğinden beri değişim (ya da piyasa durumu), 30 günlük mini grafik, fiyat ve günün değişimi |
-| **Basılı tut** | Grafiği aç, gruba taşı, yukarı/aşağı taşı, Al, listeden çıkar |
+| **Basılı tut ve sürükle** | Satır kalkar ve parmağı izler; diğerleri kayarak yer açar, her yer değişiminde hafif titreşim. Başka bir grubun başlığının altına bırakılınca o gruba geçer (boş gruba da). **Grup başlığı** sürüklenince grup, içindeki sembollerle birlikte taşınır; gruplar grupsuz sembollerin üstüne çıkmaz. Ekranın üst/alt kenarına gelince liste kendiliğinden kayar. Bırakınca yeni sıra hemen görünür ve kaydedilir |
+| **Basılı tut ve bırak** (oynatmadan) | Sembolde: grafiği aç, gruba taşı, yukarı/aşağı taşı, Al, listeden çıkar. Grup başlığında: yeniden adlandır, yukarı/aşağı taşı, sil |
 | **Dokun** | Varlık detayı açılır. Grafikte **izleme işareti** görünür |
 | **Haberler** | Listenin altında izlenen enstrümanlarla ilgili başlıklar (Portföy'deki haber kartının aynısı; [6.18](#618-portföy-haberleri-21-aralık-2026)). İzlenen semboller de günlük haber taramasına girer. Haberler ekranında **Portföy** ve **İzleme** süzgeçleri vardır |
 

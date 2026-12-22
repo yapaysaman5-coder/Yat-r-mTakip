@@ -69,7 +69,7 @@ export function WatchRow({
       scaleTo={0.985}
       accessibilityRole="button"
       accessibilityLabel={inst.name}
-      accessibilityHint="Grafiğini açar. Basılı tutunca seçenekler"
+      accessibilityHint="Grafiğini açar. Basılı tutup sürükleyince taşır, bırakınca seçenekler açılır"
       style={{
         flexDirection: 'row',
         alignItems: 'center',

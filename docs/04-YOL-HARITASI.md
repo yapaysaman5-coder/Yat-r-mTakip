@@ -323,7 +323,7 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] İzlenenlerin haberleri: İzleme ekranının altında; günlük taramaya dahil; Haberler'de Portföy/İzleme süzgeci
 - [x] Lig tablosu: açılır kapanır kart, dönem şablonları ve takvimle tarih seçimi, aramayla enstrüman ekleme
 - [x] Performans: dönemsel getiri tablosu yerine karşılaştırmalı trend grafiği (12 ölçüt + eklenenler, açılır panel, dönem ve tarih seçimi, getiri ve fark)
-- [ ] İzleme listesinde sürükle-bırak sıralama (şimdilik basılı tutma menüsüyle)
+- [x] İzleme listesinde sürükle-bırak: semboller (gruplar arasında da) ve gruplar bütün olarak; kenarda otomatik kaydırma
 
 ## Faz 11: Yayına Hazırlık
 

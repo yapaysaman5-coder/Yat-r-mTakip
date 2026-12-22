@@ -16,8 +16,10 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { WatchNewsCard } from '@/components/news/NewsList';
+import { DragRow, useDragList, type DropResult } from '@/components/watch/DragList';
 import { WatchItemMenu, WatchRow, WatchSearchSheet } from '@/components/watch/WatchParts';
 import type { WatchGroup } from '@/data/repo/market';
+import { haptics } from '@/lib/haptics';
 import { useMarketStore, type WatchItem } from '@/state/market';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
@@ -58,11 +60,48 @@ export default function WatchScreen() {
     await refreshNow();
     setRefreshing(false);
   };
-  const top = items.filter((w) => w.groupId === null || !groups.some((g) => g.id === w.groupId));
+  const { colors } = useTheme();
+  const router = useRouter();
+  const placeWatch = useMarketStore((s) => s.placeWatch);
+  const arrangeGroups = useMarketStore((s) => s.arrangeWatchGroups);
+  const known = new Set(groups.map((g) => g.id));
+  const groupOf = (w: WatchItem) => (w.groupId !== null && known.has(w.groupId) ? w.groupId : null);
+  const flat = flatRows(items, groups, groupOf);
+
+  const onDrop = (r: DropResult): boolean => {
+    if (r.kind === 'group') {
+      if (r.order.join(',') === groups.map((g) => g.id).join(',')) return false;
+      void arrangeGroups(r.order);
+      return true;
+    }
+    const item = items.find((w) => w.instrument.id === r.key);
+    if (!item) return false;
+    const from = groupOf(item);
+    const at = items.filter((w) => groupOf(w) === from).indexOf(item);
+    if (from === r.group && at === r.index) return false;
+    haptics.light();
+    void placeWatch(r.key, r.group, r.index);
+    return true;
+  };
+  const drag = useDragList({
+    layout: flat,
+    onDrop,
+    onHold: (key, kind) => {
+      if (kind === 'header') {
+        const g = groups.find((x) => `g:${x.id}` === key);
+        if (g) setGroupMenu(g);
+      } else {
+        const w = items.find((x) => x.instrument.id === key);
+        if (w) setMenu(w);
+      }
+    },
+  });
 
   return (
     <Screen
       withTabBar
+      scrollRef={drag.scrollRef}
+      scrollEnabled={!drag.dragging}
       refreshing={refreshing}
       onRefresh={refresh}
       header={
@@ -95,19 +134,49 @@ export default function WatchScreen() {
           onAction={() => setSearch({ groupId: null })}
         />
       ) : (
-        <Card padding={0} style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
-          <Rows items={top} onMenu={setMenu} />
-          {groups.map((g) => (
-            <GroupSection
-              key={g.id}
-              group={g}
-              items={items.filter((w) => w.groupId === g.id)}
-              first={top.length === 0 && g.id === groups[0].id}
-              onMenu={setMenu}
-              onGroupMenu={() => setGroupMenu(g)}
-              onAdd={() => setSearch({ groupId: g.id, name: g.name })}
-            />
-          ))}
+        <Card
+          padding={0}
+          style={{
+            paddingHorizontal: space.lg,
+            paddingVertical: space.xs,
+            // A lifted row is drawn over what comes under the list.
+            zIndex: drag.dragging ? 1 : 0,
+          }}>
+          {flat.map((r, i) => {
+            const prev = flat[i - 1];
+            return (
+              <DragRow key={r.key} ctx={drag.ctx} rowKey={r.key} kind={r.kind} group={r.group}>
+                {r.kind === 'item' ? (
+                  <>
+                    {prev?.kind === 'item' ? (
+                      <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }} />
+                    ) : null}
+                    <WatchRow
+                      item={r.item}
+                      onPress={() => {
+                        if (drag.ignorePress()) return;
+                        router.push(`/varlik/${encodeURIComponent(r.item.instrument.id)}`);
+                      }}
+                    />
+                  </>
+                ) : r.kind === 'header' ? (
+                  <GroupHeader
+                    group={r.groupRef}
+                    count={r.count}
+                    first={i === 0}
+                    ignorePress={drag.ignorePress}
+                    onGroupMenu={() => setGroupMenu(r.groupRef)}
+                    onAdd={() => setSearch({ groupId: r.groupRef.id, name: r.groupRef.name })}
+                  />
+                ) : (
+                  <Text variant="footnote" tone="tertiary" style={{ paddingVertical: space.md }}>
+                    Bu grup boş. Sağdaki artıyla sembol ekle ya da bir sembolü basılı tutup buraya
+                    sürükle.
+                  </Text>
+                )}
+              </DragRow>
+            );
+          })}
         </Card>
       )}
 
@@ -132,7 +201,8 @@ export default function WatchScreen() {
         </View>
       ) : null}
       <Text variant="caption" tone="tertiary" style={{ paddingHorizontal: space.xs }}>
-        Basılı tut: gruba taşı, sırala, listeden çıkar. Satırdaki “eklendi” yüzdesi, listeye
+        Basılı tutup sürükle: sırala, başka gruba taşı; grup başlığını sürükleyince grup bütün
+        taşınır. Basılı tutup bırakınca seçenekler açılır. Satırdaki “eklendi” yüzdesi, listeye
         eklediğin andan bu yana fiyat değişimidir; sağdaki rozet günün değişimi.
       </Text>
 
@@ -190,48 +260,48 @@ function StatusStrip({ refreshing }: { refreshing: boolean }) {
   );
 }
 
-function Rows({
-  items,
-  onMenu,
-  hairlineFirst = false,
-}: {
-  items: readonly WatchItem[];
-  onMenu: (w: WatchItem) => void;
-  hairlineFirst?: boolean;
-}) {
-  const { colors } = useTheme();
-  const router = useRouter();
-  return (
-    <>
-      {items.map((item, i) => (
-        <View key={item.instrument.id}>
-          {i > 0 || hairlineFirst ? (
-            <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }} />
-          ) : null}
-          <WatchRow
-            item={item}
-            onPress={() => router.push(`/varlik/${encodeURIComponent(item.instrument.id)}`)}
-            onLongPress={() => onMenu(item)}
-          />
-        </View>
-      ))}
-    </>
-  );
+type FlatRow =
+  | { key: string; kind: 'item'; group: string | null; item: WatchItem }
+  | { key: string; kind: 'header'; group: string; groupRef: WatchGroup; count: number }
+  | { key: string; kind: 'note'; group: string };
+
+/** The list as one column: ungrouped instruments, then each group's title and its rows. */
+function flatRows(
+  items: readonly WatchItem[],
+  groups: readonly WatchGroup[],
+  groupOf: (w: WatchItem) => string | null,
+): FlatRow[] {
+  const out: FlatRow[] = [];
+  const row = (w: WatchItem, group: string | null): FlatRow => ({
+    key: w.instrument.id,
+    kind: 'item',
+    group,
+    item: w,
+  });
+  for (const w of items) if (groupOf(w) === null) out.push(row(w, null));
+  for (const g of groups) {
+    const mine = items.filter((w) => groupOf(w) === g.id);
+    out.push({ key: `g:${g.id}`, kind: 'header', group: g.id, groupRef: g, count: mine.length });
+    if (g.collapsed) continue;
+    if (mine.length) for (const w of mine) out.push(row(w, g.id));
+    else out.push({ key: `n:${g.id}`, kind: 'note', group: g.id });
+  }
+  return out;
 }
 
-/** A group's title row (tap: fold or unfold) and, unfolded, its instruments. */
-function GroupSection({
+/** A group's title row: a tap folds or unfolds it; held and dragged, the group moves. */
+function GroupHeader({
   group,
-  items,
+  count,
   first,
-  onMenu,
+  ignorePress,
   onGroupMenu,
   onAdd,
 }: {
   group: WatchGroup;
-  items: readonly WatchItem[];
+  count: number;
   first: boolean;
-  onMenu: (w: WatchItem) => void;
+  ignorePress: () => boolean;
   onGroupMenu: () => void;
   onAdd: () => void;
 }) {
@@ -239,52 +309,46 @@ function GroupSection({
   const toggle = useMarketStore((s) => s.toggleWatchGroup);
   const Chevron = group.collapsed ? ChevronRight : ChevronDown;
   return (
-    <View>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          paddingTop: first ? space.sm : space.lg,
-          paddingBottom: space.xs,
-          borderTopWidth: first ? 0 : 1,
-          borderTopColor: colors.border,
-        }}>
-        <PressableScale
-          onPress={() => void toggle(group.id)}
-          haptic="selection"
-          accessibilityRole="button"
-          accessibilityState={{ expanded: !group.collapsed }}
-          accessibilityLabel={`${group.name} grubu, ${items.length} sembol`}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-          <Chevron size={16} color={colors.textTertiary} strokeWidth={2.4} />
-          <Text variant="overline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {group.name.toLocaleUpperCase('tr')}
-          </Text>
-          <Text variant="overline" tone="tertiary">
-            · {items.length}
-          </Text>
-        </PressableScale>
-        <IconButton
-          icon={Plus}
-          size={30}
-          accessibilityLabel={`${group.name} grubuna ekle`}
-          onPress={onAdd}
-        />
-        <IconButton
-          icon={MoreHorizontal}
-          size={30}
-          accessibilityLabel={`${group.name} grubu seçenekleri`}
-          onPress={onGroupMenu}
-        />
-      </View>
-      {group.collapsed ? null : items.length ? (
-        <Rows items={items} onMenu={onMenu} />
-      ) : (
-        <Text variant="footnote" tone="tertiary" style={{ paddingVertical: space.md }}>
-          Bu grup boş. Sağdaki artıyla sembol ekle ya da bir sembolü basılı tutup buraya taşı.
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        paddingTop: first ? space.sm : space.lg,
+        paddingBottom: space.xs,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: colors.border,
+      }}>
+      <PressableScale
+        onPress={() => {
+          if (!ignorePress()) void toggle(group.id);
+        }}
+        haptic="selection"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: !group.collapsed }}
+        accessibilityLabel={`${group.name} grubu, ${count} sembol`}
+        accessibilityHint="Açar ya da kapatır. Basılı tutup sürükleyince grubu taşır"
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        <Chevron size={16} color={colors.textTertiary} strokeWidth={2.4} />
+        <Text variant="overline" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {group.name.toLocaleUpperCase('tr')}
         </Text>
-      )}
+        <Text variant="overline" tone="tertiary">
+          · {count}
+        </Text>
+      </PressableScale>
+      <IconButton
+        icon={Plus}
+        size={30}
+        accessibilityLabel={`${group.name} grubuna ekle`}
+        onPress={() => !ignorePress() && onAdd()}
+      />
+      <IconButton
+        icon={MoreHorizontal}
+        size={30}
+        accessibilityLabel={`${group.name} grubu seçenekleri`}
+        onPress={() => !ignorePress() && onGroupMenu()}
+      />
     </View>
   );
 }

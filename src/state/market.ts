@@ -36,6 +36,7 @@ import {
   type MarketNeeds,
 } from '@/data/service/market';
 import { moveWatch, priceWatchMarks, watch } from '@/data/service/watch';
+import { placeItem } from '@/lib/reorder';
 
 import { usePortfolioStore } from './portfolio';
 
@@ -99,6 +100,10 @@ interface MarketState {
   addWatchGroup: (name: string) => Promise<string>;
   renameWatchGroup: (id: string, name: string) => Promise<void>;
   toggleWatchGroup: (id: string) => Promise<void>;
+  /** A dragged instrument dropped: shown at once, written after. */
+  placeWatch: (assetId: string, groupId: string | null, index: number) => Promise<void>;
+  /** The groups in a new order (a dragged group dropped). */
+  arrangeWatchGroups: (order: readonly string[]) => Promise<void>;
   /** Moves a group one place up (-1) or down (+1). */
   shiftWatchGroup: (id: string, by: -1 | 1) => Promise<void>;
   deleteWatchGroup: (id: string) => Promise<void>;
@@ -399,6 +404,26 @@ export const useMarketStore = create<MarketState>()((set) => ({
 
   moveWatch: async (assetId, groupId, index) => {
     await moveWatch(await getDatabase(), assetId, groupId, index);
+    set({ watchlist: await readWatchlist() });
+  },
+
+  placeWatch: async (assetId, groupId, index) => {
+    set((s) => ({
+      watchlist: placeItem(s.watchlist, (w) => w.instrument.id, assetId, groupId, index),
+    }));
+    await moveWatch(await getDatabase(), assetId, groupId, index);
+    set({ watchlist: await readWatchlist() });
+  },
+
+  arrangeWatchGroups: async (order) => {
+    const rank = new Map(order.map((id, i) => [id, i]));
+    const sortGroups = (gs: readonly WatchGroup[]) =>
+      gs
+        .map((g) => ({ ...g, sortOrder: rank.get(g.id) ?? order.length + g.sortOrder }))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    set((s) => ({ watchGroups: sortGroups(s.watchGroups) }));
+    const db = await getDatabase();
+    for (const g of sortGroups(await loadWatchGroups(db))) await saveWatchGroup(db, g);
     set({ watchlist: await readWatchlist() });
   },
 

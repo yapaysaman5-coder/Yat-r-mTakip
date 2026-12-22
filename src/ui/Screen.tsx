@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/theme/ThemeProvider';
@@ -33,6 +34,10 @@ export interface ScreenProps {
   /** Pull to refresh. */
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** For screens that scroll from the UI thread (a dragged row near the edge). */
+  scrollRef?: AnimatedRef<Animated.ScrollView>;
+  /** Off while something on the screen is dragged. */
+  scrollEnabled?: boolean;
 }
 
 /** Screen container: themed background, safe-area padding, gutter and bottom room. */
@@ -46,9 +51,13 @@ export function Screen({
   onScrollY,
   refreshing = false,
   onRefresh,
+  scrollRef,
+  scrollEnabled = true,
 }: ScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  // The animated one only where a screen asks for it.
+  const Scroller = (scrollRef ? Animated.ScrollView : ScrollView) as typeof Animated.ScrollView;
   const bottom = footer
     ? space.lg
     : insets.bottom + (withTabBar ? TAB_BAR_HEIGHT + TAB_BAR_BOTTOM_GAP + space.xl : space.xxl);
@@ -60,7 +69,9 @@ export function Screen({
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       {header}
       {scroll ? (
-        <ScrollView
+        <Scroller
+          ref={scrollRef}
+          scrollEnabled={scrollEnabled}
           contentContainerStyle={inner}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -83,7 +94,7 @@ export function Screen({
             ) : undefined
           }>
           {children}
-        </ScrollView>
+        </Scroller>
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}

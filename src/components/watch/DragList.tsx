@@ -1,0 +1,449 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedStyle,
+  useFrameCallback,
+  useScrollOffset,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type AnimatedRef,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { haptics } from '@/lib/haptics';
+import { groupBox, groupDrop, groupKeys, itemDrop, type RowBox, type RowKind } from '@/lib/reorder';
+import { useTheme } from '@/theme/ThemeProvider';
+import {
+  motion,
+  radius,
+  softShadow,
+  space,
+  TAB_BAR_BOTTOM_GAP,
+  TAB_BAR_HEIGHT,
+} from '@/theme/tokens';
+
+/** Held this long without moving, a row lifts and follows the finger. */
+const HOLD_MS = 300;
+/** Moved less than this, a lifted row was only held: its menu opens instead. */
+const STILL_PX = 6;
+/** Near the screen's top or bottom edge the list scrolls by itself. */
+const EDGE_PX = 72;
+const EDGE_SPEED = 14;
+
+const IDLE = 0;
+const DRAGGING = 1;
+const SETTLING = 2;
+
+/** What a drop asks for: an instrument's new group and place, or the groups' new order. */
+export type DropResult =
+  | { kind: 'item'; key: string; group: string | null; index: number }
+  | { kind: 'group'; group: string; order: string[] };
+
+export interface DragList {
+  scrollRef: AnimatedRef<Animated.ScrollView>;
+  /** A row is lifted: the screen stops scrolling under the finger. */
+  dragging: boolean;
+  /** True right after a row was lifted or held: the tap that follows the finger's release is
+   * not a tap (the web and some devices still deliver it). */
+  ignorePress: () => boolean;
+  /** For the rows. */
+  ctx: DragCtx;
+}
+
+/** A row of the list, in screen order. */
+export interface DragItem {
+  key: string;
+  kind: RowKind;
+  group: string | null;
+}
+
+interface DragCtx {
+  heights: SharedValue<Record<string, number>>;
+  phase: SharedValue<number>;
+  /** The keys moving with the finger (one instrument, or a group's title and rows). */
+  moving: SharedValue<string[]>;
+  dragT: SharedValue<number>;
+  offsets: SharedValue<Record<string, number>>;
+  lifted: string[];
+  start: (key: string, kind: RowKind, group: string | null) => void;
+  update: (fingerT: number, absoluteY: number) => void;
+  end: () => void;
+  /** Held this long and let go without the drag starting: the row's menu. */
+  hold: (key: string, kind: RowKind) => void;
+}
+
+/**
+ * Drag to reorder for one list (docs/01-PROJE-DOKUMANI.md §6.19): hold a row, move it, let go.
+ * Instruments move between and into groups; a group's title takes its whole group along. A row
+ * held still and let go calls `onHold` (its menu). `signature` changes whenever the list's order
+ * does, so the lifted look ends exactly when the new order is on screen. Rows sit one under the
+ * other without gaps: their tops are summed from the measured heights in `layout` order.
+ */
+export function useDragList({
+  layout,
+  onDrop,
+  onHold,
+}: {
+  layout: readonly DragItem[];
+  /** Applies a drop; false: nothing changed. */
+  onDrop: (r: DropResult) => boolean;
+  onHold: (key: string, kind: RowKind) => void;
+}): DragList {
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollY = useScrollOffset(scrollRef);
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const topEdge = insets.top + 140;
+  const bottomEdge = height - insets.bottom - TAB_BAR_HEIGHT - TAB_BAR_BOTTOM_GAP - 24;
+
+  const heights = useSharedValue<Record<string, number>>({});
+  const order = useSharedValue<DragItem[]>([]);
+  const signature = layout.map((r) => `${r.key}:${r.group ?? ''}`).join('|');
+  const phase = useSharedValue(IDLE);
+  const moving = useSharedValue<string[]>([]);
+  const dragT = useSharedValue(0);
+  const offsets = useSharedValue<Record<string, number>>({});
+  // The drag's fixed facts, set when it starts.
+  const dragKey = useSharedValue('');
+  const dragKind = useSharedValue<RowKind>('item');
+  const dragGroup = useSharedValue<string | null>(null);
+  const baseY = useSharedValue(0);
+  const baseH = useSharedValue(0);
+  const startScroll = useSharedValue(0);
+  const fingerT = useSharedValue(0);
+  const speed = useSharedValue(0);
+  const target = useSharedValue<DropResult | null>(null);
+  const slotT = useSharedValue(0);
+  const slotKey = useSharedValue('');
+
+  const [lifted, setLifted] = useState<string[]>([]);
+  const resetPending = useRef(false);
+  // The gesture keeps the callbacks it was made with: the latest ones are read through refs.
+  const dropRef = useRef(onDrop);
+  const holdRef = useRef(onHold);
+  useLayoutEffect(() => {
+    dropRef.current = onDrop;
+    holdRef.current = onHold;
+  });
+
+  const quietUntil = useRef(0);
+  const lift = (keys: string[]) => {
+    quietUntil.current = Number.POSITIVE_INFINITY;
+    haptics.medium();
+    setLifted(keys);
+  };
+  const tick = () => haptics.selection();
+  const reset = () => {
+    quietUntil.current = Date.now() + 400;
+    phase.set(IDLE);
+    offsets.set({});
+    dragT.set(0);
+    moving.set([]);
+    setLifted([]);
+  };
+  const dropped = (r: DropResult | null) => {
+    if (!r) {
+      reset();
+      return;
+    }
+    resetPending.current = true;
+    if (!dropRef.current(r)) {
+      resetPending.current = false;
+      reset();
+    }
+  };
+  const held = (key: string, kind: RowKind) => {
+    reset();
+    // On the web the lifted finger also makes a click, which would land on the menu's backdrop
+    // and close it at once: open it after that click.
+    if (Platform.OS === 'web') setTimeout(() => holdRef.current(key, kind), 250);
+    else holdRef.current(key, kind);
+  };
+
+  // The new order is on screen: drop the offsets in the same frame.
+  useLayoutEffect(() => {
+    order.set(layout.map((r) => ({ key: r.key, kind: r.kind, group: r.group })));
+    if (!resetPending.current) return;
+    resetPending.current = false;
+    reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature]);
+  // A drop that changed nothing (or failed to write) must not leave a row lifted.
+  useEffect(() => {
+    if (!resetPending.current) return;
+    const t = setTimeout(() => {
+      if (resetPending.current) {
+        resetPending.current = false;
+        reset();
+      }
+    }, 1500);
+    return () => clearTimeout(t);
+  });
+
+  /** The rows' boxes, stacked from the measured heights. */
+  const boxes = (): RowBox[] => {
+    'worklet';
+    const hs = heights.get();
+    const out: RowBox[] = [];
+    let y = 0;
+    for (const r of order.get()) {
+      const h = hs[r.key] ?? 0;
+      out.push({ key: r.key, kind: r.kind, group: r.group, y, h });
+      y += h;
+    }
+    return out;
+  };
+
+  const compute = () => {
+    'worklet';
+    const t = fingerT.get() + (scrollY.get() - startScroll.get());
+    dragT.set(t);
+    const center = baseY.get() + t + baseH.get() / 2;
+    const list = boxes();
+    let key = '';
+    if (dragKind.get() === 'item') {
+      const d = itemDrop(list, dragKey.get(), center);
+      if (!d) return;
+      offsets.set(d.offsets);
+      slotT.set(d.slotY - baseY.get());
+      target.set({ kind: 'item', key: dragKey.get(), group: d.group, index: d.index });
+      key = `${d.group}:${d.index}`;
+    } else {
+      const g = dragGroup.get();
+      if (g === null) return;
+      const d = groupDrop(list, g, center);
+      if (!d) return;
+      offsets.set(d.offsets);
+      slotT.set(d.shift);
+      target.set({ kind: 'group', group: g, order: d.order });
+      key = d.order.join(',');
+    }
+    if (key !== slotKey.get()) {
+      if (slotKey.get() !== '') scheduleOnRN(tick);
+      slotKey.set(key);
+    }
+  };
+
+  const autoScroll = useFrameCallback(() => {
+    'worklet';
+    if (phase.get() !== DRAGGING || speed.get() === 0) return;
+    scrollTo(scrollRef, 0, Math.max(0, scrollY.get() + speed.get()), false);
+    compute();
+  }, false);
+  const setAuto = (on: boolean) => autoScroll.setActive(on);
+
+  const start = (key: string, kind: RowKind, group: string | null) => {
+    'worklet';
+    if (phase.get() !== IDLE) return;
+    const list = boxes();
+    const box = list.find((r) => r.key === key);
+    if (!box) return;
+    let keys = [key];
+    let y = box.y;
+    let h = box.h;
+    if (kind === 'header' && group !== null) {
+      const b = groupBox(list, group);
+      if (!b) return;
+      keys = groupKeys(list, group);
+      y = b.y;
+      h = b.h;
+    }
+    dragKey.set(key);
+    dragKind.set(kind === 'header' ? 'header' : 'item');
+    dragGroup.set(group);
+    baseY.set(y);
+    baseH.set(h);
+    startScroll.set(scrollY.get());
+    fingerT.set(0);
+    speed.set(0);
+    slotKey.set('');
+    moving.set(keys);
+    phase.set(DRAGGING);
+    compute();
+    scheduleOnRN(lift, keys);
+    scheduleOnRN(setAuto, true);
+  };
+
+  const update = (t: number, absoluteY: number) => {
+    'worklet';
+    if (phase.get() !== DRAGGING) return;
+    fingerT.set(t);
+    // Only once the row has really been moved: a row held near the edge is not a scroll request.
+    let v = 0;
+    if (Math.abs(t) < 3 * STILL_PX) {
+      speed.set(0);
+      compute();
+      return;
+    }
+    if (absoluteY > bottomEdge - EDGE_PX)
+      v = Math.min(1, (absoluteY - (bottomEdge - EDGE_PX)) / EDGE_PX) * EDGE_SPEED;
+    else if (absoluteY < topEdge + EDGE_PX)
+      v = -Math.min(1, (topEdge + EDGE_PX - absoluteY) / EDGE_PX) * EDGE_SPEED;
+    speed.set(v);
+    compute();
+  };
+
+  const end = () => {
+    'worklet';
+    if (phase.get() !== DRAGGING) return;
+    speed.set(0);
+    scheduleOnRN(setAuto, false);
+    const still =
+      Math.abs(fingerT.get()) < STILL_PX && Math.abs(scrollY.get() - startScroll.get()) < 1;
+    if (still) {
+      scheduleOnRN(held, dragKey.get(), dragKind.get());
+      return;
+    }
+    phase.set(SETTLING);
+    const r = target.get();
+    dragT.set(
+      withTiming(slotT.get(), { duration: motion.fast }, (done) => {
+        if (done) scheduleOnRN(dropped, r);
+      }),
+    );
+  };
+
+  const hold = (key: string, kind: RowKind) => {
+    'worklet';
+    if (phase.get() !== IDLE) return;
+    scheduleOnRN(held, key, kind);
+  };
+
+  return {
+    scrollRef,
+    dragging: lifted.length > 0,
+    ignorePress: () => Date.now() < quietUntil.current,
+    ctx: { heights, phase, moving, dragT, offsets, lifted, start, update, end, hold },
+  };
+}
+
+/** One row of a draggable list: measured, moved aside, or lifted under the finger. */
+export function DragRow({
+  ctx,
+  rowKey,
+  kind,
+  group,
+  children,
+}: {
+  ctx: DragCtx;
+  rowKey: string;
+  kind: RowKind;
+  group: string | null;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const { heights, phase, moving, dragT, offsets } = ctx;
+  const began = useSharedValue(0);
+  const downY = useSharedValue(0);
+  const downX = useSharedValue(0);
+  const strayed = useSharedValue(false);
+  const lifted = ctx.lifted.includes(rowKey);
+  const single = ctx.lifted.length === 1;
+
+  useEffect(
+    () => () => {
+      const next = { ...heights.get() };
+      delete next[rowKey];
+      heights.set(next);
+    },
+    [heights, rowKey],
+  );
+  const onLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    if (heights.get()[rowKey] !== h) heights.set({ ...heights.get(), [rowKey]: h });
+  };
+
+  const pan = usePanGesture({
+    enabled: kind !== 'note',
+    activateAfterLongPress: HOLD_MS,
+    onBegin: () => {
+      'worklet';
+      began.set(Date.now());
+      strayed.set(false);
+    },
+    onTouchesDown: (e) => {
+      'worklet';
+      const t = e.allTouches[0];
+      if (!t) return;
+      downX.set(t.absoluteX);
+      downY.set(t.absoluteY);
+    },
+    onTouchesMove: (e) => {
+      'worklet';
+      const t = e.allTouches[0];
+      if (!t) return;
+      if (
+        Math.abs(t.absoluteX - downX.get()) > STILL_PX ||
+        Math.abs(t.absoluteY - downY.get()) > STILL_PX
+      )
+        strayed.set(true);
+    },
+    onActivate: () => {
+      'worklet';
+      ctx.start(rowKey, kind, group);
+    },
+    onUpdate: (e) => {
+      'worklet';
+      ctx.update(e.translationY, e.absoluteY);
+    },
+    onFinalize: () => {
+      'worklet';
+      // Where the pan only starts on a move (web), a still hold ends here without starting.
+      if (phase.get() === IDLE && !strayed.get() && Date.now() - began.get() >= HOLD_MS) {
+        ctx.hold(rowKey, kind);
+        return;
+      }
+      ctx.end();
+    },
+  });
+
+  const style = useAnimatedStyle(() => {
+    const p = phase.get();
+    if (p === IDLE) return { transform: [{ translateY: 0 }, { scale: 1 }] };
+    if (moving.get().includes(rowKey)) {
+      const one = moving.get().length === 1;
+      return {
+        transform: [
+          { translateY: dragT.get() },
+          { scale: withSpring(one && p === DRAGGING ? 1.03 : 1, motion.springSnappy) },
+        ],
+      };
+    }
+    return {
+      transform: [
+        { translateY: withTiming(offsets.get()[rowKey] ?? 0, { duration: motion.fast }) },
+        { scale: 1 },
+      ],
+    };
+  });
+
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View
+        onLayout={onLayout}
+        style={[
+          {
+            marginHorizontal: -space.sm,
+            paddingHorizontal: space.sm,
+            zIndex: lifted ? 10 : 0,
+          },
+          lifted
+            ? {
+                backgroundColor: colors.surfaceAlt,
+                borderRadius: single ? radius.md : 0,
+                boxShadow: single ? softShadow(colors.shadow, 2) : undefined,
+              }
+            : null,
+          style,
+        ]}>
+        {children}
+      </Animated.View>
+    </GestureDetector>
+  );
+}
