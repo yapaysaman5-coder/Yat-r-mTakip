@@ -70,8 +70,11 @@ Her hücre: ucuz gün oranı · ayrı ucuz dönem sayısı (30 günden yakın g�
    azalıyor: BTC'de 5, ETH'de 8 dip dönemi var. Kripto geçmişi kısa; ileride birden çok
    varlığı birlikte kullanmak gerekecek. ABD piyasasında 63 yılda 44 dönem var.
 5. **Veri notları.** En büyük günlük hareketler bilinen olaylar: Mart 2020, Ekim 1987,
-   Şubat 2001, Ağustos 2018. THYAO'nun 9 Aralık 2004 (−%18) ve GARAN'ın 3 Mart 2003 (−%22)
-   günleri, düzeltilmemiş bir sermaye artırımı olabilir; sonraki adımda kontrol edilecek.
+   Şubat 2001, Ağustos 2018. İki şüpheli gün kontrol edildi, ikisi de gerçek: ASELS'in
+   3 Mart 2003'teki −%22'si o gün BIST 100'ün de %12,5 düştüğü gün (1 Mart tezkeresinin
+   reddinden sonraki ilk seans). THYAO'nun 9 Aralık 2004'teki −%18'i 3–8 Aralık arası işlem
+   görmemesinin (fiyat sabit, ortalama fiyat 0) ardından geliyor; düzeltilmemiş fiyat da
+   8,2'den 6,7'ye iniyor, yani bir düzeltme hatası değil.
 
 ## Karar için sorular
 
