@@ -71,14 +71,28 @@ def isyatirim(stock: str, first_year: int) -> None:
     own: list[tuple[str, float]] = []
     xu100: list[tuple[str, float]] = []
     usdtry: list[tuple[str, float]] = []
-    # Half years: the server is slow on big answers and long transfers get cut.
-    halves = [(y, a, b) for y in range(first_year, date.today().year + 1) for a, b in (("01-01", "30-06"), ("01-07", "31-12"))]
-    for y, a, b in halves:
-        url = (
-            "https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/"
-            f"HisseTekil?hisse={stock}&startdate={a}-{y}&enddate={b}-{y}"
-        )
-        data = json.loads(get(url, tries=6))
+    # Quarters, each kept on disk: the server is slow on big answers, long transfers get cut,
+    # and a stopped download goes on from where it was.
+    parts = CACHE / "parts"
+    parts.mkdir(exist_ok=True)
+    quarters = [
+        (y, a, b)
+        for y in range(first_year, date.today().year + 1)
+        for a, b in (("01-01", "31-03"), ("01-04", "30-06"), ("01-07", "30-09"), ("01-10", "31-12"))
+    ]
+    for y, a, b in quarters:
+        part = parts / f"{stock}-{y}-{a}.json"
+        if part.exists():
+            data = json.loads(part.read_text())
+        else:
+            url = (
+                "https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/"
+                f"HisseTekil?hisse={stock}&startdate={a}-{y}&enddate={b}-{y}"
+            )
+            raw = get(url, tries=8)
+            data = json.loads(raw)
+            if not (y == date.today().year):  # the running quarter is not final
+                part.write_bytes(raw)
         for r in data.get("value") or []:
             d, m, yy = r["HGDG_TARIH"].split("-")
             day = f"{yy}-{m}-{d}"
@@ -88,7 +102,8 @@ def isyatirim(stock: str, first_year: int) -> None:
                 xu100.append((day, float(r["END_DEGER"])))
             if r.get("DD_DEGER"):
                 usdtry.append((day, float(r["DD_DEGER"])))
-        time.sleep(0.3)
+        if not part.exists():
+            time.sleep(0.3)
     write(stock, own)
     if stock == "THYAO":
         write("XU100", xu100)
@@ -117,6 +132,37 @@ def french_market() -> None:
     write("USMKT", rows)
 
 
+RAW = "https://raw.githubusercontent.com/datasets"
+# Monthly averages (not closes). Gold and silver: World Bank Pink Sheet (datahub core
+# datasets); the gold price was fixed until the early 1970s and silver until 1967, so those
+# years are left out. The rest: IMF primary commodity prices, from 1980.
+IMF_COLUMNS = {
+    "COPPER": "Copper",
+    "ALUMINUM": "Aluminum",
+    "NICKEL": "Nickel",
+    "ZINC": "Zinc",
+    "TIN": "Tin",
+    "LEAD": "Lead",
+    "OIL": "Crude Oil - petroleum-simple average of three spot prices",
+    "URANIUM": "Uranium",
+}
+
+
+def gold_silver() -> None:
+    rows = csv.DictReader(io.StringIO(get(f"{RAW}/gold-prices/main/data/monthly.csv").decode()))
+    write("GOLD", [(f"{r['Date']}-01", float(r["Price"])) for r in rows if r["Date"] >= "1972-01"])
+    rows = csv.DictReader(io.StringIO(get(f"{RAW}/silver-prices/main/data/monthly.csv").decode()))
+    write("SILVER", [(r["date"], float(r["price_usd_per_troy_ounce"])) for r in rows if r["date"] >= "1968-01-01"])
+
+
+def imf() -> None:
+    rows = list(csv.DictReader(io.StringIO(get(f"{RAW}/commodity-prices/main/data/commodity-prices_v2.csv").decode())))
+    for name, col in IMF_COLUMNS.items():
+        write(name, [(r["Date"], float(r[col])) for r in rows if r.get(col)])
+
+
+COMMODITIES = ["GOLD", "SILVER", *IMF_COLUMNS]
+
 # Step 3 widens the set. Delisted names are in on purpose (TRKCM and ANACM merged into SISE
 # in 2020; FTT, WAVES, OMG, EOS, XMR and IOTA were dropped or crashed), so that the sample
 # is not only the survivors. LUNA is left out: Binance reused its symbol for a new coin.
@@ -142,6 +188,8 @@ if __name__ == "__main__":
         "GARAN": lambda: isyatirim("GARAN", 2001),
         "USMKT": french_market,
     }
+    jobs["GOLD"] = gold_silver
+    jobs["IMF"] = imf
     for code in MORE_BIST:
         jobs[code] = lambda code=code: isyatirim(code, 2001)
     for coin in MORE_COINS:

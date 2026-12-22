@@ -71,7 +71,21 @@ FEATURE_NAMES = {
     "ddath": "Zirveden düşüş",
     "r12m": "12 aylık getiri",
 }
-GROUP_TITLES = {"bist": "BIST ($)", "crypto": "Kripto", "us": "ABD piyasası"}
+GROUP_TITLES = {"bist": "BIST ($)", "crypto": "Kripto", "us": "ABD piyasası", "emtia": "Emtia (aylık)"}
+GROUPS = ["bist", "crypto", "us", "emtia"]
+
+# The candidate systems, written down before the full data was run. Each market gets the
+# one that scores best on its development assets, if it passes the rule below; step 4 then
+# examines that one on the unseen assets.
+CANDIDATES = [
+    ("A", "ham", False, "Ham dört ölçü"),
+    ("B", "olcekli", False, "Ölçekli dört ölçü"),
+    ("C", "olcekli4y", False, "Ölçekli dört ölçü + 4 yıllık ortalamaya uzaklık"),
+    ("D", "olcekli", True, "Ölçekli dört ölçü, havuz yalnızca varlığın kendi geçmişi"),
+]
+# Selection rule: inside the candidates (cheapest 20% of the past year), the AUC's 90% range
+# must lie above 0.50, and the Brier skill must beat "rank only"; among those passing, the
+# highest AUC wins. None passing: the market shows "yeterli bilgi yok".
 
 
 # ── Assets ───────────────────────────────────────────────────────────────────
@@ -84,7 +98,7 @@ class Asset:
     group: str
     dates: np.ndarray
     close: np.ndarray
-    raw: np.ndarray = field(init=False)  # n × 4
+    raw: np.ndarray = field(init=False)  # n × 5: FEATURES, then the 4-year one
     vol: np.ndarray = field(init=False)
     label: np.ndarray = field(init=False)
 
@@ -93,9 +107,12 @@ class Asset:
         self.label = label_d(Series(self.key, self.title, self.dates, self.close))
 
     def X(self, variant: str) -> np.ndarray:
+        """ham: the four as they are; olcekli: the last three ÷ yearly volatility;
+        olcekli4y: as olcekli, with the distance to the 4-year average added (also scaled)."""
         if variant == "ham":
-            return self.raw
-        out = self.raw.copy()
+            return self.raw[:, :4]
+        cols = 5 if variant == "olcekli4y" else 4
+        out = self.raw[:, :cols].copy()
         out[:, 1:] = out[:, 1:] / self.vol[:, None]
         return out
 
@@ -112,7 +129,9 @@ def features(d: np.ndarray, c: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     r12m = np.log(p / lag.reindex(p.index, method="ffill"))
     r = lp.diff()
     vol = r.rolling("730D").std() * np.sqrt(r.rolling("365D").count())
-    X = pd.concat([rank1y, ma2y, ddath, r12m], axis=1).where(warm, np.nan).to_numpy()
+    warm4 = pd.Series(p.index >= p.index[0] + pd.Timedelta(days=1460), index=p.index)
+    ma4y = np.log(p / p.rolling("1460D").mean()).where(warm4)
+    X = pd.concat([rank1y, ma2y, ddath, r12m, ma4y], axis=1).where(warm, np.nan).to_numpy()
     return X, vol.where(warm).to_numpy()
 
 
@@ -123,7 +142,23 @@ def title_of(group: str, key: str) -> str:
         return f"{key} ($)"
     if group == "crypto":
         return key.removesuffix("USDT")
+    if group == "emtia":
+        return COMMODITY_TITLES[key]
     return "ABD piyasası"
+
+
+COMMODITY_TITLES = {
+    "GOLD": "Altın",
+    "SILVER": "Gümüş",
+    "COPPER": "Bakır",
+    "ALUMINUM": "Alüminyum",
+    "NICKEL": "Nikel",
+    "ZINC": "Çinko",
+    "TIN": "Kalay",
+    "LEAD": "Kurşun",
+    "OIL": "Ham petrol",
+    "URANIUM": "Uranyum",
+}
 
 
 def load_group(group: str, which: str = "dev") -> tuple[list[Asset], list[str]]:
@@ -134,7 +169,7 @@ def load_group(group: str, which: str = "dev") -> tuple[list[Asset], list[str]]:
             missing.append(key)
             continue
         d, c = in_usd(key) if group == "bist" else load(key)
-        if len(d) < 3 * 365:
+        if len(d) < 2 or (d[-1] - d[0]).astype(int) < 4 * 365:
             missing.append(key)
             continue
         out.append(Asset(key, title_of(group, key), group, d, c))
@@ -440,18 +475,17 @@ def run(assets: list[Asset], variant: str, own_only: bool = False) -> Run:
 
 def main() -> None:
     groups, missing, runs = {}, {}, {}
-    for g in ["bist", "crypto", "us"]:
+    for g in GROUPS:
         groups[g], missing[g] = load_group(g)
-        for variant in ["ham", "olcekli"]:
-            runs[(g, variant)] = run(groups[g], variant)
-            print(g, variant, "done")
-        runs[(g, "kendi")] = run(groups[g], "olcekli", own_only=True)
+        for code, variant, own, _ in CANDIDATES:
+            runs[(g, code)] = run(groups[g], variant, own_only=own)
+            print(g, code, "done")
     # Crypto cannot meet the fixed rule (40 known periods) yet; a looser look, labelled so.
     global MIN_PERIODS
     fixed = MIN_PERIODS
     MIN_PERIODS = 20
-    for variant in ["ham", "olcekli"]:
-        runs[("crypto", f"{variant}-gevsek")] = run(groups["crypto"], variant)
+    for code, variant, own, _ in CANDIDATES[:2]:
+        runs[("crypto", f"{code}-gevsek")] = run(groups["crypto"], variant, own_only=own)
     MIN_PERIODS = fixed
     print("runs done")
     write_report(groups, missing, runs)
@@ -463,8 +497,9 @@ def main() -> None:
 def summary_row(df: pd.DataFrame) -> dict:
     s = scored(df)
     out = {"weeks": len(df), "cov": float(df["p"].notna().mean()) if len(df) else np.nan, "n": len(s)}
-    if len(s) < 50:
-        return out | {k: np.nan for k in ["bss", "bss_lo", "bss_hi", "auc", "auc_lo", "auc_hi", "gate_auc", "ma_auc", "gate_bss"]}
+    keys = ["bss", "bss_lo", "bss_hi", "auc", "auc_lo", "auc_hi", "gate_auc", "ma_auc", "gate_bss"]
+    if len(s) < 50 or (s["rank1y"] <= 0.2).sum() < 30:
+        return out | {k: np.nan for k in keys}
     out["bss"] = skill(s)
     out["bss_lo"], out["bss_hi"] = boot(s, skill)
     out["gate_bss"] = skill(s, "gate")
@@ -476,17 +511,33 @@ def summary_row(df: pd.DataFrame) -> dict:
     return out
 
 
+def passes(r: dict) -> bool:
+    return r["auc_lo"] == r["auc_lo"] and r["auc_lo"] > 0.5 and r["bss"] > r["gate_bss"]
+
+
+def choose(S: dict, g: str) -> str | None:
+    ok = [c for c, *_ in CANDIDATES if passes(S[(g, c)])]
+    return max(ok, key=lambda c: S[(g, c)]["auc"]) if ok else None
+
+
 def rng(lo: float, hi: float) -> str:
     return f"{fmt(lo)} – {fmt(hi)}"
 
 
-def example_table(r: Run, row: pd.Series) -> list[str]:
+def fmt_feature(f: str, v: float) -> str:
+    if f == "rank1y":
+        return pct(v)
+    return pct(np.exp(v) - 1)
+
+
+def example_table(r: Run, row: pd.Series, monthly: bool) -> list[str]:
     pool, assets = r.pool, r.assets
     a = next(x for x in assets if x.key == row["asset"])
-    when = a.dates[int(row["i"])]
+    when = pd.Timestamp(a.dates[int(row["i"])])
+    span = when.strftime("%m.%Y") + " ayı" if monthly else when.strftime("%d.%m.%Y") + " haftası"
     L = [
-        f"**{a.title}, {pd.Timestamp(when).strftime('%d.%m.%Y')} haftası** — model: **{pct(row['p'])}**, "
-        f"havuzun genel oranı {pct(row['base'])}; sonradan: **{'dip çıktı' if row['y'] == 1 else 'dip çıkmadı'}**.",
+        f"**{a.title}, {span}** — model: **{pct(row['p'])}**, havuzun genel oranı {pct(row['base'])}; "
+        f"sonradan: **{'dip çıktı' if row['y'] == 1 else 'dip çıkmadı'}**.",
         "",
         "O gün: " + ", ".join(f"{FEATURE_NAMES[f]} {fmt_feature(f, a.raw[int(row['i']), k])}" for k, f in enumerate(FEATURES)) + ".",
         "",
@@ -507,15 +558,22 @@ def example_table(r: Run, row: pd.Series) -> list[str]:
     return L
 
 
-def fmt_feature(f: str, v: float) -> str:
-    if f == "rank1y":
-        return pct(v)
-    return pct(np.exp(v) - 1)
+def examples(r: Run, key: str, monthly: bool = False) -> list[str]:
+    x = scored(r.df)
+    x = x[(x["asset"] == key) & (x["rank1y"] <= 0.2)]
+    L = []
+    for y in (1.0, 0.0):
+        sub = x[x["y"] == y]
+        if len(sub):
+            L += example_table(r, sub.loc[sub["p"].idxmax()], monthly)
+    return L
 
 
 def write_report(groups, missing, runs) -> None:
     splits = json.loads((HERE / "splits.json").read_text())
     S = {k: summary_row(r.df) for k, r in runs.items()}
+    chosen = {g: choose(S, g) for g in GROUPS}
+    names = {c: t for c, _v, _o, t in CANDIDATES}
     L = [
         "# Ucuzluk araştırması — 3. adım: benzer geçmiş durumlar modeli",
         "",
@@ -524,13 +582,11 @@ def write_report(groups, missing, runs) -> None:
         "",
         "## Nasıl çalışıyor",
         "",
-        "Bir varlığın bir haftası için model, aynı piyasa grubunda (BIST, kripto, ABD) **geçmişteki en",
-        "benzer 20 durumu** bulur ve kaçının sonradan (d) \"çevresine göre dip\" çıktığını sayar.",
+        "Bir varlığın bir haftası için model, aynı piyasa grubunda **geçmişteki en benzer 20 durumu**",
+        "bulur ve kaçının sonradan (d) \"çevresine göre dip\" çıktığını sayar.",
         "",
-        "- **Benzerlik dört sayıyla:** 1 yıl içindeki sıra, 2 yıllık ortalamaya uzaklık, zirveden",
-        "  düşüş, 12 aylık getiri (2. adımın seçtikleri). Hepsi yalnızca o güne kadarki fiyatlarla.",
-        "- **İki çeşit:** *ham* sayılar ve *ölçekli* (son üçü, varlığın kendi yıllık oynaklığına",
-        "  bölünür; sakin bir bankada %30 düşüş ile bir coinde %30 düşüş aynı sayılmasın diye).",
+        "- **Benzerlik ölçülerle:** 1 yıl içindeki sıra, 2 yıllık ortalamaya uzaklık, zirveden düşüş,",
+        "  12 aylık getiri (2. adımın seçtikleri). Hepsi yalnızca o güne kadarki fiyatlarla.",
         "- **Sonucu bilinen durumlar:** bir günün dip olup olmadığı ancak 1 yıl sonra belli olur;",
         "  o yüzden bir gün havuza 365 gün sonra girer. Havuz her ay başında, o gün bilinenlerle",
         "  yeniden kurulur. Yani her hafta, gerçekte o hafta bilinebilecek olanla hesaplandı.",
@@ -539,131 +595,160 @@ def write_report(groups, missing, runs) -> None:
         "- **İhtimal:** (dip çıkanlar + 4 × havuzun genel oranı) ÷ 24. Küçük bir çekiş: 20 dönem",
         "  %0 ya da %100 diyemez.",
         "- **Yeterli bilgi yok:** havuz 40'tan az dönem ya da dip içeren 6'dan az dönem biliyorsa.",
-        "- Bu kuralların hepsi çalıştırmadan önce sabitlendi.",
+        "",
+        "## Her piyasaya ayrı sistem",
+        "",
+        "Her piyasa grubu (BIST, kripto, ABD, emtia) için aşağıdaki dört aday, tam veri",
+        "çalıştırılmadan önce koda yazıldı. **Yalnızca bu dört aday denendi.**",
+        "",
+        "| Aday | Sistem |",
+        "|---|---|",
+    ]
+    for c, _v, _o, t in CANDIDATES:
+        L.append(f"| {c} | {t} |")
+    L += [
+        "",
+        "_Ölçekli: zirveden düşüş, ortalamalara uzaklık ve 12 aylık getiri, varlığın kendi son 2",
+        "yıllık oynaklığına bölünür; sakin bir bankada %30 düşüş ile bir coinde %30 düşüş aynı",
+        "sayılmasın diye._",
+        "",
+        "**Seçim kuralı (önceden yazıldı):** geçmiş yılın en ucuz %20'sindeki haftalarda dip ile",
+        "düşen bıçağı ayırma gücünün (AUC) %90 aralığı 0,50'nin tamamen üstünde olmalı ve ihtimallerin",
+        "isabeti (Brier becerisi) yalnızca 1 yıl içindeki sıraya bakmaktan iyi olmalı. Geçenler",
+        "arasında AUC'si en yüksek olan seçilir. Hiçbiri geçmezse o piyasada gösterge **\"yeterli",
+        "bilgi yok\"** yazar. Seçilen sistem 4. adımda görülmemiş sınav varlıklarında sınanacak.",
         "",
         "## Veri ve ayrılmış sınav varlıkları",
         "",
-        "Varlıklar ikiye ayrıldı (`splits.json`, sabit tohumla rastgele). Model yalnızca",
-        "**geliştirme** varlıklarıyla kuruldu; **sınav** varlıklarının verisine bu adımda hiç",
-        "bakılmadı, 4. adımda kullanılacak. 1. ve 2. adımda incelenenler zaten görüldüğü için",
-        "geliştirme tarafında. Borsadan çıkmış (TRKCM, ANACM) ve çökmüş (FTT, WAVES) varlıklar",
-        "bilerek dahil: yalnızca ayakta kalanlara bakmak sonucu güzelleştirir.",
+        "Varlıklar ikiye ayrıldı (`splits.json`, sabit tohumla rastgele, sonuçlara bakmadan). Model",
+        "yalnızca **geliştirme** varlıklarıyla kuruldu; **sınav** varlıklarının verisine bu adımda",
+        "hiç bakılmadı. Borsadan çıkmış (TRKCM, ANACM) ve çökmüş (FTT, WAVES) varlıklar bilerek",
+        "dahil: yalnızca ayakta kalanlara bakmak sonucu güzelleştirir. Emtia aylık ortalama",
+        "fiyatlarla (Dünya Bankası, IMF); altın geliştirmede, gümüş sınavda.",
         "",
         "| Grup | Geliştirme | Sınav (4. adıma saklı) |",
         "|---|---|---|",
     ]
-    for g in ["bist", "crypto", "us"]:
+    for g in GROUPS:
         dev = ", ".join(a.title.replace(" ($)", "") for a in groups[g])
         miss = f" _(inemedi: {', '.join(missing[g])})_" if missing[g] else ""
-        ex = ", ".join(x.removesuffix("USDT") for x in splits[g]["exam"]) or "—"
+        ex = ", ".join(COMMODITY_TITLES.get(x, x.removesuffix("USDT")) for x in splits[g]["exam"]) or "—"
         L.append(f"| {GROUP_TITLES[g]} | {dev}{miss} | {ex} |")
     L += [
         "",
         "## Sonuçlar",
         "",
-        "Her hafta için model ihtimali, sonradan gerçekleşenle karşılaştırıldı.",
-        "",
         "- **Kapsam:** haftaların kaçında bir ihtimal verebildi (geri kalanı \"bilgi yok\").",
         "- **Brier becerisi:** ihtimallerin isabeti, \"her hafta havuzun genel oranını söylemek\"e",
-        "  göre ne kadar iyi (0 = ondan iyi değil, 1 = kusursuz). Bu ölçü \"geçmiş yıla göre ucuz",
-        "  mu\" bilgisini de ödüllendirir; asıl zor soru sonraki sütunda.",
-        "- **Adaylar içinde AUC:** geçmiş yılın en ucuz %20'sindeki haftalarda, dip çıkanlara düşen",
+        "  göre ne kadar iyi (0 = ondan iyi değil, 1 = kusursuz).",
+        "- **Adaylar içinde AUC:** geçmiş yılın en ucuz %20'sindeki haftalarda dip çıkanlara,",
         "  çıkmayanlardan daha yüksek ihtimal verme oranı (0,50 = ayırmıyor). Parantezde %90 aralık",
         "  (180 günlük takvim dilimleri yeniden örneklenerek).",
-        "- **Karşılaştırmalar** (adaylar içinde AUC): *yalnızca sıra* (sadece 1 yıl içindeki sıraya",
-        "  bakan aynı yöntem), *tek ölçü* (yalnızca 2 yıllık ortalamaya uzaklık), *kendi geçmişi*",
-        "  (havuz yalnızca aynı varlık, ölçekli).",
+        "- **Yalnızca sıra:** aynı yöntem, ama yalnızca 1 yıl içindeki sıraya bakarak. **Tek ölçü:**",
+        "  yalnızca 2 yıllık ortalamaya uzaklık.",
         "",
-        "| Grup | Çeşit | Kapsam | Brier becerisi (%90) | Adaylar içinde AUC (%90) | Yalnızca sıra (AUC · Brier) | Tek ölçü | Kendi geçmişi |",
+        "| Grup | Aday | Kapsam | Brier becerisi (%90) | Adaylar içinde AUC (%90) | Yalnızca sıra (AUC · Brier) | Tek ölçü | Kural |",
         "|---|---|---|---|---|---|---|---|",
     ]
-    for g in ["bist", "crypto", "us"]:
-        own = S[(g, "kendi")]
-        for v, vt in [("ham", "ham"), ("olcekli", "ölçekli")]:
-            r = S[(g, v)]
-            if r["n"] < 50:
-                L.append(f"| {GROUP_TITLES[g]} | {vt} | {pct(r['cov'])} | — | — | — | — | — |")
-                continue
-            L.append(
-                f"| {GROUP_TITLES[g]} | {vt} | {pct(r['cov'])} | {fmt(r['bss'])} ({rng(r['bss_lo'], r['bss_hi'])}) | "
-                f"**{fmt(r['auc'])}** ({rng(r['auc_lo'], r['auc_hi'])}) | {fmt(r['gate_auc'])} · {fmt(r['gate_bss'])} | {fmt(r['ma_auc'])} | "
-                f"{fmt(own['auc']) if v == 'olcekli' else ''} |"
-            )
-    for v, vt in [("ham-gevsek", "ham, gevşek"), ("olcekli-gevsek", "ölçekli, gevşek")]:
-        r = S[("crypto", v)]
-        L.append(
-            f"| Kripto | {vt} | {pct(r['cov'])} | {fmt(r['bss'])} ({rng(r['bss_lo'], r['bss_hi'])}) | "
-            f"**{fmt(r['auc'])}** ({rng(r['auc_lo'], r['auc_hi'])}) | {fmt(r['gate_auc'])} · {fmt(r['gate_bss'])} | {fmt(r['ma_auc'])} | |"
+    def line(g: str, code: str, label: str) -> str:
+        r = S[(g, code)]
+        if r["bss"] != r["bss"]:
+            return f"| {GROUP_TITLES[g]} | {label} | {pct(r['cov']) if r['cov'] == r['cov'] else '—'} | — | — | — | — | yeterli veri yok |"
+        mark = "**seçildi**" if chosen.get(g) == code else ("geçti" if passes(r) else "geçmedi")
+        return (
+            f"| {GROUP_TITLES[g]} | {label} | {pct(r['cov'])} | {fmt(r['bss'])} ({rng(r['bss_lo'], r['bss_hi'])}) | "
+            f"**{fmt(r['auc'])}** ({rng(r['auc_lo'], r['auc_hi'])}) | {fmt(r['gate_auc'])} · {fmt(r['gate_bss'])} | "
+            f"{fmt(r['ma_auc'])} | {mark} |"
         )
+    for g in GROUPS:
+        for c, *_ in CANDIDATES:
+            L.append(line(g, c, c))
+    for c in ["A-gevsek", "B-gevsek"]:
+        L.append(line("crypto", c, f"{c[0]}, gevşek").replace("**seçildi**", "—").replace("| geçti |", "| (kurala dahil değil) |").replace("| geçmedi |", "| (kurala dahil değil) |"))
     L += [
         "",
-        "_Kripto \"gevşek\": sabit kural (40 bilinen dönem) kriptoda hiç sağlanamadığı için, yalnızca",
-        "inceleme amacıyla 20 dönemle de çalıştırıldı. Bu satırlar sabit kurala uymuyor._",
+        "_Kripto \"gevşek\": sabit kural (40 bilinen dönem) kriptoda sağlanamadığı için yalnızca",
+        "inceleme amacıyla 20 dönemle de çalıştırıldı. Bu satırlar seçime katılmıyor._",
+        "",
+        "### Seçilen sistemler",
+        "",
+        "| Piyasa | Sistem | Uygulamada |",
+        "|---|---|---|",
+    ]
+    for g in GROUPS:
+        c = chosen[g]
+        L.append(f"| {GROUP_TITLES[g]} | {f'{c}: {names[c]}' if c else '—'} | {'yüzde (4. adımdaki sınavı geçerse)' if c else 'yeterli bilgi yok'} |")
+    L += [
         "",
         "## Kalibrasyon: \"%40\" dendiğinde gerçekten %40 mı?",
         "",
-        "Modelin verdiği ihtimaller aralıklara bölündü; her aralıkta ortalama ihtimal ile gerçekte",
-        "dip çıkma oranı. \"Dilim\" sütunu haftaların kaç farklı 60 günlük takvim diliminden geldiğini",
-        "gösterir: az dilimli satırlar güvenilmez.",
+        "Seçilen (ya da seçilemediyse B) sistemin ihtimalleri aralıklara bölündü; her aralıkta",
+        "ortalama ihtimal ile gerçekte dip çıkma oranı. \"Dilim\" sütunu haftaların kaç farklı 60",
+        "günlük takvim diliminden geldiğini gösterir: az dilimli satırlar güvenilmez.",
         "",
     ]
     cals = {}
-    for key, title in [(("bist", "olcekli"), "BIST ($), ölçekli"), (("bist", "ham"), "BIST ($), ham"), (("us", "olcekli"), "ABD, ölçekli"), (("crypto", "olcekli-gevsek"), "Kripto, ölçekli, gevşek")]:
+    for g in GROUPS:
+        code = chosen[g] or "B"
+        key = (g, code) if not (g == "crypto" and S[(g, code)]["bss"] != S[(g, code)]["bss"]) else ("crypto", "B-gevsek")
         cal = calibration(scored(runs[key].df))
         if not cal:
             continue
+        title = f"{GROUP_TITLES[g]}, {key[1].replace('-gevsek', ', gevşek')}"
         cals[title] = cal
         L += [f"**{title}**", "", "| Aralık | Hafta | Dilim | Ortalama ihtimal | Gerçekte dip |", "|---|---|---|---|---|"]
         for lbl, n, per, pm, om in cal:
             L.append(f"| {lbl} | {n} | {per} | {pct(pm)} | {pct(om)} |")
         L.append("")
-    L += [f"![Kalibrasyon](img/{chart_calibration({k: v for k, v in cals.items() if 'ham' not in k}, 'kalibrasyon')})", ""]
+    L += [f"![Kalibrasyon](img/{chart_calibration(cals, 'kalibrasyon')})", ""]
 
-    # Per asset, BIST.
-    best = "olcekli"
-    df = scored(runs[("bist", best)].df)
-    L += [
-        "## BIST'te varlık varlık (ölçekli)",
-        "",
-        "| Varlık | Puanlanan hafta | Adaylar içinde AUC | Brier becerisi |",
-        "|---|---|---|---|",
-    ]
-    for a in groups["bist"]:
-        s = df[df["asset"] == a.key]
-        if len(s) < 50:
+    for g in GROUPS:
+        code = chosen[g]
+        if not code:
             continue
-        L.append(f"| {a.title} | {len(s)} | {fmt(auc_cand(s))} | {fmt(skill(s))} |")
-    L += ["", "## Grafikler", ""]
-    r_b = runs[("bist", best)]
-    for key in ["XU100", "THYAO"]:
-        a = next((x for x in groups["bist"] if x.key == key), None)
-        if a:
-            L += [f"![{key}](img/{chart_asset(a, r_b.df, key.lower())})", ""]
-    r_c = runs[("crypto", "olcekli-gevsek")]
-    btc = next(x for x in groups["crypto"] if x.key == "BTCUSDT")
-    L += [f"![BTC](img/{chart_asset(btc, r_c.df, 'btc-gevsek')})", "", "_BTC grafiği gevşek kuralla (yalnızca inceleme)._", ""]
-    us = groups["us"][0]
-    L += [f"![ABD](img/{chart_asset(us, runs[('us', best)].df, 'usmkt')})", ""]
+        df = scored(runs[(g, code)].df)
+        L += [
+            f"## {GROUP_TITLES[g]}: varlık varlık (aday {code})",
+            "",
+            "| Varlık | Puanlanan hafta | Adaylar içinde AUC | Brier becerisi |",
+            "|---|---|---|---|",
+        ]
+        for a in groups[g]:
+            s = df[df["asset"] == a.key]
+            if len(s) < 30 or (s["rank1y"] <= 0.2).sum() < 10:
+                continue
+            L.append(f"| {a.title} | {len(s)} | {fmt(auc_cand(s))} | {fmt(skill(s))} |")
+        L.append("")
 
-    # "Neden?" examples on BIST 100.
-    x = scored(r_b.df)
-    x = x[(x["asset"] == "XU100") & (x["rank1y"] <= 0.2)]
+    L += ["## Grafikler", ""]
+    shown = [("bist", "XU100"), ("bist", "THYAO"), ("emtia", "GOLD"), ("us", "USMKT")]
+    for g, key in shown:
+        a = next((x for x in groups[g] if x.key == key), None)
+        if a is None:
+            continue
+        code = chosen[g] or "B"
+        L += [f"![{key}](img/{chart_asset(a, runs[(g, code)].df, key.lower())})", ""]
+        if not chosen[g]:
+            L += [f"_{GROUP_TITLES[g]}: hiçbir aday kuralı geçmedi; grafik B adayıyla, yalnızca inceleme için._", ""]
+    btc = next(x for x in groups["crypto"] if x.key == "BTCUSDT")
+    L += [f"![BTC](img/{chart_asset(btc, runs[('crypto', 'B-gevsek')].df, 'btc-gevsek')})", "", "_BTC grafiği B adayı ve gevşek kuralla (yalnızca inceleme)._", ""]
+
     L += [
         "## \"Neden?\" — modelin gösterdiği benzer durumlar",
         "",
         "Uygulamadaki \"Neden?\" ekranı bunu gösterecek: ihtimalin arkasındaki 20 benzer durum ve",
-        "sonradan ne oldukları. Aşağıda BIST 100 ($) için iki örnek, adaylar içinden otomatik",
-        "seçildi: dip çıkanlar içinde en yüksek ihtimal verilen hafta ve dip çıkmayanlar içinde en",
-        "yüksek ihtimal verilen hafta (yanlış alarm).",
+        "sonradan ne oldukları. Örnekler adaylar içinden otomatik seçildi: dip çıkanlar içinde en",
+        "yüksek ihtimal verilen hafta ve dip çıkmayanlar içinde en yüksek ihtimal verilen hafta",
+        "(yanlış alarm).",
         "",
     ]
-    for y in (1.0, 0.0):
-        sub = x[x["y"] == y]
-        if len(sub):
-            L += example_table(r_b, sub.loc[sub["p"].idxmax()])
+    for g, key in [("bist", "XU100"), ("emtia", "GOLD")]:
+        code = chosen[g]
+        if code:
+            L += examples(runs[(g, code)], key, monthly=(g == "emtia"))
     L += READING
     (OUT / "03-benzer-durumlar.md").write_text("\n".join(L) + "\n")
-    print("report written")
+    print("report written", chosen)
 
 
 READING: list[str] = []

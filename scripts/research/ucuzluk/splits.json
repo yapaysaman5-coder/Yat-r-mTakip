@@ -84,5 +84,21 @@
       "USMKT"
     ],
     "exam": []
+  },
+  "emtia": {
+    "dev": [
+      "GOLD",
+      "ALUMINUM",
+      "NICKEL",
+      "URANIUM",
+      "ZINC"
+    ],
+    "exam": [
+      "SILVER",
+      "COPPER",
+      "LEAD",
+      "OIL",
+      "TIN"
+    ]
   }
 }

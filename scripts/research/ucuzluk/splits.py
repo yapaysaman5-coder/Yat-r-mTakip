@@ -9,7 +9,7 @@ import json
 import random
 from pathlib import Path
 
-from fetch import MORE_BIST, MORE_COINS
+from fetch import COMMODITIES, MORE_BIST, MORE_COINS
 
 SEEN_BIST = ["XU100", "THYAO", "ASELS", "GARAN"]
 SEEN_COINS = ["BTCUSDT", "ETHUSDT"]
@@ -32,6 +32,11 @@ if __name__ == "__main__":
         "crypto": {"dev": SEEN_COINS + coin_dev, "exam": coin_exam},
         "us": {"dev": ["USMKT"], "exam": []},
     }
+    # Added later (monthly commodities). Gold is built on, silver kept for the exam, so the
+    # exam also asks a precious metal; the other commodities are split at random.
+    others = [c for c in COMMODITIES if c not in ("GOLD", "SILVER")]
+    c_dev, c_exam = split(others, 2026)
+    out["emtia"] = {"dev": ["GOLD", *c_dev], "exam": ["SILVER", *c_exam]}
     path = Path(__file__).parent / "splits.json"
     path.write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))
