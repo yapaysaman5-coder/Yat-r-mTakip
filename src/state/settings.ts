@@ -112,6 +112,9 @@ interface SettingsState {
   chartFavorites: IndicatorChoice[];
   /** The full-screen chart's bottom bar is open (false: folded to one slim row). */
   chartDockOpen: boolean;
+  /** Analiz › Performans: the lines compared with the portfolio, and the panel open. */
+  perfCompare: string[];
+  perfPanelOpen: boolean;
   /** News about the holdings is looked for (Ayarlar › Haberler). */
   newsEnabled: boolean;
   /** News sources the person turned off. */
@@ -130,6 +133,8 @@ interface SettingsState {
   setChartPrefs: (which: 'portfolioChart' | 'assetChart', p: Partial<FullChartPrefs>) => void;
   setChartFavorites: (list: IndicatorChoice[]) => void;
   setChartDockOpen: (open: boolean) => void;
+  setPerfCompare: (keys: string[]) => void;
+  setPerfPanelOpen: (open: boolean) => void;
   setDepositRate: (rate: number) => void;
   setCostMethod: (m: EngineOptions['method']) => void;
   setFees: (f: FeeSettings) => void;
@@ -182,6 +187,8 @@ export const useSettings = create<SettingsState>()(
       drawingMagnet: true,
       chartFavorites: DEFAULT_CHART_FAVORITES,
       chartDockOpen: true,
+      perfCompare: ['xu100', 'gold', 'usd'],
+      perfPanelOpen: false,
       newsEnabled: true,
       newsDisabled: [],
       newsRoutine: false,
@@ -233,6 +240,8 @@ export const useSettings = create<SettingsState>()(
       setDrawingMagnet: (drawingMagnet) => set({ drawingMagnet }),
       setChartFavorites: (chartFavorites) => set({ chartFavorites }),
       setChartDockOpen: (chartDockOpen) => set({ chartDockOpen }),
+      setPerfCompare: (perfCompare) => set({ perfCompare }),
+      setPerfPanelOpen: (perfPanelOpen) => set({ perfPanelOpen }),
       setNewsEnabled: (newsEnabled) => set({ newsEnabled }),
       toggleNewsSource: (id) =>
         set((s) => ({
@@ -275,6 +284,8 @@ export const useSettings = create<SettingsState>()(
         drawingMagnet: s.drawingMagnet,
         chartFavorites: s.chartFavorites,
         chartDockOpen: s.chartDockOpen,
+        perfCompare: s.perfCompare,
+        perfPanelOpen: s.perfPanelOpen,
         newsEnabled: s.newsEnabled,
         newsDisabled: s.newsDisabled,
         newsRoutine: s.newsRoutine,

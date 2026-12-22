@@ -10,7 +10,7 @@ import { formatTime } from '@/utils/format';
 
 import { changeRatio, formatInstrumentPrice } from './marketFormat';
 
-/** Home screen strip with the watchlist's prices; opens Piyasalar. */
+/** Home screen strip with the watchlist's prices; opens İzleme. */
 export function MarketTicker() {
   const router = useRouter();
   const { colors } = useTheme();
@@ -31,11 +31,11 @@ export function MarketTicker() {
   return (
     <Card padding={0} style={{ paddingVertical: space.lg }}>
       <PressableScale
-        onPress={() => router.push('/piyasalar')}
+        onPress={() => router.push('/(tabs)/izleme')}
         haptic="selection"
         scaleTo={0.99}
         accessibilityRole="button"
-        accessibilityLabel="Piyasalar"
+        accessibilityLabel="İzleme listesi"
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -61,7 +61,7 @@ export function MarketTicker() {
           return (
             <PressableScale
               key={instrument.id}
-              onPress={() => router.push('/piyasalar')}
+              onPress={() => router.push('/(tabs)/izleme')}
               haptic="selection"
               accessibilityRole="button"
               accessibilityLabel={instrument.name}

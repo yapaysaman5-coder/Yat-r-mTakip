@@ -12,6 +12,7 @@ import {
 } from '@/components/news/NewsList';
 import { NEWS_SOURCE_NAME } from '@/data/news/feeds';
 import type { NewsItem } from '@/data/news/types';
+import { useMarketStore } from '@/state/market';
 import { useNewsStore } from '@/state/news';
 import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -19,7 +20,11 @@ import { GUTTER, space } from '@/theme/tokens';
 import { Card, Chip, EmptyState, IconButton, Screen, SectionHeader, StackHeader, Text } from '@/ui';
 import { formatDate, formatRelativeDay } from '@/utils/format';
 
-type Filter = { kind: 'all' } | { kind: 'kap' } | { kind: 'asset'; id: string };
+type Filter =
+  | { kind: 'all' }
+  | { kind: 'kap' }
+  | { kind: 'list'; list: 'portfoy' | 'izleme' }
+  | { kind: 'asset'; id: string };
 
 /** Istanbul day heading for a group of headlines. */
 function dayTitle(t: number, now = Date.now()): string {
@@ -29,7 +34,7 @@ function dayTitle(t: number, now = Date.now()): string {
   return formatDate(t);
 }
 
-/** Haberler: every headline about the holdings in the last two weeks, by day. */
+/** Haberler: every headline about the holdings and watched instruments in two weeks, by day. */
 export default function NewsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
@@ -43,10 +48,20 @@ export default function NewsScreen() {
   const markAllRead = useNewsStore((s) => s.markAllRead);
   const enabled = useSettings((s) => s.newsEnabled);
   const open = useOpenNews();
-  const { asset } = useLocalSearchParams<{ asset?: string }>();
+  const heldIds = useNewsStore((s) => s.heldIds);
+  const watchIds = useMarketStore((s) => s.watchlist).map((w) => w.instrument.id);
+  const { asset, liste } = useLocalSearchParams<{ asset?: string; liste?: string }>();
   const [filter, setFilter] = useState<Filter>(
-    asset ? { kind: 'asset', id: asset } : { kind: 'all' },
+    asset
+      ? { kind: 'asset', id: asset }
+      : liste === 'portfoy' || liste === 'izleme'
+        ? { kind: 'list', list: liste }
+        : { kind: 'all' },
   );
+  const inList = (n: NewsItem, list: 'portfoy' | 'izleme') => {
+    const ids = list === 'portfoy' ? heldIds : watchIds;
+    return n.assets.some((a) => ids.includes(a.id));
+  };
 
   useEffect(() => {
     void reload();
@@ -64,7 +79,9 @@ export default function NewsScreen() {
       ? true
       : filter.kind === 'kap'
         ? n.disclosure
-        : n.assets.some((a) => a.id === filter.id),
+        : filter.kind === 'list'
+          ? inList(n, filter.list)
+          : n.assets.some((a) => a.id === filter.id),
   );
   const groups: { title: string; items: NewsItem[] }[] = [];
   for (const n of shown) {
@@ -111,6 +128,16 @@ export default function NewsScreen() {
             selected={filter.kind === 'all'}
             onPress={() => setFilter({ kind: 'all' })}
           />
+          {(['portfoy', 'izleme'] as const)
+            .filter((l) => items.some((n) => inList(n, l)))
+            .map((l) => (
+              <Chip
+                key={l}
+                label={l === 'portfoy' ? 'Portföy' : 'İzleme'}
+                selected={filter.kind === 'list' && filter.list === l}
+                onPress={() => setFilter({ kind: 'list', list: l })}
+              />
+            ))}
           {items.some((n) => n.disclosure) ? (
             <Chip
               label="KAP bildirimleri"

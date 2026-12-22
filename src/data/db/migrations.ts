@@ -187,6 +187,28 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX news_asset_asset ON news_asset (asset_id);
     `,
   },
+  {
+    version: 7,
+    description:
+      'Watchlist groups, when and at what price each instrument was put on it; instruments added to the comparisons',
+    sql: `
+      CREATE TABLE watch_group (
+        id         TEXT PRIMARY KEY,
+        name       TEXT NOT NULL,
+        sort_order INTEGER NOT NULL,
+        collapsed  INTEGER NOT NULL DEFAULT 0
+      ) WITHOUT ROWID;
+
+      CREATE TABLE compare_asset (
+        asset_id   TEXT PRIMARY KEY,
+        sort_order INTEGER NOT NULL
+      ) WITHOUT ROWID;
+
+      ALTER TABLE watchlist ADD COLUMN group_id    TEXT;
+      ALTER TABLE watchlist ADD COLUMN added_at    INTEGER;
+      ALTER TABLE watchlist ADD COLUMN added_price REAL;
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

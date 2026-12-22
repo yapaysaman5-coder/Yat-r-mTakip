@@ -6,9 +6,10 @@ import { usesMockPrices } from '@/data/market';
 import { createHttp } from '@/data/market/http';
 import type { NewsItem, NewsSourceId } from '@/data/news/types';
 import { loadNews, markAllNewsRead, markNewsRead } from '@/data/repo/news';
-import { heldNewsAssets, scanNews } from '@/data/service/news';
+import { heldNewsAssets, newsAssets, scanNews, watchedNewsAssets } from '@/data/service/news';
 import { kvStorage } from '@/lib/storage';
 
+import { useMarketStore } from './market';
 import { usePortfolioStore } from './portfolio';
 import { useSettings } from './settings';
 
@@ -26,6 +27,9 @@ const LAST_SCAN_KEY = 'news.lastScan';
 
 interface NewsState {
   items: NewsItem[];
+  /** Holdings with news looked for, and watched instruments not held (İzleme). */
+  heldIds: string[];
+  watchedIds: string[];
   unread: number;
   scanning: boolean;
   lastScan: number | null;
@@ -42,6 +46,8 @@ interface NewsState {
 
 let started = false;
 let busy = false;
+/** A forced scan asked for while one ran: run again after it. */
+let again = false;
 /** The held assets at the last reload: a new one is looked for at once. */
 let heldKey: string | null = null;
 
@@ -55,25 +61,32 @@ function readLastScan(): number | null {
 }
 
 /** Sample headlines for the web preview, one per holding, clearly marked as samples. */
-async function sampleNews(): Promise<NewsItem[]> {
-  const assets = await heldNewsAssets(await getDatabase(), { includeDemo: true });
+async function sampleNews(): Promise<{ items: NewsItem[]; held: string[]; watched: string[] }> {
+  const db = await getDatabase();
+  const assets = await heldNewsAssets(db, { includeDemo: true });
+  const named = (a: { market: string; symbol: string }) => `${a.market}:${a.symbol}`;
+  const held = assets.map(named);
+  const watched = (await watchedNewsAssets(db)).filter((a) => !held.includes(a.id));
   const now = Date.now();
-  return assets.slice(0, 6).map((a, i) => ({
+  const items = [...assets.slice(0, 6), ...watched.slice(0, 3)].map((a, i) => ({
     id: `sample:${a.id}`,
     source: 'sample' as const,
     title: `${a.name}: örnek başlık. Telefonda bu varlıkla ilgili gerçek haberler burada görünür.`,
     link: 'https://www.kap.org.tr/tr/',
     publishedAt: now - (i + 1) * 47 * 60_000,
     // Named like a real holding, so its badge has its market's colour.
-    assets: [{ id: `${a.market}:${a.symbol}`, strength: 'source' as const }],
+    assets: [{ id: named(a), strength: 'source' as const }],
     disclosure: a.market === 'BIST' || a.market === 'FUND' ? true : undefined,
     label: a.market === 'BIST' || a.market === 'FUND' ? 'Örnek bildirim' : undefined,
     read: i > 1,
   }));
+  return { items, held, watched: watched.map((a) => a.id) };
 }
 
 export const useNewsStore = create<NewsState>()((set, get) => ({
   items: [],
+  heldIds: [],
+  watchedIds: [],
   unread: 0,
   scanning: false,
   lastScan: null,
@@ -82,12 +95,19 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
 
   reload: async () => {
     if (get().sample) {
-      const items = await sampleNews();
-      set({ items, unread: items.filter((n) => !n.read).length });
+      const { items, held, watched } = await sampleNews();
+      set({
+        items,
+        heldIds: held,
+        watchedIds: watched,
+        unread: items.filter((n) => !n.read).length,
+      });
       return false;
     }
     const db = await getDatabase();
-    const held = new Set((await heldNewsAssets(db)).map((a) => a.id));
+    const heldIds = (await heldNewsAssets(db)).map((a) => a.id);
+    const held = new Set((await newsAssets(db)).map((a) => a.id));
+    const watchedIds = [...held].filter((id) => !heldIds.includes(id));
     const key = [...held].sort().join(',');
     const changed = heldKey !== null && key !== heldKey;
     heldKey = key;
@@ -100,13 +120,17 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
       // A holding sold since keeps its old headlines out of the way.
       .map((n) => ({ ...n, assets: n.assets.filter((a) => held.has(a.id)) }))
       .filter((n) => n.assets.length > 0);
-    set({ items, unread: items.filter((n) => !n.read).length });
+    set({ items, heldIds, watchedIds, unread: items.filter((n) => !n.read).length });
     return changed;
   },
 
   scan: async (force = false) => {
     const settings = useSettings.getState();
-    if (busy || get().sample || !settings.newsEnabled) return;
+    if (get().sample || !settings.newsEnabled) return;
+    if (busy) {
+      if (force) again = true;
+      return;
+    }
     const last = get().lastScan ?? readLastScan();
     if (!force && last && Date.now() - last < NEWS_SCAN_MS) return;
     busy = true;
@@ -129,6 +153,10 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
     } finally {
       busy = false;
       set({ scanning: false });
+      if (again) {
+        again = false;
+        void get().scan(true);
+      }
     }
   },
 
@@ -162,6 +190,15 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
       `${s.portfolios.length}:${s.view?.data.txns.length}`;
     usePortfolioStore.subscribe((now, before) => {
       if (keyOf(now) !== keyOf(before)) {
+        void get()
+          .reload()
+          .then((changed) => (changed ? get().scan(true) : undefined));
+      }
+    });
+    // A newly watched instrument too.
+    useMarketStore.subscribe((now, before) => {
+      const ids = (s: typeof now) => s.watchlist.map((w) => w.instrument.id).join(',');
+      if (ids(now) !== ids(before)) {
         void get()
           .reload()
           .then((changed) => (changed ? get().scan(true) : undefined));

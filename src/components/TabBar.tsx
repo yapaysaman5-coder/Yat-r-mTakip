@@ -1,6 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ChartSpline, History, Landmark, Plus, Wallet, type LucideIcon } from 'lucide-react-native';
+import { ChartSpline, Eye, History, Plus, Wallet, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
@@ -24,8 +24,8 @@ import { QuickActionSheet } from './QuickActionSheet';
 
 const TAB_META: Record<string, { label: string; icon: LucideIcon }> = {
   index: { label: tr.tabs.portfolio, icon: Wallet },
+  izleme: { label: tr.tabs.watch, icon: Eye },
   analiz: { label: tr.tabs.analysis, icon: ChartSpline },
-  fon: { label: tr.tabs.fund, icon: Landmark },
   gecmis: { label: tr.tabs.history, icon: History },
 };
 

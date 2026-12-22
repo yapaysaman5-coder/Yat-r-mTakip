@@ -8,9 +8,10 @@ import { openNodeDriver } from '../../db/nodeDriver';
 import { fakeHttp } from '../../market/__tests__/fakeHttp';
 import { MarketError } from '../../market/types';
 import { upsertAssets } from '../../repo/assets';
+import { addToWatchlist } from '../../repo/market';
 import { loadNews, markNewsRead } from '../../repo/news';
 import { insertPortfolio } from '../../repo/portfolios';
-import { heldNewsAssets, scanNews } from '../../service/news';
+import { heldNewsAssets, newsAssets, scanNews } from '../../service/news';
 import { saveTransaction } from '../../service/transactions';
 import { canonicalLink, collect, sameStory, titleWords } from '../collect';
 import { RSS_FEEDS } from '../feeds';
@@ -383,6 +384,7 @@ describe('the news scan', () => {
   async function setup() {
     const db = openNodeDriver();
     await migrate(db);
+    await db.run('DELETE FROM watchlist'); // the starter list; watched ones are tested below
     await insertPortfolio(db, {
       id: 'main',
       name: 'Ana Portföy',
@@ -543,11 +545,23 @@ describe('the news scan', () => {
     expect(item).toMatchObject({ source: 'coindesk', alsoIn: ['cointelegraph'] });
   });
 
-  it('asks nothing when nothing is held', async () => {
+  it('asks nothing when nothing is held or watched', async () => {
     const db = openNodeDriver();
     await migrate(db);
+    await db.run('DELETE FROM watchlist');
     const http = fakeHttp([]);
     expect(await scanNews(db, http, { now })).toEqual({ added: [], failed: [], held: 0 });
     expect(http.calls).toEqual([]);
+  });
+
+  it('looks for the watched instruments too, after the holdings', async () => {
+    const db = await setup();
+    await addToWatchlist(db, 'CRYPTO:SOL');
+    await addToWatchlist(db, 'BIST:KARSN'); // held as well: once
+    await addToWatchlist(db, 'BIST:THYAO'); // sold, but watched
+    const assets = await newsAssets(db);
+    expect(assets.map((a) => a.id).slice(-2)).toEqual(['CRYPTO:SOL', 'BIST:THYAO']);
+    expect(assets.filter((a) => a.id === 'BIST:KARSN')).toHaveLength(1);
+    expect(assets.find((a) => a.id === 'CRYPTO:SOL')?.name).toBe('Solana');
   });
 });

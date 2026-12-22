@@ -164,17 +164,21 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 
 ```
 ┌──────────────────────────────────────┐
-│ Portföy  Analiz   (＋)   Fon  Geçmiş │
+│ Portföy  İzleme  (＋)  Analiz Geçmiş │
 └──────────────────────────────────────┘
 ```
 
 | Sekme | Görev |
 |---|---|
 | **Portföy** | Canlı bakiye, grafik, canlı bütçe, varlık listesi |
-| **Analiz** | Ya Olsaydı? karşılaştırması, performans, risk, dağılım |
+| **İzleme** | İzleme listesi: gruplar, sembol arama, canlı fiyatlar, izlenenlerin haberleri ([6.19](#619-izleme-listesi-22-aralık-2026)) |
 | **＋ (orta tuş)** | Hızlı işlem: Al, Sat, Para Yatır, Para Çek, Temettü |
-| **Fon** | Hesabım: toplam varlık, maliyet, K/Z. **Varlık** ve **Maliyet** tuşları |
+| **Analiz** | İki sayfa, başlıkta büyük **Analiz · Fon** düğmeleriyle geçilir. **Analiz:** Ya Olsaydı? karşılaştırması, performans, dağılım, davranış. **Fon:** Hesabım (toplam varlık, maliyet, K/Z, **Varlık** ve **Maliyet** tuşları) |
 | **Geçmiş** | İşlemler, Gerçekleşen K/Z, Nakit Hareketleri, Aylık Ekstre |
+
+> 22 Aralık 2026: Fon alt bardan Analiz'in ikinci sayfasına taşındı; Analiz onun yerine,
+> İzleme listesi de Analiz'in eski yerine geldi. Eski "Piyasalar" ekranı İzleme sekmesine
+> yönlenir.
 
 **Ayarlar**, Portföy ekranının sağ üst köşesindeki ⚙ simgesinden açılır. Bu, Revolut ve
 getquin'deki yerleşimle aynıdır ve alt barda yer kazandırır. Bu yerleşim onaylandı (bkz. [Bölüm 13](#13-onaylanan-kararlar)).
@@ -202,18 +206,24 @@ Kilit Ekranı (Face ID)
     │       ├── Bildirimler
     │       ├── Yedekleme
     │       └── Hakkında ve Yasal
-    ├── Analiz
-    │   ├── Ya Olsaydı? → Ölçüt Detayı
-    │   ├── Performans
-    │   ├── Risk
-    │   └── Dağılım (Isı Haritası)
+    ├── İzleme
+    │   ├── Gruplar (başlık ekle, adlandır, sırala, aç/kapat, sil)
+    │   ├── Sembol Ara (alt sayfa)
+    │   ├── Varlık Detay / Tam Ekran Grafik (izleme işaretiyle)
+    │   └── İzlenenlerin Haberleri → Haberler
     ├── ＋ Hızlı İşlem (alt sayfa)
     │   ├── Al / Sat Formu
     │   ├── Para Yatır / Çek Formu
     │   └── Temettü Formu
-    ├── Fon (Hesabım)
-    │   ├── [Varlık] görünümü
-    │   └── [Maliyet] görünümü
+    ├── Analiz
+    │   ├── [Analiz] sayfası
+    │   │   ├── Ya Olsaydı? → Ölçüt Detayı, Lig Tablosu, Karşılaştırmaya Ekle
+    │   │   ├── Performans (karşılaştırmalı trend grafiği)
+    │   │   ├── Dağılım
+    │   │   └── Davranış
+    │   └── [Fon] sayfası (Hesabım)
+    │       ├── [Varlık] görünümü
+    │       └── [Maliyet] görünümü
     └── Geçmiş
         ├── İşlemler → İşlem Detay / Düzenle
         ├── Gerçekleşen K/Z
@@ -478,6 +488,9 @@ Geçmiş sekmesi dört alt sekmeden oluşur:
 
 ### 6.6 Fon Sekmesi (Hesabım)
 
+> 22 Aralık 2026: Fon artık alt barda değil; Analiz sekmesinin başlığındaki büyük **Fon**
+> düğmesiyle açılan ikinci sayfadır (Analiz · Fon). İçerik aynıdır.
+
 Bu ekran **kişisel portföyünüzün hesap özetidir**, bir yatırım fonu değildir. Pay değeri ve
 pay sayısı gibi fon kavramları **gösterilmez**. Fon raporlarından yalnızca işe yarayan
 özellikler alınır: dönemsel getiri tablosu, risk seviyesi, yoğunlaşma ölçüsü.
@@ -600,8 +613,8 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 |---|---|
 | **Dokun ve kaydır** | Dikey imleç çıkar. Bilgi kutusunda o tarih ve görünen her serinin değeri büyükten küçüğe sıralı listelenir. Her tarih geçişinde hafif titreşim verilir |
 | **₺ Değer / % Getiri** | Değer modunda tutarlar ve net yatırılan para çizgisi gösterilir. Getiri modunda seriler 0 çizgisine göre yüzde olarak karşılaştırılır. Seçilen dönemin başına göre yeniden hesaplanır, para girişleri dikkate alınır |
-| **Dönem** | 1A, 3A, 6A, YB, 1Y, Tümü (özel aralık Faz 9) |
-| **Seri seçimi** | 13 seçenekten en fazla 6'sı aynı anda gösterilir. Portföyüm her zaman görünür ve kalın çizgiyle, altında yumuşak dolguyla çizilir |
+| **Dönem** | 1G, 1H, 1A, 3A, 6A, YB, 1Y, Tümü |
+| **Seri seçimi** | 13 seçenek (ve kullanıcının eklediği enstrümanlar) içinden en fazla 6'sı aynı anda gösterilir. Portföyüm her zaman görünür ve kalın çizgiyle, altında yumuşak dolguyla çizilir |
 | **Eksenler** | Sağda yuvarlak değerli fiyat ekseni (veriye sıkı oturan aralık), altta tarih ekseni, ince kesikli ızgara |
 | **Renkler** | Her ölçütün sabit bir rengi vardır. Örneğin Gram Altın her grafikte aynı altın rengindedir. Açık temada daha koyu tonlar kullanılır |
 
@@ -617,6 +630,16 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 | TÜFE | Paranın alım gücünü koruması için gereken değer |
 | Mevduat | Kullanıcının girdiği yıllık faiz oranıyla |
 
+**Lig tablosu (22 Aralık 2026):**
+
+| Özellik | Açıklama |
+|---|---|
+| **Aç / kapat** | Başlığa dokununca kart kapanır; kapalıyken tek satırda dönem ve sıran görünür ("Son 1 ay · 13 seçenekte 4. sıradasın · 🥇 Gram Altın") |
+| **Dönem** | Eski "Bugünkü değer" yazısının yerinde **Dönem** satırı. Açılınca şablonlar: Gün, Hafta, Ay, 3 Ay, 6 Ay, Yılbaşı, Yıl, Tümü ve **Tarih seç** (takvim; uzak tarih için GG.AA.YYYY yazılabilir). Seçilen tarih ilk kayıttan önceyse ilk kayıt kullanılır |
+| **Sıralama** | Tümü (ve ilk kayıttan önceki tarih) için bugünkü değer; diğer dönemlerde dönem içinde kazanılan tutar (dönemdeki para giriş-çıkışları çıkarılarak) |
+| **Karşılaştırmaya ekle (🔍)** | Herhangi bir hisse, coin, fon veya döviz aranıp eklenir. Eklenen enstrüman 12 ölçüt gibi işler: aynı tarihlerde aynı tutarlar ona yatırılmış sayılır, dövizli olanlar her günün kuruyla TL'ye çevrilir. Grafik seçiminde, lig tablosunda ve Performans karşılaştırmasında görünür; aynı sayfadan çıkarılır. Geçmiş fiyatı ilk kayıt gününden indirilir |
+| **Özet** | Özet cümleleri lig tablosunun dönemini izler |
+
 **Ayarlar (Faz 9):**
 
 - **Para birimi:** TL veya USD. USD seçilince tüm akışlar dolar bazında simüle edilir.
@@ -628,7 +651,7 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 | Bölüm | İçerik |
 |---|---|
 | **Risk ve getiri kutuları** | Beta, volatilite (yıllık) ve risk seviyesi, Sharpe, Sortino, maksimum düşüş, en iyi ay, en kötü ay. Hepsi dokununca açıklanır |
-| **Dönemsel getiri tablosu** | 1A, 3A, 6A, YB, 1Y ve Tümü için portföy (TWR), BIST 100 ve aradaki fark (puan) |
+| **Performans karşılaştırması** (22 Aralık 2026, eski dönemsel getiri tablosunun yerine) | En üstte açılır kapanır **Karşılaştır** paneli: 12 ölçüt (altın, BIST 100, Russell 2000, …) ve kullanıcının eklediği enstrümanlar; en fazla 6 seçilir, seçim saklanır. Altında dönem düğmeleri (1H, 1A, 3A, 6A, YB, 1Y, Tümü ve takvimle **tarih seç**). Altında aynı başlangıçtan çizilen yüzde trend grafiği: portföy zaman ağırlıklı getiri (TWR, para giriş-çıkışlarından arındırılmış), ölçütler fiyat değişimi (TL). Grafiğin altında dönemin getirisi ve portföye göre fark (puan), büyükten küçüğe |
 | **Aylık getiri haritası** | Yıl × ay ızgarası. Yeşil kazanç, kırmızı kayıp, renk koyuluğu hareketin büyüklüğü |
 | *Sonra (Faz 9)* | Düşüş grafiği, en çok kazandıran ve kaybettiren varlıklar, gerçekleşen/gerçekleşmemiş K/Z dağılımı, yoğunlaşma uyarısı |
 
@@ -887,6 +910,55 @@ Elindeki hisse, fon, coin, döviz ve altınla ilgili başlıklar uygulamaya kend
 
 ---
 
+
+### 6.19 İzleme Listesi (22 Aralık 2026)
+
+Elde tutulmayan ama takip edilen enstrümanlar. Alt barın ikinci sekmesidir, tek dokunuşla açılır.
+
+```
+┌──────────────────────────────────────┐
+│ İzleme                     [⊞] [🔍]  │
+│ ● Son güncelleme 11:02 · BIST 15 dk  │
+│ ┌──────────────────────────────────┐ │
+│ │ XU  BIST 100     ╱╲╱  11.480,00  │ │
+│ │     Açık · 11:02        ▲%0,68   │ │
+│ │ $   Dolar/TL     ╲╱╲   50,1000   │ │
+│ │ ⌄ KRİPTO · 2              [+] [⋯]│ │
+│ │ SO  Solana       ╲╱╲   $239,00   │ │
+│ │     +%4,1 · eklendi 3 Ara ▲%0,89 │ │
+│ │ › BANKALAR · 3            [+] [⋯]│ │
+│ └──────────────────────────────────┘ │
+│ [+ Sembol ekle]  [⊞ Grup başlığı]    │
+│                                      │
+│ İZLEDİKLERİNLE İLGİLİ HABERLER  Tümü │
+│ ...                                  │
+└──────────────────────────────────────┘
+```
+
+| Özellik | Açıklama |
+|---|---|
+| **Arama** | Sağ üstteki 🔍 ya da bir grubun **+** düğmesi: BIST, ABD hisseleri, kripto, fonlar, döviz, altın ve endeksler (internetsiz çalışan katalog). Gruptan açılınca sembol o gruba eklenir |
+| **Gruplar** | TradingView'deki bölümler gibi başlıklar: ekle, yeniden adlandır, yukarı/aşağı taşı, sil (içindekiler listenin başına geçer). Başlığa dokununca grup açılır/kapanır, kapalı durum saklanır. Grupsuz semboller listenin başında durur |
+| **Satır** | Ad, eklendiğinden beri değişim (ya da piyasa durumu), 30 günlük mini grafik, fiyat ve günün değişimi |
+| **Basılı tut** | Grafiği aç, gruba taşı, yukarı/aşağı taşı, Al, listeden çıkar |
+| **Dokun** | Varlık detayı açılır. Grafikte **izleme işareti** görünür |
+| **Haberler** | Listenin altında izlenen enstrümanlarla ilgili başlıklar (Portföy'deki haber kartının aynısı; [6.18](#618-portföy-haberleri-21-aralık-2026)). İzlenen semboller de günlük haber taramasına girer. Haberler ekranında **Portföy** ve **İzleme** süzgeçleri vardır |
+
+**İzleme işareti.** Bir sembol listeye eklendiği an, o anki fiyatıyla kaydedilir (fiyat henüz
+yoksa ilk fiyat gelince doldurulur). Grafikte bu nokta **soluk bir artı (+)** ve yanında küçük
+"İzleme" yazısıyla, zamanına ve fiyatına oturur:
+
+- Varlık detayındaki grafikte işaret sabittir ("+ izlemeye alındı" açıklamasıyla).
+- Tam ekran grafikte artıya dokununca seçilir: belirginleşir, fiyatından kesikli bir çizgi
+  geçer, "İzlemeye alındı · %x" etiketi ve fiyat ekseninde fiyatı çıkar; altta tarih, fiyat ve
+  o günden beri değişim yazar. Artı sürüklenerek **tarihi ve fiyatı değiştirilebilir**
+  (mıknatıs açıksa mumun açılış/yüksek/düşük/kapanışına yapışır). Yeni yer kaydedilir;
+  listedeki "eklendi" yüzdesi de buna göre hesaplanır.
+- İşaret çizimlerden ayrı tutulur: "Tümünü sil" onu silmez.
+
+İzlenen sembollerin bir yıllık günlük geçmişi (işaret daha eskiyse ondan bir ay öncesinden
+başlayarak) indirilir.
+
 ## 7. Grafik Tasarımı
 
 Uygulamanın imza öğesi, bakiye grafiğidir. Hedef: Robinhood ve Revolut akıcılığında,
@@ -1109,7 +1181,7 @@ Renk tek başına anlam taşımaz. Yön her zaman ▲/▼ işaretiyle de göster
 |---|---|---|
 | 1 | **Telefon** | Android. Testler ve kurulum (APK) Android'e göre yapılır. Kod iOS ile de uyumlu kalır |
 | 2 | **Teknoloji** | Expo (React Native) + TypeScript |
-| 3 | **Alt bar düzeni** | Portföy · Analiz · ＋ · Fon · Geçmiş. Ayarlar sağ üstte ⚙ |
+| 3 | **Alt bar düzeni** | Portföy · İzleme · ＋ · Analiz · Geçmiş (22 Aralık 2026; önce Portföy · Analiz · ＋ · Fon · Geçmiş). Fon, Analiz'in ikinci sayfası. Ayarlar sağ üstte ⚙ |
 | 4 | **"Fon" ekranı** | Kişisel portföyün Hesabım özeti (Varlık/Maliyet tuşları). Fon kavramları (pay değeri vb.) gösterilmez, bkz. 9 Kasım revizyonu |
 | 5 | **Varsayılan tema** | Okyanus (mavi) |
 | 6 | **Maliyet yöntemi** | Ağırlıklı ortalama varsayılan, FIFO ayardan seçilebilir |

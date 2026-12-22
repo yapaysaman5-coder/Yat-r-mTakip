@@ -144,10 +144,11 @@ describe('what the app needs prices for', () => {
     // Held assets reach back for the risk and factor analyses: US stocks 1100 days.
     expect(needs.historyFrom.get('US:AAPL')).toBe('2023-11-05');
     expect(needs.historyFrom.get('FX:USDTRY')).toBe('2023-11-05');
-    // Benchmarks start at the first record (the watchlist ones reach 40 days back anyway).
+    // Benchmarks start at the first record (the watchlist ones reach a year back for their
+    // chart anyway).
     expect(needs.historyFrom.get('INDEX:RUT')).toBe('2026-10-01');
-    expect(needs.historyFrom.get('INDEX:SPX')).toBe('2026-09-30');
-    expect(needs.historyFrom.get('CRYPTO:ETH')).toBe('2026-09-30'); // watchlist: 40 days
+    expect(needs.historyFrom.get('INDEX:SPX')).toBe('2025-10-05');
+    expect(needs.historyFrom.get('CRYPTO:ETH')).toBe('2025-10-05'); // watchlist: 400 days
     expect(needs.live).toEqual(expect.arrayContaining(['US:AAPL', 'FX:USDTRY', 'CRYPTO:BTC']));
     expect(needs.live).not.toContain('INDEX:RUT');
     expect([...needs.instruments.keys()].some((id) => id.startsWith('demo:'))).toBe(false);
@@ -203,7 +204,7 @@ describe('history download', () => {
     });
     // Only the older days: of the asset, and of the benchmarks that start at the first record.
     expect(yahoo.requests).toContain('history AAPL 2023-06-05 2023-11-04');
-    expect(yahoo.requests).toContain('history XU100.IS 2023-06-05 2026-09-29');
+    expect(yahoo.requests).toContain('history XU100.IS 2023-06-05 2025-10-04');
     expect(yahoo.requests.filter((r) => r.startsWith('history AAPL'))).toHaveLength(1);
 
     // Next day: the last days are refreshed.

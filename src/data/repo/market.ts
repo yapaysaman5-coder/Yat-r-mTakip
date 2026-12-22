@@ -148,20 +148,140 @@ export async function loadSplits(
 }
 
 export async function loadWatchlist(db: SqlExecutor): Promise<string[]> {
-  const rows = await db.all<{ asset_id: string }>(
-    'SELECT asset_id FROM watchlist ORDER BY sort_order, asset_id',
-  );
-  return rows.map((r) => r.asset_id);
+  return (await loadWatchEntries(db)).map((e) => e.assetId);
 }
 
-export async function addToWatchlist(db: SqlExecutor, assetId: string): Promise<void> {
+/** An instrument on the watchlist (İzleme). */
+export interface WatchEntry {
+  assetId: string;
+  /** null: above the first group. */
+  groupId: string | null;
+  sortOrder: number;
+  /** When it was put on the list (epoch ms); null for the starter list. */
+  addedAt: number | null;
+  /** Its price then, in its own currency (the chart's mark); null until known. */
+  addedPrice: number | null;
+}
+
+export interface WatchGroup {
+  id: string;
+  name: string;
+  sortOrder: number;
+  collapsed: boolean;
+}
+
+export async function loadWatchEntries(db: SqlExecutor): Promise<WatchEntry[]> {
+  const rows = await db.all<{
+    asset_id: string;
+    group_id: string | null;
+    sort_order: number;
+    added_at: number | null;
+    added_price: number | null;
+  }>(
+    `SELECT w.asset_id, w.group_id, w.sort_order, w.added_at, w.added_price
+     FROM watchlist w LEFT JOIN watch_group g ON g.id = w.group_id
+     ORDER BY CASE WHEN g.id IS NULL THEN -1 ELSE g.sort_order END, w.sort_order, w.asset_id`,
+  );
+  return rows.map((r) => ({
+    assetId: r.asset_id,
+    groupId: r.group_id,
+    sortOrder: r.sort_order,
+    addedAt: r.added_at,
+    addedPrice: r.added_price,
+  }));
+}
+
+/** Puts an instrument on the list (at the end of its group); one already there stays put. */
+export async function addToWatchlist(
+  db: SqlExecutor,
+  assetId: string,
+  opts: { groupId?: string | null; addedAt?: number; addedPrice?: number | null } = {},
+): Promise<void> {
   await db.run(
-    `INSERT OR IGNORE INTO watchlist (asset_id, sort_order)
-     VALUES (?, (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM watchlist))`,
-    [assetId],
+    `INSERT OR IGNORE INTO watchlist (asset_id, sort_order, group_id, added_at, added_price)
+     VALUES (?, (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM watchlist), ?, ?, ?)`,
+    [assetId, opts.groupId ?? null, opts.addedAt ?? null, opts.addedPrice ?? null],
   );
 }
 
 export async function removeFromWatchlist(db: SqlExecutor, assetId: string): Promise<void> {
   await db.run('DELETE FROM watchlist WHERE asset_id = ?', [assetId]);
+}
+
+/** The chart's watch mark moved (or first priced): when and at what price it was watched. */
+export async function setWatchMark(
+  db: SqlExecutor,
+  assetId: string,
+  addedAt: number,
+  addedPrice: number | null,
+): Promise<void> {
+  await db.run('UPDATE watchlist SET added_at = ?, added_price = ? WHERE asset_id = ?', [
+    addedAt,
+    addedPrice,
+    assetId,
+  ]);
+}
+
+/** Puts the instruments of one group (null: the top) in this order. */
+export async function arrangeWatchlist(
+  db: SqlExecutor,
+  groupId: string | null,
+  assetIds: readonly string[],
+): Promise<void> {
+  for (let i = 0; i < assetIds.length; i++) {
+    await db.run('UPDATE watchlist SET group_id = ?, sort_order = ? WHERE asset_id = ?', [
+      groupId,
+      i,
+      assetIds[i],
+    ]);
+  }
+}
+
+export async function loadWatchGroups(db: SqlExecutor): Promise<WatchGroup[]> {
+  const rows = await db.all<{ id: string; name: string; sort_order: number; collapsed: number }>(
+    'SELECT id, name, sort_order, collapsed FROM watch_group ORDER BY sort_order, name',
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    sortOrder: r.sort_order,
+    collapsed: r.collapsed === 1,
+  }));
+}
+
+export async function saveWatchGroup(db: SqlExecutor, g: WatchGroup): Promise<void> {
+  await db.run(
+    `INSERT INTO watch_group (id, name, sort_order, collapsed) VALUES (?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET name = excluded.name, sort_order = excluded.sort_order,
+       collapsed = excluded.collapsed`,
+    [g.id, g.name, g.sortOrder, g.collapsed ? 1 : 0],
+  );
+}
+
+/** Removes a group; its instruments stay on the list, at the top. */
+export async function deleteWatchGroup(db: SqlExecutor, id: string): Promise<void> {
+  await db.run('UPDATE watchlist SET group_id = NULL WHERE group_id = ?', [id]);
+  await db.run('DELETE FROM watch_group WHERE id = ?', [id]);
+}
+
+// ── Comparisons (Ya Olsaydı?, Performans) ────────────────────────────────────
+
+/** Instruments the person added to the comparisons, beside the fixed benchmarks. */
+export async function loadCompareAssets(db: SqlExecutor): Promise<string[]> {
+  const rows = await db.all<{ asset_id: string }>(
+    'SELECT asset_id FROM compare_asset ORDER BY sort_order, asset_id',
+  );
+  return rows.map((r) => r.asset_id);
+}
+
+export async function addCompareAsset(db: SqlExecutor, assetId: string): Promise<void> {
+  await db.run(
+    `INSERT OR IGNORE INTO compare_asset (asset_id, sort_order)
+     VALUES (?, (SELECT COALESCE(MAX(sort_order), -1) + 1 FROM compare_asset))`,
+    [assetId],
+  );
+}
+
+export async function removeCompareAsset(db: SqlExecutor, assetId: string): Promise<void> {
+  await db.run('DELETE FROM compare_asset WHERE asset_id = ?', [assetId]);
 }

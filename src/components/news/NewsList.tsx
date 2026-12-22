@@ -168,26 +168,60 @@ export const NEWS_NOTE =
 
 /** Ana ekran: headlines about the holdings, under the portfolio. */
 export function NewsCard() {
+  const heldIds = useNewsStore((s) => s.heldIds);
+  return (
+    <NewsSection
+      title="PORTFÖYÜNLE İLGİLİ HABERLER"
+      assetIds={heldIds}
+      list="portfoy"
+      empty="Son günlerde varlıklarınla ilgili bir haber çıkmadı."
+    />
+  );
+}
+
+/** İzleme: headlines about the watched instruments, under the list. */
+export function WatchNewsCard({ assetIds }: { assetIds: readonly string[] }) {
+  if (assetIds.length === 0) return null;
+  return (
+    <NewsSection
+      title="İZLEDİKLERİNLE İLGİLİ HABERLER"
+      assetIds={assetIds}
+      list="izleme"
+      empty="Son günlerde izlediklerinle ilgili bir haber çıkmadı."
+    />
+  );
+}
+
+/** A card of the latest headlines about some instruments, with a link to all of them. */
+function NewsSection({
+  title,
+  assetIds,
+  list,
+  empty,
+}: {
+  title: string;
+  assetIds: readonly string[];
+  list: 'portfoy' | 'izleme';
+  empty: string;
+}) {
   const router = useRouter();
   const enabled = useSettings((s) => s.newsEnabled);
-  const items = useNewsStore((s) => s.items);
-  const unread = useNewsStore((s) => s.unread);
+  const all = useNewsStore((s) => s.items);
   const scanning = useNewsStore((s) => s.scanning);
   const lastScan = useNewsStore((s) => s.lastScan);
   const sample = useNewsStore((s) => s.sample);
   const open = useOpenNews();
   if (!enabled) return null;
+  const ids = new Set(assetIds);
+  const items = all.filter((n) => n.assets.some((a) => ids.has(a.id)));
+  const unread = items.filter((n) => !n.read).length;
   const shown = homeHeadlines(items);
   return (
     <View style={{ gap: space.md }}>
       <SectionHeader
-        title={
-          unread > 0
-            ? `PORTFÖYÜNLE İLGİLİ HABERLER · ${unread} YENİ`
-            : 'PORTFÖYÜNLE İLGİLİ HABERLER'
-        }
+        title={unread > 0 ? `${title} · ${unread} YENİ` : title}
         actionLabel={items.length ? 'Tümü' : undefined}
-        onAction={() => router.push('/haberler')}
+        onAction={() => router.push({ pathname: '/haberler', params: { liste: list } })}
       />
       <Card padding={0} style={{ paddingHorizontal: space.lg }}>
         {shown.length ? (
@@ -195,9 +229,7 @@ export function NewsCard() {
         ) : (
           <View style={{ paddingVertical: space.lg, gap: space.xs }}>
             <Text variant="body" tone="secondary">
-              {scanning
-                ? 'Haber kaynakları taranıyor…'
-                : 'Son günlerde varlıklarınla ilgili bir haber çıkmadı.'}
+              {scanning ? 'Haber kaynakları taranıyor…' : empty}
             </Text>
             {lastScan && !scanning ? (
               <Text variant="caption" tone="tertiary">

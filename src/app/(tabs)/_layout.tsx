@@ -14,8 +14,8 @@ export default function TabsLayout() {
         animation: 'fade',
       }}>
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="izleme" />
       <Tabs.Screen name="analiz" />
-      <Tabs.Screen name="fon" />
       <Tabs.Screen name="gecmis" />
     </Tabs>
   );

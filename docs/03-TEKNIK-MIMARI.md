@@ -271,7 +271,7 @@ docs/                        dokümanlar ve önizleme görselleri
 
 ## 5. Veri Modeli (SQLite)
 
-> **Durum (21 Aralık 2026):** Şema sürüm 6 (`src/data/db/migrations.ts`). Her geçiş, mevcut
+> **Durum (22 Aralık 2026):** Şema sürüm 7 (`src/data/db/migrations.ts`). Her geçiş, mevcut
 > veriye dokunmadan otomatik yapılır (testle doğrulandı). İşaretsiz tablolar ilgili fazda yeni
 > migration'la eklenecek.
 
@@ -291,7 +291,9 @@ docs/                        dokümanlar ve önizleme görselleri
 | `portfolio_snapshot` ✅ | portfolio_id, date, value, cash, net_invested, flow | Günlük değer önbelleği. TWR'nin iç birim değerleri buradan anında hesaplanır, ayrıca saklanmaz |
 | `quote` ✅ | asset_id, price, prev_close, time, source, delay_minutes, end_of_day, fetched_at | Son canlı fiyat ve nereden/ne zaman geldiği (şema 2) |
 | `price_sync` ✅ | asset_id, first_date, last_date, source, synced_at, error | Hangi tarih aralığının indirildiği; sadece eksik kısım istenir (şema 2) |
-| `watchlist` ✅ | asset_id, sort_order | Piyasalar ekranındaki liste (şema 2, varsayılan 10 enstrüman) |
+| `watchlist` ✅ | asset_id, sort_order, group_id, added_at, added_price | İzleme listesi (şema 2, varsayılan 10 enstrüman). Şema 7: grubu, listeye eklendiği an (epoch ms) ve o anki fiyatı (grafikteki izleme işareti; sürüklenince güncellenir). Başlangıç listesinde boştur |
+| `watch_group` ✅ | id, name, sort_order, collapsed | İzleme listesinin başlıkları (şema 7). Grup silinince sembolleri grupsuz kalır |
+| `compare_asset` ✅ | asset_id, sort_order | Ya Olsaydı? ve Performans'a eklenen enstrümanlar (şema 7). Ölçüt gibi ilk kayıt gününden indirilir, dövizlisi günlük kurla TL'ye çevrilir |
 | ~~`price_intraday`~~ | | Gerek kalmadı: 1G/1H çubukları bellekte kısa süre tutulur (§6.8) |
 | `corporate_action` ✅ | asset_id, date, type, value, source | Kaynağın bildirdiği bölünmeler (şema 2) |
 | `news` ✅ | id, source, title, link, published_at, label, disclosure, routine, also_in, read, fetched_at | Portföy haberleri: yalnızca başlık, kaynak, saat, bağlantı; 30 gün tutulur (şema 6, §6.10) |

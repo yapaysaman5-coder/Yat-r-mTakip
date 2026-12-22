@@ -4,7 +4,8 @@ import { BENCHMARKS, benchmarkAssetId } from '../benchmarks';
 import type { SqlDriver } from '../db/driver';
 import { DEFAULT_ENGINE, fxAssetId, type EngineOptions } from '../engine';
 import { getAssets } from '../repo/assets';
-import { loadQuotes } from '../repo/market';
+import { instrumentFor } from '../market/instruments';
+import { loadCompareAssets, loadQuotes } from '../repo/market';
 import { getPortfolio } from '../repo/portfolios';
 import { latestCloses, loadCloses } from '../repo/prices';
 import type { BenchmarkSeries, PortfolioData } from '../view/portfolioView';
@@ -92,10 +93,19 @@ export async function loadPortfolioData(
   const benchmarks: BenchmarkSeries[] = [];
   if (points.length) {
     const dates = points.map((p) => p.date);
-    const wanted = BENCHMARKS.flatMap((b) => {
-      const id = benchmarkAssetId(portfolio.kind, b.key);
-      return id ? [{ ...b, id }] : [];
-    });
+    const wanted: { key: string; name: string; id: string; currency?: string }[] =
+      BENCHMARKS.flatMap((b) => {
+        const id = benchmarkAssetId(portfolio.kind, b.key);
+        return id ? [{ key: b.key, name: b.name, id }] : [];
+      });
+    // Instruments the person added to the comparisons (not in the example), keyed by their id.
+    if (portfolio.kind !== 'demo') {
+      for (const id of await loadCompareAssets(db)) {
+        const inst = instrumentFor(id);
+        if (inst && !wanted.some((w) => w.id === id))
+          wanted.push({ key: id, name: inst.name, id, currency: inst.currency });
+      }
+    }
     const benchAssets = await getAssets(
       db,
       wanted.map((w) => w.id),
@@ -103,7 +113,12 @@ export async function loadPortfolioData(
     const fxFor = (currency: string) => fxAssetId(portfolio.kind, currency);
     const extraFx = [
       ...new Set(
-        [...benchAssets.values()].filter((a) => a.currency !== 'TRY').map((a) => fxFor(a.currency)),
+        [
+          ...[...benchAssets.values()].map((a) => a.currency),
+          ...wanted.flatMap((w) => (w.currency ? [w.currency] : [])),
+        ]
+          .filter((c) => c !== 'TRY')
+          .map(fxFor),
       ),
     ];
     const closes = await loadCloses(db, [...wanted.map((w) => w.id), ...extraFx], dates[0]);
@@ -118,7 +133,7 @@ export async function loadPortfolioData(
       if (w.key === 'deposit' && portfolio.kind !== 'demo') continue;
       const prices = align(closes[w.id] ?? {});
       if (!prices) continue;
-      const currency = benchAssets.get(w.id)?.currency ?? 'TRY';
+      const currency = benchAssets.get(w.id)?.currency ?? w.currency ?? 'TRY';
       if (currency !== 'TRY') {
         // A USD index is what a TRY saver would have had: converted at each day's rate.
         const fx = align(closes[fxFor(currency)] ?? {});

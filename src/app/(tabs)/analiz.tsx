@@ -1,30 +1,41 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { BarChart3, BookOpen, Sparkles } from 'lucide-react-native';
-import { useState } from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  Search,
+  Sparkles,
+} from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Allocation } from '@/components/analysis/Allocation';
 import { Behavior } from '@/components/analysis/Behavior';
 import { BenchmarkSheet } from '@/components/analysis/BenchmarkSheet';
+import { CompareSearchSheet, periodLabel, PeriodPicker } from '@/components/analysis/Compare';
 import {
   AssetResultsCard,
   ConcentrationCard,
   DrawdownCard,
 } from '@/components/analysis/PerformanceExtras';
+import { PerformanceCompare } from '@/components/analysis/PerformanceCompare';
 import { SkillCard } from '@/components/analysis/ScienceCards';
 import { WhatIfOptions } from '@/components/analysis/WhatIfOptions';
 import { MonthSheet } from '@/components/history/Statement';
 import { MetricInfoSheet, MetricTile } from '@/components/MetricTile';
 import type { MetricKey } from '@/components/metricInfo';
 import { EmptyPortfolio } from '@/components/EmptyPortfolio';
+import { AccountView } from '@/components/fund/Account';
 import { PreviewNote } from '@/components/PreviewNote';
 import {
+  ALL_TIME,
   ANALYSIS_PERIODS,
   MIN_RISK_DAYS,
-  PERIOD_NAME,
+  periodBounds,
   periodGain,
-  periodReturn,
   type AnalysisPeriod,
+  type PeriodChoice,
   type ComparedSeries,
   type MonthReturn,
 } from '@/data/view/analysisView';
@@ -33,7 +44,7 @@ import { useMarketStore } from '@/state/market';
 import { useAnalysis, usePortfolioView, useWhatIfAnalysis } from '@/state/portfolio';
 import { seriesColor } from '@/theme/chartColors';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { GUTTER, radius, space } from '@/theme/tokens';
 import {
   Card,
   ChangeBadge,
@@ -45,7 +56,6 @@ import {
   Screen,
   SectionHeader,
   SegmentedControl,
-  TabHeader,
   Text,
   toast,
 } from '@/ui';
@@ -53,11 +63,12 @@ import { ComparisonChart } from '@/ui/charts/ComparisonChart';
 import { rebasePercent } from '@/ui/charts/scale';
 import {
   formatCompact,
-  formatDate,
   formatMoney,
   formatNumber,
   formatPercent,
   MONTHS_TR,
+  sinceDate,
+  upperTR,
 } from '@/utils/format';
 
 type Section = 'whatif' | 'performance' | 'allocation' | 'davranis';
@@ -78,34 +89,57 @@ const tone = (r: number | null) =>
 const dec2 = (n: number | null) =>
   n === null ? '—' : formatNumber(n, { minDecimals: 2, maxDecimals: 2 });
 
+type Page = 'analiz' | 'fon';
+
+/**
+ * Analiz and Fon on one tab: two big titles at the top switch between them (the tab bar's old
+ * Fon place went to İzleme). Links: `?ekran=fon`, `?bolum=davranis`.
+ */
 export default function AnalysisScreen() {
   const router = useRouter();
-  const { bolum } = useLocalSearchParams<{ bolum?: string }>();
+  const { bolum, ekran } = useLocalSearchParams<{ bolum?: string; ekran?: string }>();
   const fromLink = (b?: string) =>
     b && (SECTIONS as string[]).includes(b) ? (b as Section) : null;
+  const [page, setPage] = useState<Page>(ekran === 'fon' ? 'fon' : 'analiz');
   const [section, setSection] = useState<Section>(fromLink(bolum) ?? 'whatif');
   // Links from the science guide open a section ("?bolum=davranis").
-  const [linked, setLinked] = useState(bolum);
-  if (bolum !== linked) {
-    setLinked(bolum);
+  const [linked, setLinked] = useState(`${bolum}|${ekran}`);
+  if (`${bolum}|${ekran}` !== linked) {
+    setLinked(`${bolum}|${ekran}`);
     const s = fromLink(bolum);
-    if (s) setSection(s);
+    if (s) {
+      setSection(s);
+      setPage('analiz');
+    }
+    if (ekran === 'fon') setPage('fon');
   }
   const [info, setInfo] = useState<{ key: MetricKey; value: string } | null>(null);
   const open = (key: MetricKey, value: string) => setInfo({ key, value });
   const view = usePortfolioView();
   const header = (
-    <TabHeader
-      title="Analiz"
+    <PageSwitchHeader
+      page={page}
+      onChange={setPage}
+      subtitle={page === 'fon' ? upperTR(view.portfolio.name) : undefined}
       right={
-        <IconButton
-          icon={BookOpen}
-          accessibilityLabel="Bilim Rehberi"
-          onPress={() => router.push('/rehber')}
-        />
+        page === 'analiz' ? (
+          <IconButton
+            icon={BookOpen}
+            accessibilityLabel="Bilim Rehberi"
+            onPress={() => router.push('/rehber')}
+          />
+        ) : undefined
       }
     />
   );
+
+  if (page === 'fon') {
+    return (
+      <Screen withTabBar header={header}>
+        <AccountView />
+      </Screen>
+    );
+  }
 
   if (view.empty) {
     return (
@@ -147,6 +181,71 @@ export default function AnalysisScreen() {
   );
 }
 
+/** "Analiz  Fon": two large titles, the chosen one bright, the other dim (a tap switches). */
+function PageSwitchHeader({
+  page,
+  onChange,
+  subtitle,
+  right,
+}: {
+  page: Page;
+  onChange: (p: Page) => void;
+  subtitle?: string;
+  right?: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const pages: { key: Page; label: string }[] = [
+    { key: 'analiz', label: 'Analiz' },
+    { key: 'fon', label: 'Fon' },
+  ];
+  return (
+    <View
+      style={{
+        paddingHorizontal: GUTTER,
+        paddingTop: space.md,
+        paddingBottom: space.md,
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        gap: space.md,
+      }}>
+      <View style={{ flex: 1 }}>
+        <Text variant="overline" tone="tertiary" style={{ minHeight: 16 }}>
+          {subtitle ?? ' '}
+        </Text>
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: space.lg }}>
+          {pages.map((p) => {
+            const on = p.key === page;
+            return (
+              <PressableScale
+                key={p.key}
+                onPress={() => onChange(p.key)}
+                haptic="selection"
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={p.label}
+                hitSlop={8}>
+                <Text variant="title1" color={on ? colors.text : colors.textTertiary}>
+                  {p.label}
+                </Text>
+                <View
+                  style={{
+                    height: 3,
+                    borderRadius: 2,
+                    marginTop: 2,
+                    width: on ? 28 : 0,
+                    backgroundColor: colors.accent,
+                  }}
+                />
+              </PressableScale>
+            );
+          })}
+        </View>
+      </View>
+      {right ? <View style={{ flexDirection: 'row', gap: space.sm }}>{right}</View> : null}
+    </View>
+  );
+}
+
 /* ───────────────────────── Scorecard ───────────────────────── */
 
 function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
@@ -164,7 +263,7 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
         }}>
         <SectionHeader title="PERFORMANS KARNESİ" />
         <Text variant="caption" tone="tertiary">
-          {series.dates.length ? `${formatDate(`${series.dates[0]}T12:00:00Z`)}’ten beri` : ''}
+          {series.dates.length ? sinceDate(`${series.dates[0]}T12:00:00Z`) : ''}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -255,6 +354,9 @@ function WhatIfBody() {
   const VALUES = Object.fromEntries(BENCHMARKS.map((b) => [b.key, b.values]));
   const NET_INVESTED = analysis.netInvested;
   const [range, setRange] = useState<AnalysisPeriod>('Tümü');
+  const [league, setLeague] = useState<PeriodChoice>(ALL_TIME);
+  const [leagueOpen, setLeagueOpen] = useState(true);
+  const [adding, setAdding] = useState(false);
   const [mode, setMode] = useState<Mode>('value');
   const [visible, setVisible] = useState<string[]>(
     ['me', 'xu100', 'gold', 'spx', 'usd'].filter((k) => k in VALUES),
@@ -282,16 +384,20 @@ function WhatIfBody() {
   }));
 
   const last = analysis.dates.length - 1;
-  const whole = range === 'Tümü';
-  const inception = analysis.periodInception[range];
-  // The league follows the chosen period: today's value for "Tümü", else what each option
-  // earned in the period (money put in or taken out during it removed).
-  const gain = (key: string) => periodGain(VALUES[key], NET_INVESTED, start, inception);
+  // The league has its own period (a template or a chosen day): today's value for the whole
+  // history, else what each option earned in the period (money put in or taken out removed).
+  const bounds = periodBounds(analysis, league);
+  const lstart = bounds.start;
+  const inception = bounds.inception;
+  const whole = league.kind === 'preset' ? league.period === 'Tümü' : inception;
+  const lname = periodLabel(league);
+  const gain = (key: string) => periodGain(VALUES[key], NET_INVESTED, lstart, inception);
   const periodPct = (key: string) =>
-    rebasePercent(VALUES[key], NET_INVESTED, start, inception).at(-1) ?? 0;
+    rebasePercent(VALUES[key], NET_INVESTED, lstart, inception).at(-1) ?? 0;
   const score = (key: string) => (whole ? VALUES[key][last] : gain(key));
   const me = score('me');
   const ranked = [...BENCHMARKS].sort((a, b) => score(b.key) - score(a.key));
+  const myRank = ranked.findIndex((b) => b.key === 'me') + 1;
   const netInvested = NET_INVESTED[last];
   const beaten = BENCHMARKS.filter((b) => b.key !== 'me' && score(b.key) < me).length;
   const best = ranked.find((b) => b.key !== 'me')!;
@@ -412,19 +518,57 @@ function WhatIfBody() {
         <View
           style={{
             flexDirection: 'row',
-            justifyContent: 'space-between',
-            paddingHorizontal: space.lg,
-            paddingTop: space.sm,
-            paddingBottom: space.xs,
+            alignItems: 'center',
+            gap: space.sm,
+            paddingLeft: space.lg,
+            paddingRight: space.sm,
+            paddingTop: space.xs,
           }}>
-          <SectionHeader
-            title={whole ? 'LİG TABLOSU' : `LİG · ${PERIOD_NAME[range].toLocaleUpperCase('tr')}`}
+          <PressableScale
+            onPress={() => setLeagueOpen(!leagueOpen)}
+            haptic="selection"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: leagueOpen }}
+            accessibilityLabel={`Lig tablosu, ${ranked.length} seçenek içinde ${myRank}. sıradasın`}
+            style={{ flex: 1, gap: 2, paddingVertical: space.xs }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+              {leagueOpen ? (
+                <ChevronDown size={16} color={colors.textTertiary} strokeWidth={2.4} />
+              ) : (
+                <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.4} />
+              )}
+              <Text variant="overline" tone="secondary">
+                LİG TABLOSU
+              </Text>
+            </View>
+            {leagueOpen ? null : (
+              <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                {lname} · {ranked.length} seçenekte {myRank}. sıradasın
+                {myRank === 1 ? '' : ` · ${MEDALS[0]} ${ranked[0].name}`}
+              </Text>
+            )}
+          </PressableScale>
+          <IconButton
+            icon={Search}
+            size={34}
+            accessibilityLabel="Karşılaştırmaya enstrüman ekle"
+            onPress={() => setAdding(true)}
           />
-          <Text variant="overline" tone="tertiary">
-            {whole ? 'BUGÜNKÜ DEĞER' : 'DÖNEMDE KAZANÇ'}
-          </Text>
         </View>
-        {ranked.map((b, i) => {
+        {leagueOpen ? (
+          <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.xs }}>
+            <PeriodPicker
+              value={league}
+              onChange={setLeague}
+              min={analysis.dates[0]}
+              max={analysis.dates[last]}
+            />
+            <Text variant="caption" tone="tertiary" style={{ textAlign: 'right' }}>
+              {whole ? 'Sıralama: bugünkü değer' : 'Sıralama: dönemde kazanç'}
+            </Text>
+          </View>
+        ) : null}
+        {(leagueOpen ? ranked : []).map((b, i) => {
           const value = score(b.key);
           const isMe = b.key === 'me';
           return (
@@ -506,6 +650,7 @@ function WhatIfBody() {
         period={range}
         onClose={() => setDetail(null)}
       />
+      <CompareSearchSheet visible={adding} onClose={() => setAdding(false)} />
 
       <Card variant="alt">
         <View
@@ -520,13 +665,13 @@ function WhatIfBody() {
         </View>
         <View style={{ gap: space.sm }}>
           <Insight
-            text={`${whole ? '' : `${PERIOD_NAME[range]}: `}Portföyün ${BENCHMARKS.length - 1} seçenekten ${beaten} tanesini geride bıraktı.`}
+            text={`${whole ? '' : `${lname}: `}Portföyün ${BENCHMARKS.length - 1} seçenekten ${beaten} tanesini geride bıraktı.`}
           />
           <Insight
             text={
               score(best.key) > me
-                ? `${whole ? 'En iyi seçenek' : `${PERIOD_NAME[range]} en iyisi`} ${best.name} olurdu: ${formatMoney(score(best.key) - me, { decimals: 0, currency: ccy })} daha fazla.`
-                : `${whole ? 'Tüm seçeneklerden' : `${PERIOD_NAME[range]} tüm seçeneklerden`} iyi gittin: en yakın ${best.name}, ${formatMoney(me - score(best.key), { decimals: 0, currency: ccy })} geride.`
+                ? `${whole ? 'En iyi seçenek' : `${lname} en iyisi`} ${best.name} olurdu: ${formatMoney(score(best.key) - me, { decimals: 0, currency: ccy })} daha fazla.`
+                : `${whole ? 'Tüm seçeneklerden' : `${lname} tüm seçeneklerden`} iyi gittin: en yakın ${best.name}, ${formatMoney(me - score(best.key), { decimals: 0, currency: ccy })} geride.`
             }
           />
           {realReturn !== null ? (
@@ -573,10 +718,8 @@ function monthLabel(yyyymm: string) {
 }
 
 function Performance({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
-  const { colors } = useTheme();
   const analysis = useAnalysis();
   const m = analysis.metrics;
-  const me = analysis.series[0];
   const main = analysis.mainBenchmark;
   if (!m) {
     return (
@@ -667,52 +810,7 @@ function Performance({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) 
         </View>
       </Card>
 
-      <Card>
-        <SectionHeader title="DÖNEMSEL GETİRİ (TWR)" style={{ marginBottom: space.md }} />
-        <View style={{ flexDirection: 'row', paddingBottom: space.sm }}>
-          <Text variant="overline" tone="tertiary" style={{ flex: 1 }}>
-            DÖNEM
-          </Text>
-          {['PORTFÖY', BENCHMARK_NAME.toUpperCase(), 'FARK'].map((h) => (
-            <Text key={h} variant="overline" tone="tertiary" align="right" style={{ width: 82 }}>
-              {h}
-            </Text>
-          ))}
-        </View>
-        {RANGES.map((r, i) => {
-          const start = analysis.periodStart[r];
-          const a = periodReturn(me, start, analysis.periodInception[r]);
-          const b = main ? periodReturn(main, start) : null;
-          return (
-            <View
-              key={r}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingVertical: space.sm + 2,
-                borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: colors.border,
-              }}>
-              <Text variant="subhead" style={{ flex: 1 }}>
-                {r}
-              </Text>
-              <Text variant="numS" tone={tone(a)} align="right" style={{ width: 82 }}>
-                {pct(a)}
-              </Text>
-              <Text variant="numS" tone="secondary" align="right" style={{ width: 82 }}>
-                {pct(b)}
-              </Text>
-              <Text
-                variant="numS"
-                tone={tone(b === null ? null : a - b)}
-                align="right"
-                style={{ width: 82 }}>
-                {points(b === null ? null : a - b, ' p')}
-              </Text>
-            </View>
-          );
-        })}
-      </Card>
+      <PerformanceCompare analysis={analysis} />
 
       <SkillCard />
       <DrawdownCard />

@@ -315,6 +315,16 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Ana ekran kartı, Haberler ekranı (filtreler, okundu), varlık detayında Haberler, Ayarlar › Haberler
 - [ ] Uygulama kapalıyken tarama ve bildirim (Bildirimler ile birlikte)
 
+## İzleme Listesi ve Karşılaştırmalar ✅ (22 Aralık 2026)
+
+- [x] Alt bar: Portföy · İzleme · ＋ · Analiz · Geçmiş; Fon, Analiz başlığındaki **Analiz · Fon** ikili sayfasına taşındı
+- [x] İzleme sekmesi: arama, TradingView gibi gruplar (ekle, adlandır, sırala, aç/kapat, sil), basılı tutma menüsü (gruba taşı, sırala, Al, çıkar), eklendiğinden beri değişim
+- [x] Grafikte izleme işareti: eklendiği an ve fiyatta soluk artı; tam ekranda dokun-seç, sürükle-taşı, kaydet
+- [x] İzlenenlerin haberleri: İzleme ekranının altında; günlük taramaya dahil; Haberler'de Portföy/İzleme süzgeci
+- [x] Lig tablosu: açılır kapanır kart, dönem şablonları ve takvimle tarih seçimi, aramayla enstrüman ekleme
+- [x] Performans: dönemsel getiri tablosu yerine karşılaştırmalı trend grafiği (12 ölçüt + eklenenler, açılır panel, dönem ve tarih seçimi, getiri ve fark)
+- [ ] İzleme listesinde sürükle-bırak sıralama (şimdilik basılı tutma menüsüyle)
+
 ## Faz 11: Yayına Hazırlık
 
 - [ ] Uygulama adı, ikon, açılış ekranı

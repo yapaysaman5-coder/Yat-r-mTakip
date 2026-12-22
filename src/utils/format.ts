@@ -223,6 +223,24 @@ export function formatDate(date: Date | number | string): string {
   return `${pad2(p.day)}.${pad2(p.month + 1)}.${p.year}`;
 }
 
+/**
+ * The "-den/-dan/-ten/-tan" ending a number takes when read aloud, from its last non-zero
+ * word (2026 → "iki bin yirmi altı" → "dan"; 2030 → "otuz" → "dan"; 2000 → "bin" → "den").
+ */
+export function fromSuffix(n: number): string {
+  const v = Math.abs(Math.trunc(n));
+  const ones = v % 10;
+  const tens = Math.floor(v / 10) % 10;
+  if (ones) return ['', 'den', 'den', 'ten', 'ten', 'ten', 'dan', 'den', 'den', 'dan'][ones];
+  if (tens) return ['', 'dan', 'den', 'dan', 'tan', 'den', 'tan', 'ten', 'den', 'dan'][tens];
+  return v === 0 ? 'dan' : 'den'; // sıfır; yüz, bin
+}
+
+/** "01.06.2026’dan beri". */
+export function sinceDate(date: Date | number | string): string {
+  return `${formatDate(date)}’${fromSuffix(trParts(date).year)} beri`;
+}
+
 /** `14:32` (Istanbul time). */
 export function formatTime(date: Date | number | string): string {
   const p = trParts(date);

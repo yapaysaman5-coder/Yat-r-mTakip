@@ -4,6 +4,7 @@ export const tr = {
   appName: 'Yatırım Takip',
   tabs: {
     portfolio: 'Portföy',
+    watch: 'İzleme',
     analysis: 'Analiz',
     fund: 'Fon',
     history: 'Geçmiş',

@@ -5,6 +5,8 @@ import {
   formatCompact,
   formatDate,
   formatDateTime,
+  fromSuffix,
+  sinceDate,
   formatDayMonthShort,
   formatMoney,
   formatMonthYear,
@@ -188,5 +190,25 @@ describe('parseDecimalInput', () => {
 
   it.each(['', 'abc', '1,2,3', '12.34.5', '1.23,4,5', '--1'])('rejects %p', (input) => {
     expect(parseDecimalInput(input)).toBeNull();
+  });
+});
+
+describe('"-den/-dan" after a number (Turkish)', () => {
+  it('follows how the number is read aloud', () => {
+    const cases: [number, string][] = [
+      [2026, 'dan'], // altı
+      [2025, 'ten'], // beş
+      [2024, 'ten'], // dört
+      [2023, 'ten'], // üç
+      [2021, 'den'], // bir
+      [2019, 'dan'], // dokuz
+      [2030, 'dan'], // otuz
+      [2040, 'tan'], // kırk
+      [2020, 'den'], // yirmi
+      [2000, 'den'], // bin
+      [100, 'den'], // yüz
+    ];
+    for (const [n, s] of cases) expect([n, fromSuffix(n)]).toEqual([n, s]);
+    expect(sinceDate('2026-06-01T12:00:00Z')).toBe('01.06.2026’dan beri');
   });
 });

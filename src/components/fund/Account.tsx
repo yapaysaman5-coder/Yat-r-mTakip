@@ -23,33 +23,21 @@ import {
   LiveDot,
   Money,
   PressableScale,
-  Screen,
   SectionHeader,
   SegmentedControl,
-  TabHeader,
   Text,
 } from '@/ui';
-import { formatMoney, formatPercent, formatPrice, upperTR } from '@/utils/format';
+import { formatMoney, formatPercent, formatPrice } from '@/utils/format';
 
 type Mode = 'value' | 'cost';
 
 const ACCOUNT_PERIODS: ReturnPeriod[] = ['1A', '3A', '6A', 'YB', '1Y', 'Tümü'];
 
-export default function AccountScreen() {
+/** Fon (Hesabım): the account's money, shown under Analiz's "Fon" title. */
+export function AccountView() {
   const view = usePortfolioView();
-  const header = <TabHeader title="Hesabım" subtitle={upperTR(view.portfolio.name)} />;
-  if (view.empty) {
-    return (
-      <Screen withTabBar header={header}>
-        <EmptyPortfolio />
-      </Screen>
-    );
-  }
-  return (
-    <Screen withTabBar header={header}>
-      <AccountBody />
-    </Screen>
-  );
+  if (view.empty) return <EmptyPortfolio />;
+  return <AccountBody />;
 }
 
 function AccountBody() {

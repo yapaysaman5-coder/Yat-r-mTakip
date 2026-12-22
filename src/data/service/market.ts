@@ -14,7 +14,8 @@ import { getAssets, upsertAssets } from '../repo/assets';
 import {
   loadQuotes,
   loadSyncStates,
-  loadWatchlist,
+  loadCompareAssets,
+  loadWatchEntries,
   saveSyncState,
   upsertQuotes,
   upsertSplits,
@@ -41,8 +42,8 @@ export interface MarketNeeds {
   live: string[];
 }
 
-/** Days of history kept for watchlist items (30-day change, mini charts). */
-const WATCH_DAYS = 40;
+/** Days of history kept for watchlist items (their chart, 30-day change, mini charts). */
+const WATCH_DAYS = 400;
 /**
  * Risk and factor analyses look back from today, before the first record: a year (and a bit)
  * for every traded asset, three years for US stocks (Fama–French regression).
@@ -105,7 +106,21 @@ export async function marketNeeds(db: SqlExecutor, now: Date): Promise<MarketNee
         need(fxInstrumentId(inst.currency), portfoliosStart, false);
     }
   }
-  for (const id of await loadWatchlist(db)) need(id, addDays(today, -WATCH_DAYS), true);
+  // Instruments added to the comparisons: like the benchmarks, from the first record on.
+  if (portfoliosStart) {
+    for (const id of await loadCompareAssets(db)) {
+      need(id, portfoliosStart, false);
+      const inst = instruments.get(id);
+      if (inst && inst.currency !== 'TRY')
+        need(fxInstrumentId(inst.currency), portfoliosStart, false);
+    }
+  }
+  // İzleme: a year back, and from a little before the day it was put on the list (its mark).
+  for (const e of await loadWatchEntries(db)) {
+    const back = addDays(today, -WATCH_DAYS);
+    const added = e.addedAt === null ? back : addDays(trDay(e.addedAt), -30);
+    need(e.assetId, added < back ? added : back, true);
+  }
   return { instruments, historyFrom, live: [...live] };
 }
 

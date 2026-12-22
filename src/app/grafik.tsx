@@ -17,7 +17,7 @@ import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isIntradayPeriod, type CandlePeriod } from '@/chart/core/candles';
-import type { Drawing, DrawingKind } from '@/chart/core/drawings';
+import { WATCH_MARK_ID, type Drawing, type DrawingKind } from '@/chart/core/drawings';
 import type { ScaleMode, Viewport } from '@/chart/core/types';
 import {
   candlesAllowed,
@@ -39,7 +39,13 @@ import { ChartView, NO_SELECTION, type ChartSelection } from '@/chart/render/Cha
 import { pricesOf } from '@/chart/render/drawLayer';
 import { chartTheme } from '@/chart/render/theme';
 import { ChartDock } from '@/components/chart/ChartDock';
-import { DrawingPanel, DrawToolbar, QtySheet, toolOf } from '@/components/chart/DrawingBar';
+import {
+  DrawingPanel,
+  DrawToolbar,
+  QtySheet,
+  toolOf,
+  WatchMarkPanel,
+} from '@/components/chart/DrawingBar';
 import {
   ChartLegend,
   IndicatorEditSheet,
@@ -68,6 +74,7 @@ import {
 import { rangeStartIndex, type HistoryItem } from '@/data/view/portfolioView';
 import { trDay } from '@/domain';
 import { longDate } from '@/chart/core/timeAxis';
+import { useMarketStore } from '@/state/market';
 import { dollarsAvailable, useDisplayView, usePortfolioView } from '@/state/portfolio';
 import {
   DEFAULT_ASSET_CHART,
@@ -112,6 +119,8 @@ interface DrawSetup {
   holdingQty: number | null;
   currency: CurrencyCode;
   last: number | null;
+  /** On the watchlist: where its mark is, and saving a dragged one. */
+  watch?: { t: number; p: number; move: (t: number, p: number) => void } | null;
 }
 
 const RANGES: HomeRange[] = ['1G', '1H', '1A', '3A', '6A', '1Y', 'YB', 'Tümü'];
@@ -529,6 +538,8 @@ function AssetFull({ id }: { id: string }) {
   const [days, setDays] = useState<{ id: string; days: DailyClose[] } | null>(null);
   const drawings = useSettings((s) => s.chartDrawings[id]) ?? NO_DRAWINGS;
   const setDrawings = useSettings((s) => s.setDrawings);
+  const watched = useMarketStore((s) => s.watchlist).find((w) => w.instrument.id === id);
+  const setWatchMark = useMarketStore((s) => s.setWatchMark);
   const [hourlyRange, setHourlyRange] = useState<HomeRange>('1H');
   const [bars, setBars] = useState<{ id: string; data: AssetBars | null } | null>(null);
   const hourly = prefs.type === 'candles' && isIntradayPeriod(prefs.period);
@@ -775,6 +786,14 @@ function AssetFull({ id }: { id: string }) {
           holdingQty: holding && holding.quantity > 0 ? holding.quantity : null,
           currency,
           last: close.length ? close[close.length - 1] : null,
+          watch:
+            watched?.addedAt && watched.addedPrice
+              ? {
+                  t: watched.addedAt,
+                  p: watched.addedPrice,
+                  move: (t, p) => void setWatchMark(id, t, p),
+                }
+              : null,
         }}
         empty={
           days && list.length < 2
@@ -874,6 +893,17 @@ function FullLayout({
   const theme = { ...chartTheme(colors, dark), surface: colors.bg };
 
   const drawings = draw?.drawings ?? NO_DRAWINGS;
+  // The watch mark rides with the drawings on the chart, but is kept with the watchlist.
+  const watchMark: Drawing | null = draw?.watch
+    ? {
+        id: WATCH_MARK_ID,
+        kind: 'watch',
+        points: [{ t: draw.watch.t, p: draw.watch.p }],
+        color: 0,
+        createdAt: draw.watch.t,
+      }
+    : null;
+  const onChart = watchMark ? [...drawings, watchMark] : drawings;
   const picked = drawings.find((d) => d.id === selected) ?? null;
   const replace = (d: Drawing) =>
     draw?.setDrawings(
@@ -883,6 +913,10 @@ function FullLayout({
     );
   const onDrawingCommit = (d: Drawing, created: boolean) => {
     if (!draw) return;
+    if (d.id === WATCH_MARK_ID) {
+      draw.watch?.move(Math.round(d.points[0].t), d.points[0].p);
+      return;
+    }
     let next = d;
     if (created) {
       // A new position is for what is held now; the tool is put down after one drawing.
@@ -1046,7 +1080,7 @@ function FullLayout({
             onSelection={(s) => setSelState({ key: dataKey, sel: s })}
             onMarkers={onMarkers}
             onViewport={setVp}
-            drawings={draw ? drawings : undefined}
+            drawings={draw ? onChart : undefined}
             tool={tool}
             magnet={magnet}
             selectedDrawing={selected}
@@ -1081,6 +1115,14 @@ function FullLayout({
           onDelete={() => removeDrawings([picked.id])}
           onClose={() => setSelected(null)}
           onQty={() => setQtyFor(picked.id)}
+        />
+      ) : watchMark && selected === WATCH_MARK_ID && draw ? (
+        <WatchMarkPanel
+          at={watchMark.points[0].t}
+          price={watchMark.points[0].p}
+          last={draw.last}
+          currency={draw.currency}
+          onClose={() => setSelected(null)}
         />
       ) : drawing && tool ? (
         <Text

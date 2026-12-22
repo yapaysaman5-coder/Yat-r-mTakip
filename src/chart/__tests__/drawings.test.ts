@@ -17,6 +17,7 @@ import {
   segmentOf,
   timeOfIndex,
   trendChange,
+  WATCH_MARK_ID,
   withHandle,
   xOfTime,
   yOfPrice,
@@ -317,5 +318,37 @@ describe('stored drawings', () => {
       createdAt: 0,
     });
     expect(cleanDrawings({})).toEqual([]);
+  });
+});
+
+describe('drawings: the watch mark (İzleme)', () => {
+  const mark: Drawing = {
+    id: WATCH_MARK_ID,
+    kind: 'watch',
+    points: [{ t: times[2] + DAY / 2, p: 150 }],
+    color: 0,
+    createdAt: times[2],
+  };
+
+  it('sits at its moment (between two days) and price, and is grabbed at its cross', () => {
+    const c = ctx();
+    const x = xOfTime(mark.points[0].t, c);
+    expect(x).toBeCloseTo(100, 6); // 2.5 points of 9 over 360 px
+    expect(yOfPrice(150, c)).toBeCloseTo(150, 6);
+    expect(hitBody(mark, x + 5, 155, c)).toBe(true);
+    expect(hitBody(mark, x + 40, 150, c)).toBe(false); // not a whole line, like a level
+    expect(hitTest([mark], WATCH_MARK_ID, x, 150, c)).toEqual({ id: WATCH_MARK_ID, handle: 0 });
+  });
+
+  it('moves to where its handle is dropped, or by whole points when dragged', () => {
+    const c = ctx();
+    expect(withHandle(mark, 0, { t: times[6], p: 170 }).points).toEqual([{ t: times[6], p: 170 }]);
+    const m = moved(mark, mark, 80, -30, c); // two points right, 10 up
+    expect(indexOfTime(times, m.points[0].t)).toBeCloseTo(4.5, 6);
+    expect(m.points[0].p).toBeCloseTo(160, 6);
+  });
+
+  it('is never kept with the drawings', () => {
+    expect(cleanDrawings([mark])).toEqual([]);
   });
 });

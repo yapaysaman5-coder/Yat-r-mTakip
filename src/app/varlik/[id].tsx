@@ -145,6 +145,17 @@ export default function AssetScreen() {
       ];
     });
 
+  // The watch mark, when the moment it was watched is in the window shown.
+  const watchItem = watchlist.find((w) => w.instrument.id === id);
+  const watchMark = (() => {
+    if (!watchItem?.addedAt || !watchItem.addedPrice || shownDates.length < 2) return null;
+    const day = trDay(watchItem.addedAt);
+    if (day < shownDates[0]) return null;
+    const i = shownDates.findIndex((d) => d >= day);
+    // Added after the last close (today): at the last point.
+    return { index: i === -1 ? shownDates.length - 1 : i, price: watchItem.addedPrice };
+  })();
+
   const price = holding?.price ?? loaded?.quote?.price ?? loaded?.closes.at(-1) ?? null;
   const ratio = holding
     ? holding.prevClose > 0
@@ -251,6 +262,7 @@ export default function AssetScreen() {
             values={values}
             markers={markers}
             costLine={holding?.avgCost ?? null}
+            watch={watchMark}
             accessibilityLabel={`${inst.symbol} fiyat grafiği`}
           />
         ) : (
@@ -299,6 +311,7 @@ export default function AssetScreen() {
           <Legend color={colors.up} label="▲ alış" />
           <Legend color={colors.down} label="▼ satış" />
           {holding ? <Legend color={colors.textTertiary} label="– – ort. maliyet" /> : null}
+          {watchMark ? <Legend color={colors.textSecondary} label="+ izlemeye alındı" /> : null}
         </View>
       </Card>
 

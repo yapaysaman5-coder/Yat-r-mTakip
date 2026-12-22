@@ -13,12 +13,19 @@ import {
   type StreamStatus,
 } from '@/data/market/stream';
 import {
-  addToWatchlist,
+  addCompareAsset,
+  deleteWatchGroup,
+  loadCompareAssets,
   loadQuotes,
   loadSyncStates,
-  loadWatchlist,
+  loadWatchEntries,
+  loadWatchGroups,
+  removeCompareAsset,
   removeFromWatchlist,
+  saveWatchGroup,
+  setWatchMark,
   type StoredQuote,
+  type WatchGroup,
 } from '@/data/repo/market';
 import { latestCloses } from '@/data/repo/prices';
 import {
@@ -28,6 +35,7 @@ import {
   syncHistory,
   type MarketNeeds,
 } from '@/data/service/market';
+import { moveWatch, priceWatchMarks, watch } from '@/data/service/watch';
 
 import { usePortfolioStore } from './portfolio';
 
@@ -47,6 +55,11 @@ export interface WatchItem {
   quote: StoredQuote | null;
   /** Last 30 daily closes for the mini chart. */
   spark: number[];
+  /** İzleme group (null: above the first one). */
+  groupId: string | null;
+  /** When it was put on the list and at what price (the chart's mark). */
+  addedAt: number | null;
+  addedPrice: number | null;
 }
 
 interface MarketState {
@@ -72,8 +85,23 @@ interface MarketState {
   pause: () => Promise<void>;
   /** After a reset: forget what was fetched and start again. */
   resume: () => void;
-  addWatch: (assetId: string) => Promise<void>;
+  watchGroups: WatchGroup[];
+  /** Instruments added to the comparisons (Ya Olsaydı?, Performans), beside the benchmarks. */
+  compareIds: string[];
+  addCompare: (assetId: string) => Promise<void>;
+  removeCompare: (assetId: string) => Promise<void>;
+  addWatch: (assetId: string, groupId?: string | null) => Promise<void>;
   removeWatch: (assetId: string) => Promise<void>;
+  /** Moves an instrument to a group (null: the top) at a position. */
+  moveWatch: (assetId: string, groupId: string | null, index: number) => Promise<void>;
+  /** The chart's watch mark dragged to a new moment and price. */
+  setWatchMark: (assetId: string, t: number, price: number) => Promise<void>;
+  addWatchGroup: (name: string) => Promise<string>;
+  renameWatchGroup: (id: string, name: string) => Promise<void>;
+  toggleWatchGroup: (id: string) => Promise<void>;
+  /** Moves a group one place up (-1) or down (+1). */
+  shiftWatchGroup: (id: string, by: -1 | 1) => Promise<void>;
+  deleteWatchGroup: (id: string) => Promise<void>;
 }
 
 const TICK_MS = 5_000;
@@ -116,19 +144,33 @@ function reloadPortfolio() {
 
 async function readWatchlist(): Promise<WatchItem[]> {
   const db = await getDatabase();
-  const ids = await loadWatchlist(db);
-  const instruments = ids.flatMap((id) => {
-    const i = instrumentFor(id);
-    return i ? [i] : [];
-  });
+  // Marks set before a new instrument's first price get it now.
+  await priceWatchMarks(db).catch(() => false);
+  const entries = await loadWatchEntries(db);
+  const ids = entries.map((e) => e.assetId);
   const quotes = await loadQuotes(db, ids);
   const closes = await latestCloses(db, ids, 30);
-  return instruments.map((instrument) => ({
-    instrument,
-    quote: quotes.get(instrument.id) ?? null,
-    spark: (closes[instrument.id] ?? []).map((c) => c.close),
-  }));
+  useMarketStore.setState({
+    watchGroups: await loadWatchGroups(db),
+    compareIds: await loadCompareAssets(db),
+  });
+  return entries.flatMap((e) => {
+    const instrument = instrumentFor(e.assetId);
+    if (!instrument) return [];
+    return [
+      {
+        instrument,
+        quote: quotes.get(instrument.id) ?? null,
+        spark: (closes[instrument.id] ?? []).map((c) => c.close),
+        groupId: e.groupId,
+        addedAt: e.addedAt,
+        addedPrice: e.addedPrice,
+      },
+    ];
+  });
 }
+
+const newGroupId = () => `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 function onStreamPrices(prices: StreamPrice[]) {
   for (const p of prices) {
@@ -246,6 +288,8 @@ export const useMarketStore = create<MarketState>()((set) => ({
   mock: usesMockPrices(),
   stream: 'idle',
   streamCount: 0,
+  watchGroups: [],
+  compareIds: [],
 
   start: () => {
     if (started) return;
@@ -322,8 +366,8 @@ export const useMarketStore = create<MarketState>()((set) => ({
     if (started) tick(true);
   },
 
-  addWatch: async (assetId) => {
-    await addToWatchlist(await getDatabase(), assetId);
+  addWatch: async (assetId, groupId = null) => {
+    await watch(await getDatabase(), assetId, groupId);
     needs = null;
     set({ watchlist: await readWatchlist() });
     tick();
@@ -332,6 +376,84 @@ export const useMarketStore = create<MarketState>()((set) => ({
   removeWatch: async (assetId) => {
     await removeFromWatchlist(await getDatabase(), assetId);
     needs = null;
+    set({ watchlist: await readWatchlist() });
+  },
+
+  addCompare: async (assetId) => {
+    const db = await getDatabase();
+    await addCompareAsset(db, assetId);
+    set({ compareIds: await loadCompareAssets(db) });
+    needs = null;
+    // Stored prices show at once; missing history follows and reloads the figures again.
+    void usePortfolioStore.getState().reload();
+    tick();
+  },
+
+  removeCompare: async (assetId) => {
+    const db = await getDatabase();
+    await removeCompareAsset(db, assetId);
+    set({ compareIds: await loadCompareAssets(db) });
+    needs = null;
+    void usePortfolioStore.getState().reload();
+  },
+
+  moveWatch: async (assetId, groupId, index) => {
+    await moveWatch(await getDatabase(), assetId, groupId, index);
+    set({ watchlist: await readWatchlist() });
+  },
+
+  setWatchMark: async (assetId, t, price) => {
+    await setWatchMark(await getDatabase(), assetId, t, price);
+    set({ watchlist: await readWatchlist() });
+  },
+
+  addWatchGroup: async (name) => {
+    const db = await getDatabase();
+    const groups = await loadWatchGroups(db);
+    const id = newGroupId();
+    await saveWatchGroup(db, {
+      id,
+      name,
+      sortOrder: groups.length ? Math.max(...groups.map((g) => g.sortOrder)) + 1 : 0,
+      collapsed: false,
+    });
+    set({ watchlist: await readWatchlist() });
+    return id;
+  },
+
+  renameWatchGroup: async (id, name) => {
+    const db = await getDatabase();
+    const g = (await loadWatchGroups(db)).find((x) => x.id === id);
+    if (!g) return;
+    await saveWatchGroup(db, { ...g, name });
+    set({ watchlist: await readWatchlist() });
+  },
+
+  toggleWatchGroup: async (id) => {
+    const db = await getDatabase();
+    const g = (await loadWatchGroups(db)).find((x) => x.id === id);
+    if (!g) return;
+    // Shown at once; written after.
+    set((s) => ({
+      watchGroups: s.watchGroups.map((x) => (x.id === id ? { ...x, collapsed: !x.collapsed } : x)),
+    }));
+    await saveWatchGroup(db, { ...g, collapsed: !g.collapsed });
+  },
+
+  shiftWatchGroup: async (id, by) => {
+    const db = await getDatabase();
+    const groups = await loadWatchGroups(db);
+    const i = groups.findIndex((g) => g.id === id);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= groups.length) return;
+    [groups[i], groups[j]] = [groups[j], groups[i]];
+    for (let k = 0; k < groups.length; k++)
+      await saveWatchGroup(db, { ...groups[k], sortOrder: k });
+    set({ watchlist: await readWatchlist() });
+  },
+
+  deleteWatchGroup: async (id) => {
+    await deleteWatchGroup(await getDatabase(), id);
     set({ watchlist: await readWatchlist() });
   },
 }));

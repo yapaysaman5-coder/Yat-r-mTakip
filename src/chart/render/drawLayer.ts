@@ -22,6 +22,7 @@ import {
   type DrawContext,
   type Drawing,
   type PriceSource,
+  WATCH_CROSS,
 } from '../core/drawings';
 import { seriesValues, type PaneScale } from '../core/geometry';
 import { formatValue } from '../core/scale';
@@ -129,6 +130,22 @@ function drawShape(
 ) {
   'worklet';
   const width = selected ? 2.2 : 1.7;
+  if (d.kind === 'watch') {
+    // A faint cross at the moment and price it was put on the watchlist; picked, it is solid
+    // and a dashed line runs through its price, to read the price against it.
+    const x = xOfTime(d.points[0].t, c);
+    const y = yOfPrice(d.points[0].p, c);
+    const ink = stroke(theme.crosshair, selected ? 2 : 1.6);
+    ink.setAlphaf(selected ? 1 : 0.55);
+    if (selected) {
+      const guide = stroke(theme.crosshair, 1, [2, 5]);
+      guide.setAlphaf(0.5);
+      canvas.drawLine(c.plot.x, y, c.plot.x + c.plot.width, y, guide);
+    }
+    canvas.drawLine(x - WATCH_CROSS, y, x + WATCH_CROSS, y, ink);
+    canvas.drawLine(x, y - WATCH_CROSS, x, y + WATCH_CROSS, ink);
+    return;
+  }
   if (d.kind === 'hline') {
     const y = yOfPrice(d.points[0].p, c);
     canvas.drawLine(c.plot.x, y, c.plot.x + c.plot.width, y, stroke(color, width));
@@ -218,6 +235,31 @@ function drawLabels(
 ) {
   'worklet';
   const plot = c.plot;
+  if (d.kind === 'watch') {
+    const p = d.points[0].p;
+    const x = xOfTime(d.points[0].t, c);
+    const y = yOfPrice(p, c);
+    if (x < plot.x - 4 || x > plot.x + plot.width + 4) return;
+    if (!selected) {
+      const ink = fill(theme.crosshair);
+      ink.setAlphaf(0.6);
+      // Beside the cross; on the left near the right edge (today's mark), clear of the price.
+      const w = textWidth(font, 'İzleme');
+      const right = x + WATCH_CROSS + 3 + w <= plot.x + plot.width - 4;
+      canvas.drawText(
+        'İzleme',
+        right ? x + WATCH_CROSS + 3 : x - WATCH_CROSS - 3 - w,
+        y - 6,
+        ink,
+        font,
+      );
+      return;
+    }
+    const since = last === last && p > 0 ? ` · ${pct(last / p - 1)}` : '';
+    tag(canvas, `İzlemeye alındı${since}`, x, y - 20, theme.pill, theme, bold, 'center', plot);
+    axisPrice(canvas, p, y, theme.pill, theme, bold, format, axisX, width, plot);
+    return;
+  }
   if (d.kind === 'hline') {
     const p = d.points[0].p;
     const y = yOfPrice(p, c);
@@ -415,6 +457,11 @@ export function drawDrawings(
     const h = hs[k];
     if (h.x < plot.x - 8 || h.x > plot.x + plot.width + 8) continue;
     const active = k === frame.handle;
+    if (sel.kind === 'watch') {
+      // A ring around the cross, so the cross stays readable while it is placed.
+      canvas.drawCircle(h.x, h.y, active ? 13 : 11, stroke(theme.crosshair, 1.6));
+      continue;
+    }
     const col =
       sel.kind === 'long' || sel.kind === 'short'
         ? k === 2
@@ -428,7 +475,7 @@ export function drawDrawings(
     if (active) canvas.drawCircle(h.x, h.y, 3, fill(col));
   }
   // Moving the whole drawing: its anchors' moments on the time axis.
-  if (frame.moving && sel.kind !== 'hline') {
+  if (frame.moving && sel.points.length > 1) {
     const x0 = xOfTime(sel.points[0].t, c);
     const x1 = xOfTime(sel.points[1].t, c);
     const band = fill(color);

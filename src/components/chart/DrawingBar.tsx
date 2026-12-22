@@ -374,6 +374,63 @@ function Measure({
   );
 }
 
+/**
+ * The watch mark picked: when and at what price the instrument was put on the watchlist, and
+ * how far the price has moved since. Dragging the cross moves it.
+ */
+export function WatchMarkPanel({
+  at,
+  price,
+  last,
+  currency,
+  onClose,
+}: {
+  at: number;
+  price: number;
+  last: number | null;
+  currency: CurrencyCode;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  const when = new Date(at).toLocaleDateString('tr-TR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Istanbul',
+  });
+  return (
+    <View
+      style={{
+        marginHorizontal: GUTTER,
+        marginTop: space.xs,
+        paddingVertical: space.xs,
+        paddingHorizontal: space.sm,
+        borderRadius: radius.md,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+      }}
+      accessibilityLabel="Seçili: izleme işareti">
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="subhead" style={{ fontWeight: '600' }} numberOfLines={1}>
+          İzleme işareti
+        </Text>
+        <Fact>
+          {when} · {formatPrice(price, currency)}
+          {last ? ` · o günden beri ${formatPercent(last / price - 1, { sign: 'always' })}` : ''}
+        </Fact>
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+          Artıyı sürükleyerek tarihini ve fiyatını değiştir.
+        </Text>
+      </View>
+      <IconButton icon={X} accessibilityLabel="Seçimi kaldır" onPress={onClose} />
+    </View>
+  );
+}
+
 function Fact({ children }: { children: ReactNode }) {
   return (
     <Text variant="footnote" tone="secondary" numberOfLines={1}>

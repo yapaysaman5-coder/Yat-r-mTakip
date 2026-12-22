@@ -45,6 +45,30 @@ export const PERIOD_NAME: Record<AnalysisPeriod, string> = {
   Tümü: 'Başlangıçtan beri',
 };
 
+/** A period to compare over: one of the templates, or from a chosen day to today. */
+export type PeriodChoice =
+  { kind: 'preset'; period: AnalysisPeriod } | { kind: 'since'; day: string };
+
+export const ALL_TIME: PeriodChoice = { kind: 'preset', period: 'Tümü' };
+
+/**
+ * Where a period starts on the portfolio's days, and whether that is the first record (then
+ * returns include the first day). A chosen day before the first record is the first record;
+ * one after the last day is the last day.
+ */
+export function periodBounds(
+  a: Pick<AnalysisView, 'dates' | 'periodStart' | 'periodInception'>,
+  choice: PeriodChoice,
+): { start: number; inception: boolean } {
+  if (choice.kind === 'preset') {
+    return { start: a.periodStart[choice.period], inception: a.periodInception[choice.period] };
+  }
+  const n = a.dates.length;
+  if (n === 0 || choice.day <= a.dates[0]) return { start: 0, inception: true };
+  const i = a.dates.findIndex((d) => d >= choice.day);
+  return { start: i === -1 ? n - 1 : i, inception: false };
+}
+
 /**
  * What each line earned in a period with the money put in or taken out during it removed:
  * value at the end − value at the start − net money in between. From the first record the
@@ -219,6 +243,16 @@ export function periodReturn(s: ComparedSeries, start: number, inception = false
   const p = s.prices;
   const base = inception && s.key === 'me' ? 1 : p[start];
   return base > 0 ? p[p.length - 1] / base - 1 : 0;
+}
+
+/**
+ * Return of a line from a period's start, day by day: the portfolio's time-weighted return
+ * (its unit value; from the first record it starts at 1 before the first day, so that day's
+ * own gain counts), a comparison's price change (bought at the start day's close).
+ */
+export function returnPath(s: ComparedSeries, start: number, inception: boolean): number[] {
+  const base = inception && s.key === 'me' ? 1 : s.prices[start];
+  return s.prices.slice(start).map((p) => (base > 0 ? p / base - 1 : 0));
 }
 
 function computeMetrics(

@@ -9,6 +9,8 @@ import { fetchKap } from '../news/kap';
 import { createMatcher } from '../news/match';
 import type { NewsAsset, NewsItem, NewsSourceId, RawNews } from '../news/types';
 import { fetchYahooNews } from '../news/yahoo';
+import { instrumentFor } from '../market/instruments';
+import { loadWatchEntries } from '../repo/market';
 import { pruneNews, recentStories, upsertNews } from '../repo/news';
 
 /**
@@ -52,6 +54,26 @@ export async function heldNewsAssets(
   }));
 }
 
+/** The instruments on the watchlist (İzleme), named as their catalogue names them. */
+export async function watchedNewsAssets(db: SqlExecutor): Promise<NewsAsset[]> {
+  const out: NewsAsset[] = [];
+  for (const e of await loadWatchEntries(db)) {
+    const i = instrumentFor(e.assetId);
+    if (i) out.push({ id: i.id, symbol: i.symbol, name: i.name, market: i.market });
+  }
+  return out;
+}
+
+/** What news is looked for: the holdings, then the watched instruments not held. */
+export async function newsAssets(
+  db: SqlExecutor,
+  opts: { includeDemo?: boolean } = {},
+): Promise<NewsAsset[]> {
+  const held = await heldNewsAssets(db, opts);
+  const ids = new Set(held.map((a) => a.id));
+  return [...held, ...(await watchedNewsAssets(db)).filter((a) => !ids.has(a.id))];
+}
+
 export interface NewsScanOptions {
   now?: number;
   /** Sources the person turned off. */
@@ -63,7 +85,7 @@ export interface NewsScanOptions {
 export interface NewsScanReport {
   added: string[];
   failed: { source: NewsSourceId; error: string }[];
-  /** Holdings looked for. */
+  /** Holdings and watched instruments looked for. */
   held: number;
 }
 
@@ -73,7 +95,7 @@ export async function scanNews(
   opts: NewsScanOptions = {},
 ): Promise<NewsScanReport> {
   const now = opts.now ?? Date.now();
-  const assets = await heldNewsAssets(db);
+  const assets = await newsAssets(db);
   if (assets.length === 0) return { added: [], failed: [], held: 0 };
   const on = (s: NewsSourceId) => !opts.disabled?.has(s);
   const markets = new Set(assets.map((a) => a.market.toUpperCase()));

@@ -32,8 +32,21 @@ const LIGHT: Record<string, string> = {
   deposit: '#5D6B80',
 };
 
+/** Instruments the person adds to the comparisons: one of these, always the same per id. */
+const EXTRA_DARK = ['#A89200', '#F0507A', '#2E93D1', '#22A866', '#B57BFF', '#E8743B'];
+const EXTRA_LIGHT = ['#7F7A00', '#C2335F', '#1F6FC2', '#23804A', '#8B3FB8', '#B0502F'];
+
+function hash(key: string): number {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
 /** Colour for a comparison series; the user's own portfolio uses the theme accent. */
 export function seriesColor(key: string, dark: boolean, accent: string): string {
   if (key === 'me') return accent;
-  return (dark ? DARK : LIGHT)[key] ?? accent;
+  const fixed = (dark ? DARK : LIGHT)[key];
+  if (fixed) return fixed;
+  const extra = dark ? EXTRA_DARK : EXTRA_LIGHT;
+  return extra[hash(key) % extra.length];
 }

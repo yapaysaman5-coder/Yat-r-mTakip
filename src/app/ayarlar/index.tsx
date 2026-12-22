@@ -135,11 +135,11 @@ export default function SettingsScreen() {
           onPress={() => router.push('/ayarlar/haberler')}
         />
         <ListRow
-          title="Piyasalar"
-          subtitle="İzleme listesi ve sembol arama"
+          title="İzleme listesi"
+          subtitle="Gruplar, sembol arama, canlı fiyatlar"
           leading={icon(LineChart, colors.accent, colors.accentSoft)}
           showChevron
-          onPress={() => router.push('/piyasalar')}
+          onPress={() => router.push('/(tabs)/izleme')}
         />
       </Group>
 

@@ -19,7 +19,15 @@ import { yOf, type PaneScale } from './geometry';
 import type { Rect, Viewport } from './types';
 import { indexAt, xOf } from './viewport';
 
-export type DrawingKind = 'hline' | 'trend' | 'channel' | 'long' | 'short';
+export type DrawingKind = 'hline' | 'trend' | 'channel' | 'long' | 'short' | 'watch';
+
+/**
+ * The id of the watch mark (İzleme): the moment and price the instrument was put on the
+ * watchlist. The screen adds it to the drawings; it is kept with the watchlist, not with them.
+ */
+export const WATCH_MARK_ID = 'watch-mark';
+/** Half the size of the watch mark's cross, in pixels. */
+export const WATCH_CROSS = 7;
 
 /** A moment and a price. */
 export interface Anchor {
@@ -36,6 +44,7 @@ export interface Drawing {
    * - `trend`: the two ends.
    * - `channel`: the two ends of the base line, then a point the parallel line goes through.
    * - `long` / `short`: the entry (moment and price) and the moment the box ends.
+   * - `watch`: the moment and price it was put on the watchlist.
    */
   points: Anchor[];
   /** Position: the take-profit and stop-loss prices. */
@@ -257,6 +266,8 @@ export function handlesOf(d: Drawing, c: DrawContext): { x: number; y: number }[
   switch (d.kind) {
     case 'hline':
       return [{ x: hlineHandleX(c.plot), y: yOfPrice(d.points[0].p, c) }];
+    case 'watch':
+      return [{ x: xOfTime(d.points[0].t, c), y: yOfPrice(d.points[0].p, c) }];
     case 'trend':
       return d.points.slice(0, 2).map((a) => ({ x: xOfTime(a.t, c), y: yOfPrice(a.p, c) }));
     case 'channel': {
@@ -304,6 +315,10 @@ export function hitBody(d: Drawing, x: number, y: number, c: DrawContext): boole
   switch (d.kind) {
     case 'hline':
       return Math.abs(y - yOfPrice(d.points[0].p, c)) <= LINE_REACH;
+    case 'watch':
+      return (
+        Math.hypot(x - xOfTime(d.points[0].t, c), y - yOfPrice(d.points[0].p, c)) <= HANDLE_REACH
+      );
     case 'trend': {
       const [x1, y1, x2, y2] = segmentOf(d.points[0], d.points[1], !!d.extend, c);
       return distanceToSegment(x, y, x1, y1, x2, y2) <= LINE_REACH;
@@ -419,7 +434,7 @@ export function newDrawing(
   const bars = Math.max(3, Math.round(span * 0.22));
   const range = c.s.max - c.s.min;
   const base: Drawing = { id, kind, points: [at], color, createdAt: now };
-  if (kind === 'hline') return base;
+  if (kind === 'hline' || kind === 'watch') return base;
   const later = timeAfter(c.times, at.t, bars);
   if (kind === 'trend') {
     const y = yOfPrice(at.p, c) - c.s.height * 0.08;
@@ -464,6 +479,7 @@ export function withHandle(d: Drawing, handle: number, at: Anchor): Drawing {
   'worklet';
   const pts = d.points.slice();
   if (d.kind === 'hline') return { ...d, points: [{ t: d.points[0].t, p: at.p }] };
+  if (d.kind === 'watch') return { ...d, points: [at] };
   if (d.kind === 'trend' || d.kind === 'channel') {
     pts[handle] = at;
     return { ...d, points: pts };
@@ -618,7 +634,14 @@ export function flipped(d: Drawing): Drawing {
 // ── Storage ──────────────────────────────────────────────────────────────────
 
 const KINDS: readonly DrawingKind[] = ['hline', 'trend', 'channel', 'long', 'short'];
-const POINTS: Record<DrawingKind, number> = { hline: 1, trend: 2, channel: 3, long: 2, short: 2 };
+const POINTS: Record<DrawingKind, number> = {
+  hline: 1,
+  trend: 2,
+  channel: 3,
+  long: 2,
+  short: 2,
+  watch: 1,
+};
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /**
