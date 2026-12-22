@@ -71,29 +71,48 @@ def isyatirim(stock: str, first_year: int) -> None:
     own: list[tuple[str, float]] = []
     xu100: list[tuple[str, float]] = []
     usdtry: list[tuple[str, float]] = []
-    # Quarters, each kept on disk: the server is slow on big answers, long transfers get cut,
-    # and a stopped download goes on from where it was.
+    # Years, each kept on disk, so a stopped download goes on from where it was. The server
+    # waits ~16 s before any answer and long transfers sometimes get cut: a year that fails
+    # three times is asked again in quarters.
     parts = CACHE / "parts"
     parts.mkdir(exist_ok=True)
-    quarters = [
-        (y, a, b)
-        for y in range(first_year, date.today().year + 1)
-        for a, b in (("01-01", "31-03"), ("01-04", "30-06"), ("01-07", "30-09"), ("01-10", "31-12"))
-    ]
-    for y, a, b in quarters:
-        part = parts / f"{stock}-{y}-{a}.json"
-        if part.exists():
-            data = json.loads(part.read_text())
-        else:
-            url = (
-                "https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/"
-                f"HisseTekil?hisse={stock}&startdate={a}-{y}&enddate={b}-{y}"
-            )
-            raw = get(url, tries=8)
-            data = json.loads(raw)
-            if not (y == date.today().year):  # the running quarter is not final
-                part.write_bytes(raw)
-        for r in data.get("value") or []:
+    this_year = date.today().year
+
+    def ask(y: int, a: str, b: str, tries: int) -> bytes:
+        url = (
+            "https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/"
+            f"HisseTekil?hisse={stock}&startdate={a}-{y}&enddate={b}-{y}"
+        )
+        return get(url, tries=tries)
+
+    def year_rows(y: int) -> list:
+        whole = parts / f"{stock}-{y}.json"
+        if whole.exists():
+            return json.loads(whole.read_text()).get("value") or []
+        started = any((parts / f"{stock}-{y}-{q}.json").exists() for q in ("01-01", "01-04", "01-07", "01-10"))
+        try:
+            if started:
+                raise RuntimeError("quarters already begun")
+            raw = ask(y, "01-01", "31-12", 3)
+            if y != this_year:  # the running year is not final
+                whole.write_bytes(raw)
+            return json.loads(raw).get("value") or []
+        except Exception:  # noqa: BLE001 - asked again in quarters
+            pass
+        rows = []
+        for a, b in (("01-01", "31-03"), ("01-04", "30-06"), ("01-07", "30-09"), ("01-10", "31-12")):
+            part = parts / f"{stock}-{y}-{a}.json"
+            if part.exists():
+                raw = part.read_bytes()
+            else:
+                raw = ask(y, a, b, 8)
+                if y != this_year:
+                    part.write_bytes(raw)
+            rows += json.loads(raw).get("value") or []
+        return rows
+
+    for y in range(first_year, this_year + 1):
+        for r in year_rows(y):
             d, m, yy = r["HGDG_TARIH"].split("-")
             day = f"{yy}-{m}-{d}"
             if r.get("HGDG_KAPANIS"):
@@ -102,8 +121,6 @@ def isyatirim(stock: str, first_year: int) -> None:
                 xu100.append((day, float(r["END_DEGER"])))
             if r.get("DD_DEGER"):
                 usdtry.append((day, float(r["DD_DEGER"])))
-        if not part.exists():
-            time.sleep(0.3)
     write(stock, own)
     if stock == "THYAO":
         write("XU100", xu100)

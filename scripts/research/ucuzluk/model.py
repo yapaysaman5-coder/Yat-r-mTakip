@@ -580,6 +580,15 @@ def write_report(groups, missing, runs) -> None:
         "_`scripts/research/ucuzluk/model.py` ile gerçek fiyatlardan üretildi. Yatırım tavsiyesi_",
         "_değildir; geçmişteki benzer durumların sonradan ne olduğunu sayan bir araştırmadır._",
         "",
+        *(
+            [
+                f"> **Ara sonuç.** {len(missing['bist'])} BIST hissesinin verisi henüz inmedi; bu sürüm eksik",
+                "> veriyle üretildi ve tüm hisseler inince yeniden üretilecek. Sayılar değişebilir.",
+                "",
+            ]
+            if missing["bist"]
+            else []
+        ),
         "## Nasıl çalışıyor",
         "",
         "Bir varlığın bir haftası için model, aynı piyasa grubunda **geçmişteki en benzer 20 durumu**",
@@ -710,7 +719,7 @@ def write_report(groups, missing, runs) -> None:
         L += [
             f"## {GROUP_TITLES[g]}: varlık varlık (aday {code})",
             "",
-            "| Varlık | Puanlanan hafta | Adaylar içinde AUC | Brier becerisi |",
+            f"| Varlık | Puanlanan {'ay' if g == 'emtia' else 'hafta'} | Adaylar içinde AUC | Brier becerisi |",
             "|---|---|---|---|",
         ]
         for a in groups[g]:
