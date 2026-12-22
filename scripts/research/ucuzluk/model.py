@@ -438,7 +438,8 @@ def chart_asset(a: Asset, df: pd.DataFrame, name: str, step: str = "03") -> str:
         first = np.flatnonzero(blank)[0]
         ax2.text(wd[first], 92, " bilgi yok", fontsize=8, color=MUTED, va="center")
     ax2.set_xlim(dt[0], dt[-1])
-    ax2.xaxis.set_major_locator(mdates.YearLocator(base=2 if len(dt) > 4000 else 1))
+    years = (a.dates[-1] - a.dates[0]).astype("timedelta64[D]").astype(int) / 365.25
+    ax2.xaxis.set_major_locator(mdates.YearLocator(base=10 if years > 40 else (2 if len(dt) > 4000 else 1)))
     ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
     fig.tight_layout()
     path = IMG / f"{step}-{name}.jpg"

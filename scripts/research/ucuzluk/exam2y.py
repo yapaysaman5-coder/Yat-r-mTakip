@@ -237,7 +237,50 @@ def write_report(R, S, chosen, assets, info) -> None:
     print("report written", chosen, final)
 
 
-READING: list[str] = []
+READING: list[str] = [
+    "## Okuma (22.12.2026 verisiyle)",
+    "",
+    "**1. 2+2 yıllık pencerede üç piyasa kuralı geçti; kripto yine \"yeterli bilgi yok\".**",
+    "",
+    "- *ABD (temiz sınav):* sistem C, hiç bakılmamış 6 sektörde ucuz haftalarda dip çıkanları",
+    "  0,81 (0,75–0,87) ile ayırdı; Brier becerisi 0,48, basit yöntemin 0,33'ünün açıkça üstünde.",
+    "  Altı sektörün hepsinde 0,76 ile 0,92 arasında; 2015 sonrası da güçlü (0,90).",
+    "- *BIST ($) ve emtia (bağımsız değil):* 4. adımda görülen sayılarla aynı: ikisinde de 0,70,",
+    "  Brier becerisi basit yöntemin üstünde. Sınav varlıkları önceden görüldüğü için bu iki",
+    "  piyasanın sonucu ABD'ninki kadar güçlü bir kanıt değil.",
+    "- *Kripto:* havuz en sonda 33 ayrı dönem biliyor, kural 40 istiyor. 2+2 penceresi 1+1'den",
+    "  daha uzun geçmiş istediği için kripto bu kez daha da geride. Binance verisi 2017'de",
+    "  başladığı için bu birkaç yıl içinde kendiliğinden değişmez.",
+    "",
+    "**2. Sıralama iyi, ama yüzdeler her piyasada aynı derecede doğru değil.**",
+    "",
+    "- *ABD'de yüzdeler fazla temkinli:* \"%37\" denen haftaların %69'u, \"%52\" denenlerin %77'si",
+    "  dip çıktı. Model hangi haftanın daha ucuz olduğunu iyi biliyor, ama yüzdesi gerçeğin",
+    "  yarısı kadar. Uygulamada bu yüzde olduğu gibi yazılırsa yanıltır.",
+    "- *BIST'te yüksek yüzdeler abartılı:* \"%68\" denenlerin %53'ü dip çıktı; alt aralıklarda",
+    "  fark küçük.",
+    "- *Emtiada yüzdeler en dengeli:* %50'ye kadar neredeyse birebir, en üstte biraz abartılı.",
+    "",
+    "**3. Varlık bazında zayıf noktalar.** Gümüş tek başına hiç ayıramadı (0,50); altın da 3.",
+    "adımda zayıftı. Yani emtia sonucu büyük ölçüde sanayi metalleri ve petrolden geliyor;",
+    "değerli metallerde bu göstergeye güvenmek için kanıt yok. BIST'te HALKB'de yüzdeler genel",
+    "orandan bile kötü (Brier becerisi −0,78): dolar bazında Mayıs 2013 zirvesinden 2023'e kadar",
+    "yaklaşık %94 düştü; ucuz görünen her dönemden sonra daha da ucuzladı.",
+    "",
+    "**4. ABD sonucunun sınırı.** Sınanan şey sektör portföyleri: yüzlerce hissenin ortalaması.",
+    "Tek bir ABD hissesi çok daha oynak ve batabilir; sonucun tek hisselere aynen geçtiği",
+    "sınanmadı. Sınav ve geliştirme sektörleri aynı yıllarda aynı krizleri yaşadı; havuza yalnızca",
+    "sonucu 2 yıl önce belli olmuş günler girdiği için bu bir sızıntı değil, ama sınavın",
+    "\"tamamen farklı varlıklar\" kadar bağımsız olmadığını gösterir.",
+    "",
+    "**5. 2+2'nin anlamı.** Bu pencerede \"dip\", önceki 2 ve sonraki 2 yılın en ucuz %20'sinde",
+    "olmak demek. Daha uzun vadeli bir soru: \"bu fiyat 4 yıllık bir dönemin dibine yakın mı?\"",
+    "Cevap ancak 2 yıl sonra belli olur.",
+    "",
+    "**Sonraki adım için:** ABD yüzdelerinin temkinliliği ve BIST'in üst aralığı gösterge",
+    "tasarımında ele alınmalı (yüzde yerine kademe göstermek ya da yüzdeyi geçmiş kalibrasyonla",
+    "düzeltmek gibi). Bu düzeltme de yeni bir sınav ister.",
+]
 
 
 if __name__ == "__main__":
