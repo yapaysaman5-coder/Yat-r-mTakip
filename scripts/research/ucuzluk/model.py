@@ -148,7 +148,25 @@ def title_of(group: str, key: str) -> str:
         return key.removesuffix("USDT")
     if group == "emtia":
         return COMMODITY_TITLES[key]
+    if key.startswith("US_"):
+        return INDUSTRY_TITLES[key]
     return "ABD piyasası"
+
+
+INDUSTRY_TITLES = {
+    "US_NoDur": "ABD dayanıksız tüketim",
+    "US_Durbl": "ABD dayanıklı tüketim",
+    "US_Manuf": "ABD imalat",
+    "US_Enrgy": "ABD enerji",
+    "US_Chems": "ABD kimya",
+    "US_BusEq": "ABD teknoloji ve iş ekipmanı",
+    "US_Telcm": "ABD telekom",
+    "US_Utils": "ABD kamu hizmetleri",
+    "US_Shops": "ABD perakende",
+    "US_Hlth": "ABD sağlık",
+    "US_Money": "ABD finans",
+    "US_Other": "ABD diğer",
+}
 
 
 COMMODITY_TITLES = {
@@ -165,8 +183,8 @@ COMMODITY_TITLES = {
 }
 
 
-def load_group(group: str, which: str = "dev") -> tuple[list[Asset], list[str]]:
-    names = json.loads((HERE / "splits.json").read_text())[group][which]
+def load_group(group: str, which: str = "dev", split: str | None = None) -> tuple[list[Asset], list[str]]:
+    names = json.loads((HERE / "splits.json").read_text())[split or group][which]
     out, missing = [], []
     for key in names:
         if not (CACHE / f"{key}.csv").exists():

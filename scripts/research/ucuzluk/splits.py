@@ -9,7 +9,7 @@ import json
 import random
 from pathlib import Path
 
-from fetch import COMMODITIES, MORE_BIST, MORE_COINS
+from fetch import COMMODITIES, INDUSTRIES, MORE_BIST, MORE_COINS
 
 SEEN_BIST = ["XU100", "THYAO", "ASELS", "GARAN"]
 SEEN_COINS = ["BTCUSDT", "ETHUSDT"]
@@ -37,6 +37,10 @@ if __name__ == "__main__":
     others = [c for c in COMMODITIES if c not in ("GOLD", "SILVER")]
     c_dev, c_exam = split(others, 2026)
     out["emtia"] = {"dev": ["GOLD", *c_dev], "exam": ["SILVER", *c_exam]}
+    # Added for the 2+2 round (step 4b): the 12 US industry portfolios, never looked at
+    # before; half built on with the market series, half kept for the exam.
+    i_dev, i_exam = split([f"US_{k}" for k in INDUSTRIES], 2026)
+    out["us2"] = {"dev": ["USMKT", *i_dev], "exam": i_exam}  # step 3 keeps "us" as it was
     path = Path(__file__).parent / "splits.json"
     path.write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))

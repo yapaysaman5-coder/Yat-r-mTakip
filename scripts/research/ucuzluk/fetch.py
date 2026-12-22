@@ -161,6 +161,35 @@ def french_market() -> None:
     write("USMKT", rows)
 
 
+# The 12 US industry portfolios (value-weighted daily returns, CRSP, from July 1926), from
+# the library's own server. Portfolios, not stocks: no survivor bias inside an industry.
+INDUSTRIES = ["NoDur", "Durbl", "Manuf", "Enrgy", "Chems", "BusEq", "Telcm", "Utils", "Shops", "Hlth", "Money", "Other"]
+
+
+def french_industries() -> None:
+    raw = get("https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/12_Industry_Portfolios_daily_CSV.zip")
+    z = zipfile.ZipFile(io.BytesIO(raw))
+    lines = z.read(z.namelist()[0]).decode("latin-1").splitlines()
+    start = next(i for i, l in enumerate(lines) if "Value Weighted Returns -- Daily" in l)
+    head = [h.strip() for h in lines[start + 1].split(",")[1:]]
+    assert head == INDUSTRIES, head
+    level = {k: 100.0 for k in INDUSTRIES}
+    rows: dict[str, list[tuple[str, float]]] = {k: [] for k in INDUSTRIES}
+    for line in lines[start + 2 :]:
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) != 13 or not parts[0].isdigit():
+            break  # end of the value-weighted table
+        d = parts[0]
+        for k, v in zip(INDUSTRIES, parts[1:]):
+            r = float(v)
+            if r <= -99:  # missing
+                continue
+            level[k] *= 1 + r / 100
+            rows[k].append((f"{d[:4]}-{d[4:6]}-{d[6:]}", level[k]))
+    for k in INDUSTRIES:
+        write(f"US_{k}", rows[k])
+
+
 RAW = "https://raw.githubusercontent.com/datasets"
 # Monthly averages (not closes). Gold and silver: World Bank Pink Sheet (datahub core
 # datasets); the gold price was fixed until the early 1970s and silver until 1967, so those
@@ -219,6 +248,7 @@ if __name__ == "__main__":
     }
     jobs["GOLD"] = gold_silver
     jobs["IMF"] = imf
+    jobs["INDUSTRY"] = french_industries
     for code in MORE_BIST:
         jobs[code] = lambda code=code: isyatirim(code, 2001)
     for coin in MORE_COINS:

@@ -87,12 +87,12 @@ def relabel(assets: list[Asset], days: int) -> list[Asset]:
 
 
 def exam_walk(pool_assets: list[Asset], asked: list[Asset], variant: str, horizon: int = 365) -> Run:
-    mdl.HORIZON = horizon
+    before, mdl.HORIZON = mdl.HORIZON, horizon
     try:
         pool = build_pool(pool_assets, variant)
         df = walk(asked, variant, pool=pool)
     finally:
-        mdl.HORIZON = 365
+        mdl.HORIZON = before
     keys = {a.key for a in pool_assets}
     # Pool indexes point into pool_assets, so those come first.
     return Run(df, pool, pool_assets + [a for a in asked if a.key not in keys], variant)

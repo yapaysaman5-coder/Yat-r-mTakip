@@ -100,5 +100,24 @@
       "OIL",
       "TIN"
     ]
+  },
+  "us2": {
+    "dev": [
+      "USMKT",
+      "US_BusEq",
+      "US_Durbl",
+      "US_Enrgy",
+      "US_Hlth",
+      "US_Money",
+      "US_Telcm"
+    ],
+    "exam": [
+      "US_Chems",
+      "US_Manuf",
+      "US_NoDur",
+      "US_Other",
+      "US_Shops",
+      "US_Utils"
+    ]
   }
 }
