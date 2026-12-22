@@ -64,6 +64,7 @@ M = 4  # pull toward the base rate, in "periods"
 BLOCK = 60  # days: one neighbour per calendar block
 MIN_PERIODS = 40
 MIN_DIP_PERIODS = 6
+HORIZON = 365  # days after which a day's label is known (step 4 also tries 730)
 FEATURES = ["rank1y", "ma2y", "ddath", "r12m"]
 FEATURE_NAMES = {
     "rank1y": "1 yıl içindeki sıra",
@@ -108,7 +109,10 @@ class Asset:
 
     def X(self, variant: str) -> np.ndarray:
         """ham: the four as they are; olcekli: the last three ÷ yearly volatility;
-        olcekli4y: as olcekli, with the distance to the 4-year average added (also scaled)."""
+        olcekli4y: as olcekli, with the distance to the 4-year average added (also scaled);
+        tek: only the distance to the 2-year average (step 4 compares against it)."""
+        if variant == "tek":
+            return self.raw[:, 1:2]
         if variant == "ham":
             return self.raw[:, :4]
         cols = 5 if variant == "olcekli4y" else 4
@@ -199,7 +203,7 @@ def build_pool(assets: list[Asset], variant: str) -> Pool:
         X = a.X(variant)
         ok = ~np.isnan(X).any(axis=1) & ~np.isnan(a.label)
         dn = day_no(a.dates)[ok]
-        parts.append((X[ok], a.label[ok], dn + 365, dn // BLOCK, np.full(ok.sum(), i), dn))
+        parts.append((X[ok], a.label[ok], dn + HORIZON, dn // BLOCK, np.full(ok.sum(), i), dn))
     cat = [np.concatenate([p[k] for p in parts]) for k in range(6)]
     return Pool(*cat)
 
@@ -388,7 +392,7 @@ def spans(dt: np.ndarray, on: np.ndarray) -> list[tuple]:
     return out
 
 
-def chart_asset(a: Asset, df: pd.DataFrame, name: str) -> str:
+def chart_asset(a: Asset, df: pd.DataFrame, name: str, step: str = "03") -> str:
     dt = a.dates.astype(object)
     sub = df[df["asset"] == a.key]
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 6.2), sharex=True, dpi=110, gridspec_kw={"height_ratios": [1.3, 1]})
@@ -418,12 +422,12 @@ def chart_asset(a: Asset, df: pd.DataFrame, name: str) -> str:
     ax2.xaxis.set_major_locator(mdates.YearLocator(base=2 if len(dt) > 4000 else 1))
     ax2.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
     fig.tight_layout()
-    path = IMG / f"03-{name}.jpg"
+    path = IMG / f"{step}-{name}.jpg"
     save(fig, path)
     return path.name
 
 
-def chart_calibration(cals: dict[str, list], name: str) -> str:
+def chart_calibration(cals: dict[str, list], name: str, step: str = "03") -> str:
     fig, axes = plt.subplots(1, len(cals), figsize=(4.2 * len(cals), 4.2), dpi=110)
     for ax, (title, cal) in zip(np.atleast_1d(axes), cals.items()):
         style(ax)
@@ -442,7 +446,7 @@ def chart_calibration(cals: dict[str, list], name: str) -> str:
         ax.yaxis.set_major_formatter(fmtp)
         ax.set_title(title, loc="left", fontsize=10.5, color=INK)
     fig.tight_layout()
-    path = IMG / f"03-{name}.jpg"
+    path = IMG / f"{step}-{name}.jpg"
     save(fig, path)
     return path.name
 
