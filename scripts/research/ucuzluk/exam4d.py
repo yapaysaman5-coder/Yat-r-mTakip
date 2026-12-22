@@ -143,9 +143,32 @@ def write_report(R, S, chosen, ex) -> None:
         L.append(f"| {a.title} ({str(a.dates[0])[:4]}–) | {n} | {pct(rate) if n else '—'} | {blocks} |")
     if total_n:
         L += ["", f"Toplam {total_n} aday hafta, %{round(100 * total_dips / total_n)}'i dip çıktı."]
-    L += [""]
+    L += [""] + READING
     (OUT / "04d-kripto-kisa.md").write_text("\n".join(L) + "\n")
     print("report written", chosen)
+
+
+READING: list[str] = [
+    "## Okuma (22.12.2026 verisiyle)",
+    "",
+    "**1. Hiçbir aday geçmedi; kripto \"yeterli bilgi yok\" olarak kalıyor.** Küçültmek iki şeyi",
+    "değiştirdi: model artık geliştirme haftalarının %88–94'ünde cevap veriyor (4c'de %49) ve",
+    "oynaklığa bölünmüş ölçülerde (B5, B10) yön düzeldi: AUC 0,56 ve 0,57. Ama %90 aralığın alt",
+    "ucu 0,47 ve 0,46: yazı-turadan ayırt edilemiyor. Ham ölçüler (A5, A10) 4c'deki gibi ters",
+    "çalıştı (0,43, 0,41).",
+    "",
+    "**2. Sınav coinlerinde basit sayım, 4c'deki umut verici tabloyu tutmadı.** BTC, ETH ve LTC'de",
+    "\"son 1 yılın en ucuz %20'si\" haftalarının %59–65'i dip çıkmıştı; 12 sınav altcoininde bu",
+    "oran %29 (OMG %2, ONT %18, TRX %78). Altcoinlerde ucuz bölge çoğu zaman düşüşün devamıydı.",
+    "Yani \"ucuz bölge\" kuralı da kripto için gösterilecek kadar güvenilir değil. Bu sayım",
+    "kurallarda \"karar vermez\" diye yazılmıştı; model sınav coinlerine hâlâ hiç sorulmadı.",
+    "",
+    "**3. Daha fazla ayar denemek doğru olmaz.** 4c ve 4d'de toplam sekiz aday denendi. Aynı",
+    "geliştirme verisinde ayar çevirmeye devam etmek, sonunda şans eseri geçen birini bulur; bu",
+    "geçmişe uydurma olur. Kripto için çözüm zaman: her geçen yıl havuza yeni dönemler ekler.",
+    "Önerilen: 2027 sonunda 4d'nin B10 adayıyla aynı kurallarla yeniden bakmak.",
+    "",
+]
 
 
 if __name__ == "__main__":
