@@ -9,6 +9,7 @@
  * - `IndicatorEditSheet`: one indicator's parameters, favourite and removal.
  */
 import {
+  ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
@@ -16,12 +17,14 @@ import {
   Minus,
   Plus,
   Settings2,
+  SlidersHorizontal,
   Star,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
+import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 
 import {
   GROUPS,
@@ -36,6 +39,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, radius, space } from '@/theme/tokens';
 import { IconButton, ListRow, PressableScale, Sheet, Text, Toggle } from '@/ui';
 import { formatNumber } from '@/utils/format';
+
+import { hasLevels, LevelEditor } from './LevelEditor';
 
 const num = (v: number, d: number) => formatNumber(v, { minDecimals: d, maxDecimals: d });
 
@@ -93,6 +98,7 @@ export function ChartLegend({
   onPress,
   onRemove,
   onToggleName,
+  onLines,
   actions,
 }: {
   items: LegendItem[];
@@ -103,15 +109,20 @@ export function ChartLegend({
   onRemove?: (choice: IndicatorChoice) => void;
   /** Hide or show an indicator's name (legend and pane). */
   onToggleName?: (choice: IndicatorChoice) => void;
+  /** A lower-pane indicator's horizontal lines (levels, grid). */
+  onLines?: (choice: IndicatorChoice) => void;
   /** Items that do something when tapped (the cost line shows the trades), by item id. */
   actions?: Record<string, { on: boolean; onLabel: string; hint: string; onPress: () => void }>;
 }) {
   const { colors } = useTheme();
   // The indicator whose buttons (settings, name, remove) are showing.
   const [open, setOpen] = useState<string | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const xs = useRef<Record<string, number>>({});
   if (items.length === 0) return null;
   return (
     <ScrollView
+      ref={scroll}
       horizontal
       style={{ flexGrow: 0, flexShrink: 0 }}
       showsHorizontalScrollIndicator={false}
@@ -186,11 +197,13 @@ export function ChartLegend({
         if (l.choice) {
           const choice = l.choice;
           const isOpen = open === l.id;
+          const external = !!INDICATORS[choice.id]?.external;
           const tool = (
             icon: LucideIcon,
             label: string,
+            hint: string,
             run: () => void,
-            tint: string = colors.textSecondary,
+            tint: string = colors.text,
           ) => {
             const Icon = icon;
             return (
@@ -202,56 +215,87 @@ export function ChartLegend({
                 }}
                 haptic="selection"
                 accessibilityRole="button"
-                accessibilityLabel={label}
-                hitSlop={4}
+                accessibilityLabel={hint}
+                hitSlop={3}
                 style={{
-                  width: 30,
-                  height: 26,
-                  borderRadius: 13,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  gap: 5,
+                  height: 30,
+                  paddingHorizontal: 10,
+                  borderRadius: 15,
                   backgroundColor: colors.surface,
                 }}>
-                <Icon size={15} color={tint} />
+                <Icon size={15} color={tint} strokeWidth={2.2} />
+                <Text variant="caption" color={tint}>
+                  {label}
+                </Text>
               </PressableScale>
             );
           };
           return (
             <View
               key={l.id}
+              onLayout={(e) => {
+                xs.current[l.id] = e.nativeEvent.layout.x;
+              }}
               style={{
                 ...style,
                 paddingRight: isOpen ? 3 : style.paddingHorizontal,
                 backgroundColor: isOpen ? colors.accentSoft : style.backgroundColor,
-                height: 32,
+                height: 36,
               }}>
               <PressableScale
-                onPress={() => setOpen(isOpen ? null : l.id)}
+                onPress={() => {
+                  const next = isOpen ? null : l.id;
+                  setOpen(next);
+                  // The opened menu slides out to the right: bring the item to the left edge.
+                  if (next !== null) {
+                    const x = xs.current[l.id] ?? 0;
+                    setTimeout(
+                      () =>
+                        scroll.current?.scrollTo({ x: Math.max(0, x - GUTTER), animated: true }),
+                      30,
+                    );
+                  }
+                }}
                 haptic="selection"
                 accessibilityRole="button"
                 accessibilityState={{ expanded: isOpen }}
                 accessibilityLabel={l.name}
-                accessibilityHint="Ayar, isim gizleme ve kaldırma düğmelerini gösterir"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 32 }}>
+                accessibilityHint="Ayarlar, çizgiler, isim gizleme ve kaldırma seçeneklerini yana açar"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 36 }}>
                 {body}
-                {isOpen ? null : <ChevronRight size={12} color={colors.textTertiary} />}
+                {isOpen ? (
+                  <ChevronLeft size={13} color={colors.accent} />
+                ) : (
+                  <ChevronRight size={12} color={colors.textTertiary} />
+                )}
               </PressableScale>
               {isOpen ? (
-                <>
-                  {INDICATORS[choice.id]?.external
-                    ? tool(Info, `${l.name}: neden bu kademe?`, () => onPress(choice))
-                    : tool(Settings2, `${l.name} ayarları`, () => onPress(choice))}
+                <Animated.View
+                  entering={FadeInRight.duration(200)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  {external
+                    ? tool(Info, 'Neden?', `${l.name}: neden bu kademe?`, () => onPress(choice))
+                    : tool(Settings2, 'Ayarlar', `${l.name} ayarları`, () => onPress(choice))}
+                  {onLines && hasLevels(choice)
+                    ? tool(SlidersHorizontal, 'Çizgiler', `${l.name}: yatay çizgiler`, () =>
+                        onLines(choice),
+                      )
+                    : null}
                   {onToggleName
                     ? tool(
                         l.nameHidden ? Eye : EyeOff,
+                        l.nameHidden ? 'İsmi göster' : 'İsmi gizle',
                         l.nameHidden ? `${l.name}: ismi göster` : `${l.name}: ismi gizle`,
                         () => onToggleName(choice),
                       )
                     : null}
                   {onRemove
-                    ? tool(X, `${l.name} kaldır`, () => onRemove(choice), colors.down)
+                    ? tool(X, 'Kaldır', `${l.name} kaldır`, () => onRemove(choice), colors.down)
                     : null}
-                </>
+                </Animated.View>
               ) : null}
             </View>
           );
@@ -457,6 +501,12 @@ export function IndicatorEditSheet({
             params={params}
             onChange={(p) => onChange({ ...choice, params: p })}
           />
+          {hasLevels(choice) ? (
+            <Animated.View entering={FadeIn} style={{ gap: space.sm }}>
+              <Text variant="title3">Yatay çizgiler</Text>
+              <LevelEditor choice={choice} onChange={onChange} />
+            </Animated.View>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
             <ActionPill
               icon={Star}
@@ -468,7 +518,9 @@ export function IndicatorEditSheet({
               <ActionPill
                 icon={Settings2}
                 label="Varsayılana dön"
-                onPress={() => onChange({ id: choice.id, hideName: choice.hideName })}
+                onPress={() =>
+                  onChange({ id: choice.id, hideName: choice.hideName, look: choice.look })
+                }
               />
             ) : null}
             <ActionPill icon={X} label="Grafikten kaldır" color={colors.down} onPress={onRemove} />

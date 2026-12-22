@@ -806,7 +806,7 @@ birimi ile aynı ayar; son seçim hatırlanır).
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
 [onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27; alt panel ve
-göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43–44; oynak hareket, panel ayırıcısı ve çizim kalınlığı 45–48; lejant düğmeleri 49–50).
+göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43–44; oynak hareket, panel ayırıcısı ve çizim kalınlığı 45–48; lejant düğmeleri 49–50; yana açılan lejant menüsü ve yatay çizgiler 54–56).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
@@ -981,7 +981,7 @@ Elde tutulmayan ama takip edilen enstrümanlar. Alt barın ikinci sekmesidir, te
 | **Arama** | Sağ üstteki 🔍 ya da bir grubun **+** düğmesi: BIST, ABD hisseleri, kripto, fonlar, döviz, altın ve endeksler (internetsiz çalışan katalog). Gruptan açılınca sembol o gruba eklenir |
 | **Gruplar** | TradingView'deki bölümler gibi başlıklar: ekle, yeniden adlandır, yukarı/aşağı taşı, sil (içindekiler listenin başına geçer). Başlığa dokununca grup açılır/kapanır, kapalı durum saklanır. Grupsuz semboller listenin başında durur |
 | **Satır** | Ad, eklendiğinden beri değişim (ya da piyasa durumu), 30 günlük mini grafik, fiyat ve günün değişimi |
-| **Basılı tut ve sürükle** | Satır kalkar ve parmağı izler; diğerleri kayarak yer açar, her yer değişiminde hafif titreşim. Başka bir grubun başlığının altına bırakılınca o gruba geçer (boş gruba da). **Grup başlığı** sürüklenince grup, içindeki sembollerle birlikte taşınır; gruplar grupsuz sembollerin üstüne çıkmaz. Ekranın üst/alt kenarına gelince liste kendiliğinden kayar. Bırakınca yeni sıra hemen görünür ve kaydedilir |
+| **Basılı tut ve sürükle** | Satır kalkar ve parmağı izler; diğerleri kayarak yer açar, her yer değişiminde hafif titreşim. Başka bir grubun başlığının altına bırakılınca o gruba geçer (boş gruba da). **Grup başlığı** sürüklenince grup, içindeki sembollerle birlikte taşınır; gruplar grupsuz sembollerin üstüne çıkmaz. Ekranın üst/alt kenarına doğru sürüklenince liste kendiliğinden kayar (yalnızca sürüklenen yöne; 23 Aralık 2026). Sürükleme sırasında listenin kendi kaydırması (parmak kalkarken Android'in başlattığı savrulma) geri alınır; satır parmağın olduğu yere yerleşir, en üste ya da en alta kaçmaz. Bırakınca yeni sıra hemen görünür ve kaydedilir |
 | **Basılı tut ve bırak** (oynatmadan) | Sembolde: grafiği aç, gruba taşı, yukarı/aşağı taşı, Al, listeden çıkar. Grup başlığında: yeniden adlandır, yukarı/aşağı taşı, sil |
 | **Dokun** | Varlık detayı açılır. Grafikte **izleme işareti** görünür |
 | **Haberler** | Listenin altında izlenen enstrümanlarla ilgili başlıklar (Portföy'deki haber kartının aynısı; [6.18](#618-portföy-haberleri-21-aralık-2026)). İzlenen semboller de günlük haber taramasına girer. Haberler ekranında **Portföy** ve **İzleme** süzgeçleri vardır |
@@ -1030,9 +1030,21 @@ Alt paneldeki **Gösterge** düğmesiyle açılır. Önizleme: 28–35. Hesaplar
   gibi) çizgiler sıfırı kestiğinde artı işaretlerini gösterir.
 - **Lejant:** Grafikteki her gösterge, değerleriyle başlığın altında durur. Basılı tutunca o
   noktanın, değilse görünen son noktanın değerleri okunur (örn. `AlphaTrend 14 ₺303,97 ₺303,08`).
-  Lejanttaki göstergeye (yanındaki › işaretli hap) dokunmak üç düğme açar (22 Aralık 2026):
-  **⚙ ayarlar**, **göz** (ismi gizle / göster: lejantta yalnızca renk ve değerler kalır, panelin
-  sol üstündeki ad da kalkar; hatırlanır) ve **✕ kaldır**. Tekrar dokunmak kapatır.
+  Lejanttaki göstergenin adına (yanındaki › işaretli hap) dokunmak, adın yanında **yana kayarak**
+  yazılı düğmeler açar (23 Aralık 2026) ve hapı lejantın soluna getirir: **Ayarlar**,
+  **Çizgiler** (alt paneldeki göstergelerde), **İsmi gizle / göster** (lejantta yalnızca renk ve
+  değerler kalır, panelin sol üstündeki ad da kalkar; hatırlanır) ve **Kaldır**. Ucuzluk'ta
+  Ayarlar yerine **Neden?** çıkar. Ada tekrar dokunmak kapatır.
+- **Yatay çizgiler (23 Aralık 2026):** Alt paneldeki her göstergenin seviye çizgileri (RSI 70/30,
+  MATEA 1/0/−1, CCI ±100…) değiştirilebilir: her çizginin değeri − / + ile ya da yazarak,
+  **Çizgi ekle**, ✕ ile kaldır (hiç çizgi kalmayabilir). Görünüm: **Kesik / Noktalı / Düz**,
+  **İnce / Orta / Kalın**, renk (Soluk, Belirgin, Kırmızı, Yeşil, Mavi, Sarı), **Değerleri
+  eksende yaz** (her çizginin değeri eksende kutu içinde) ve **Izgara çizgileri** (eksendeki
+  yuvarlak sayıların, örn. 20 / 0 / −20, soluk çizgileri; kapatınca sayılar kalır, çizgiler
+  gider). Kullanıcının koyduğu çizgiler panelin değer aralığına girer (20'ye kadar çıkan bir
+  panelde 30 da görünür). Ayarlar o göstergeyle saklanır; **Çizgileri varsayılana döndür**
+  göstergenin kendi çizgilerine geri getirir. Lejanttaki *Çizgiler* düğmesiyle ya da göstergenin
+  ayar sayfasından açılır.
 - **Ayarlar:** Açıklama, kaynak, parametreler (− / + düğmeleri, sınırlar ve varsayılan yazılı),
   favori, varsayılana dön, grafikten kaldır.
 - **Gösterge sayfası:** Arama kutusu (`ott`, `mavilim`, `kıvanç`…); **Grafikte** (ayar ve kaldır

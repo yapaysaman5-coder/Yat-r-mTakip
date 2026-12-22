@@ -30,6 +30,7 @@ import {
   type IndicatorDef,
   type IndicatorOutput,
 } from '../core/indicators';
+import { formatValue } from '../core/scale';
 import type {
   ChartModel,
   LineSeries,
@@ -43,11 +44,45 @@ import { eventMarkers, type PortfolioPalette } from './portfolio';
 
 export type ChartType = 'line' | 'area' | 'candles';
 
+export type LevelDash = 'dashed' | 'dotted' | 'solid';
+export type LevelColor = 'soft' | Exclude<Hue, 'auto'>;
+
+/**
+ * How a pane indicator's horizontal lines look, as the user set them (docs/02-HESAPLAMA-MOTORU.md
+ * §18.9): the levels (RSI's 70 and 30), their line, and the pane's own value grid.
+ */
+export interface LevelLook {
+  /** The levels, in place of the indicator's own (an empty list: none). */
+  values?: number[];
+  dash?: LevelDash;
+  /** Line width in points. */
+  width?: number;
+  color?: LevelColor;
+  /** Write each level's value on the axis. */
+  labels?: boolean;
+  /** The pane's value grid (the faint lines at the axis' round numbers). Default: shown. */
+  grid?: boolean;
+}
+
+export const LEVEL_DASHES: Record<LevelDash, number[] | undefined> = {
+  dashed: [3, 4],
+  dotted: [0.1, 3.5],
+  solid: undefined,
+};
+export const LEVEL_WIDTHS = { thin: 1, mid: 1.6, thick: 2.4 } as const;
+
 export interface IndicatorChoice {
   id: string;
   params?: Record<string, number>;
   /** Its name is left out of the legend and the pane (only the colour and values show). */
   hideName?: boolean;
+  /** Its levels and grid, when the user changed them. */
+  look?: LevelLook;
+}
+
+/** The levels drawn for an indicator: the user's, or the indicator's own. */
+export function levelsOf(c: IndicatorChoice): number[] {
+  return c.look?.values ?? INDICATORS[c.id]?.levels ?? [];
 }
 
 /** One key per indicator and parameters ("sma:50", "mavilimw:3,5"). */
@@ -352,18 +387,23 @@ function addIndicators(
           ]
         : [...lines, ...back];
     const color = def.id === 'drawdown' ? palette.down : colorOf(outputs[0]);
+    const look = choice.look ?? {};
     panes.push({
       id: key,
       weight: 0.3,
       format,
       series,
-      include: def.bounds ?? [],
-      lines: (def.levels ?? []).map((v) => ({
+      // Levels the user set stay in view (a 30 on a pane that only reaches 20).
+      include: [...(def.bounds ?? []), ...(look.values ?? [])],
+      lines: levelsOf(choice).map((v) => ({
         id: `${key}:level:${v}`,
         value: v,
-        color: palette.base,
-        dash: [3, 4],
+        color: !look.color || look.color === 'soft' ? palette.base : palette.signal[look.color],
+        dash: LEVEL_DASHES[look.dash ?? 'dashed'] ?? [],
+        width: look.width ?? LEVEL_WIDTHS.thin,
+        label: look.labels ? formatValue(v, format) : undefined,
       })),
+      grid: look.grid === false ? false : undefined,
       lastValue: true,
       title: choice.hideName ? undefined : name,
     });

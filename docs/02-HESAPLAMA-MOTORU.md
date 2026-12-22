@@ -922,6 +922,15 @@ Fiyatı ya da adedi olmayan kayıt atlanır.
 `0, 3,5k`; `k = max(1, kalınlık)`). Kalınlık ince 0,75, orta 1, kalın 1,6 piksel; nokta
 yarıçapı küçük 2,5, orta 4, büyük 5,5 piksel (çevresinde zemin renginde halka).
 
+- **Yatay çizgiler (23 Aralık 2026):** `IndicatorChoice.look` (`LevelLook`) bir alt panel
+  göstergesinin seviyelerini ve görünümünü taşır: `values` (göstergenin kendi `levels`'ı yerine;
+  boş liste: hiç), `dash` (`dashed` [3, 4] · `dotted` [0,1, 3,5] yuvarlak uçla nokta · `solid`),
+  `width` (1 · 1,6 · 2,4), `color` (`soft` = soluk eksen rengi, ya da gösterge renk adı),
+  `labels` (değeri eksende kutuda yazar) ve `grid: false` (panelin değer ızgarası çizilmez,
+  etiketler kalır; `Pane.grid`). `levelsOf(choice)` çizilecek değerleri verir. Kullanıcının
+  `values`'ı `Pane.include`'a eklenir, böylece görünür kalır. `choiceKey` parametrelere bakar;
+  çizgi ayarı göstergenin kimliğini değiştirmez.
+
 ### 18.10 Çizim Araçları
 
 Kod: `src/chart/core/drawings.ts` (geometri, isabet, mıknatıs, pozisyon hesabı),

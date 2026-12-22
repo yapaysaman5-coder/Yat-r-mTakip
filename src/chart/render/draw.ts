@@ -397,7 +397,7 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
   const room = font.getSize() + 3;
   for (const t of ticks) {
     if (t.y < plot.y + 2 || t.y > plot.y + plot.height - 2) continue;
-    canvas.drawLine(plot.x, t.y, axisX, t.y, gridPaint);
+    if (pane.grid !== false) canvas.drawLine(plot.x, t.y, axisX, t.y, gridPaint);
     let covered = false;
     for (const y of taken) if (Math.abs(y - t.y) < room) covered = true;
     if (!covered) canvas.drawText(t.label, axisX + 6, t.y + font.getSize() * 0.36, textPaint, font);

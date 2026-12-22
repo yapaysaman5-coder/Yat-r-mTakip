@@ -169,6 +169,8 @@ export interface Pane {
   lastValue?: boolean;
   /** A short title written at the top left of the pane ("Zirveden düşüş"). */
   title?: string;
+  /** False: the value labels stay, without their faint grid lines. */
+  grid?: boolean;
 }
 
 /** Something that happened at a point (a deposit, a purchase, a dividend…). */

@@ -34,7 +34,7 @@ const HOLD_MS = 300;
 const STILL_PX = 6;
 /** Near the screen's top or bottom edge the list scrolls by itself. */
 const EDGE_PX = 72;
-const EDGE_SPEED = 14;
+const EDGE_SPEED = 10;
 
 const IDLE = 0;
 const DRAGGING = 1;
@@ -116,6 +116,12 @@ export function useDragList({
   const baseY = useSharedValue(0);
   const baseH = useSharedValue(0);
   const startScroll = useSharedValue(0);
+  /**
+   * Where the list is held during a drag: only the edge scrolling below moves it. The view's
+   * own scrolling (a fling the finger set off as the row lifted, as Android does) is undone, so
+   * the dragged row cannot be carried to the top or the bottom of the list.
+   */
+  const wanted = useSharedValue(0);
   const fingerT = useSharedValue(0);
   const speed = useSharedValue(0);
   const target = useSharedValue<DropResult | null>(null);
@@ -202,7 +208,7 @@ export function useDragList({
 
   const compute = () => {
     'worklet';
-    const t = fingerT.get() + (scrollY.get() - startScroll.get());
+    const t = fingerT.get() + (wanted.get() - startScroll.get());
     dragT.set(t);
     const center = baseY.get() + t + baseH.get() / 2;
     const list = boxes();
@@ -232,8 +238,14 @@ export function useDragList({
 
   const autoScroll = useFrameCallback(() => {
     'worklet';
-    if (phase.get() !== DRAGGING || speed.get() === 0) return;
-    scrollTo(scrollRef, 0, Math.max(0, scrollY.get() + speed.get()), false);
+    if (phase.get() !== DRAGGING) return;
+    const v = speed.get();
+    if (v !== 0) {
+      // At the list's end the view stops short of where it was asked to go: follow it.
+      if (Math.abs(scrollY.get() - wanted.get()) > 2 * EDGE_SPEED) wanted.set(scrollY.get());
+      wanted.set(Math.max(0, wanted.get() + v));
+    }
+    if (Math.abs(scrollY.get() - wanted.get()) > 0.5) scrollTo(scrollRef, 0, wanted.get(), false);
     compute();
   }, false);
   const setAuto = (on: boolean) => autoScroll.setActive(on);
@@ -260,6 +272,7 @@ export function useDragList({
     baseY.set(y);
     baseH.set(h);
     startScroll.set(scrollY.get());
+    wanted.set(scrollY.get());
     fingerT.set(0);
     speed.set(0);
     slotKey.set('');
@@ -281,9 +294,11 @@ export function useDragList({
       compute();
       return;
     }
-    if (absoluteY > bottomEdge - EDGE_PX)
+    // Only toward the edge the row is being moved to (a row lifted near the bottom and moved up
+    // must not scroll the list down).
+    if (t > 0 && absoluteY > bottomEdge - EDGE_PX)
       v = Math.min(1, (absoluteY - (bottomEdge - EDGE_PX)) / EDGE_PX) * EDGE_SPEED;
-    else if (absoluteY < topEdge + EDGE_PX)
+    else if (t < 0 && absoluteY < topEdge + EDGE_PX)
       v = -Math.min(1, (topEdge + EDGE_PX - absoluteY) / EDGE_PX) * EDGE_SPEED;
     speed.set(v);
     compute();
@@ -295,7 +310,7 @@ export function useDragList({
     speed.set(0);
     scheduleOnRN(setAuto, false);
     const still =
-      Math.abs(fingerT.get()) < STILL_PX && Math.abs(scrollY.get() - startScroll.get()) < 1;
+      Math.abs(fingerT.get()) < STILL_PX && Math.abs(wanted.get() - startScroll.get()) < 1;
     if (still) {
       scheduleOnRN(held, dragKey.get(), dragKind.get());
       return;

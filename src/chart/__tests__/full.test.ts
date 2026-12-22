@@ -308,6 +308,57 @@ describe('full-screen asset model', () => {
     if (empty.kind === 'histogram') expect(empty.values.every((v) => Number.isNaN(v))).toBe(true);
   });
 
+  it('levels: the indicator’s own, or the user’s values, line, labels and grid', () => {
+    const base = { type: 'line' as const, scale: 'linear' as const, period: 'day' as const };
+    const own = fullAssetModel(days, {
+      ...base,
+      indicators: [{ id: 'rsi', params: { n: 2 } }],
+      palette,
+      symbol: '₺',
+    }).model.panes[1];
+    expect(own.lines?.map((l) => l.value)).toEqual([70, 30]);
+    expect(own.lines?.[0]).toMatchObject({ dash: [3, 4], width: 1, color: palette.base });
+    expect(own.lines?.[0].label).toBeUndefined();
+    expect(own.grid).toBeUndefined();
+    const mine = fullAssetModel(days, {
+      ...base,
+      indicators: [
+        {
+          id: 'rsi',
+          params: { n: 2 },
+          look: {
+            values: [80, 50, 20],
+            dash: 'solid',
+            width: 2.4,
+            color: 'red',
+            labels: true,
+            grid: false,
+          },
+        },
+      ],
+      palette,
+      symbol: '₺',
+    }).model.panes[1];
+    expect(mine.lines?.map((l) => l.value)).toEqual([80, 50, 20]);
+    expect(mine.lines?.[0]).toMatchObject({
+      dash: [],
+      width: 2.4,
+      color: palette.signal.red,
+      label: '80',
+    });
+    expect(mine.grid).toBe(false);
+    // The user's levels stay in view.
+    expect(mine.include).toEqual(expect.arrayContaining([80, 50, 20]));
+    // An empty list: no lines at all.
+    const none = fullAssetModel(days, {
+      ...base,
+      indicators: [{ id: 'rsi', params: { n: 2 }, look: { values: [] } }],
+      palette,
+      symbol: '₺',
+    }).model.panes[1];
+    expect(none.lines).toEqual([]);
+  });
+
   it('candles from the stored prices; a line coloured against the cost', () => {
     const f = fullAssetModel(days, {
       type: 'candles',

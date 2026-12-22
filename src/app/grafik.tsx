@@ -72,6 +72,7 @@ import { syncWholeHistory } from '@/data/service/market';
 import type { DailyClose } from '@/data/market/types';
 import { loadDays } from '@/data/repo/prices';
 import { dayNumber } from '@/science/ucuzluk/features';
+import { LevelSheet } from '@/components/chart/LevelEditor';
 import { UcuzlukSheet } from '@/components/chart/UcuzlukSheet';
 import { useUcuzluk } from '@/components/chart/useUcuzluk';
 import { loadAssetBars, type AssetBars } from '@/data/service/assetBars';
@@ -1093,6 +1094,14 @@ function FullLayout({
     setIndicators(prefs.indicators.map((c) => (choiceKey(c) === k ? next : c)));
     setEditing(next);
   };
+  // The legend's "Çizgiler": one indicator's levels on their own sheet.
+  const [linesFor, setLinesFor] = useState<IndicatorChoice | null>(null);
+  const editLines = (next: IndicatorChoice) => {
+    if (!linesFor) return;
+    const k = choiceKey(linesFor);
+    setIndicators(prefs.indicators.map((c) => (choiceKey(c) === k ? next : c)));
+    setLinesFor(next);
+  };
   const offered = favorites.filter((f) => INDICATORS[f.id] && offeredOn(INDICATORS[f.id], asset));
   const dockFavorites = offered.map((f) => {
     const key = choiceKey(f);
@@ -1218,6 +1227,7 @@ function FullLayout({
           items={full.legend}
           at={legendAt}
           onPress={openIndicator}
+          onLines={(c) => setLinesFor(c)}
           onRemove={(c) =>
             setIndicators(prefs.indicators.filter((x) => choiceKey(x) !== choiceKey(c)))
           }
@@ -1226,7 +1236,7 @@ function FullLayout({
               prefs.indicators.map((x) =>
                 choiceKey(x) === choiceKey(c)
                   ? x.hideName
-                    ? { id: x.id, ...(x.params ? { params: x.params } : {}) }
+                    ? { id: x.id, params: x.params, look: x.look }
                     : { ...x, hideName: true }
                   : x,
               ),
@@ -1412,6 +1422,7 @@ function FullLayout({
         onFavorites={setFavorites}
         note={rangeNote}
       />
+      <LevelSheet choice={linesFor} onClose={() => setLinesFor(null)} onChange={editLines} />
     </View>
   );
 }
