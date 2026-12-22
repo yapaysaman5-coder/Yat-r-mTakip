@@ -7,6 +7,7 @@
  * New indicators are added by writing their study and registering it here; the screens list
  * whatever is in `INDICATORS`, grouped by `group`.
  */
+import { LEVEL_NAMES } from '@/science/ucuzluk/levels';
 import * as st from './studies';
 import { atr, ema, isNum, rsi as rsiOf, slope, sma, wma, type Values } from './ta';
 
@@ -73,7 +74,8 @@ export interface Bars {
   close: Values;
 }
 
-export type IndicatorGroup = 'mavilim' | 'turkish' | 'average' | 'band' | 'oscillator' | 'risk';
+export type IndicatorGroup =
+  'mavilim' | 'turkish' | 'average' | 'band' | 'oscillator' | 'risk' | 'research';
 
 export const GROUPS: { key: IndicatorGroup; title: string }[] = [
   { key: 'mavilim', title: 'MavilimW ailesi' },
@@ -82,6 +84,7 @@ export const GROUPS: { key: IndicatorGroup; title: string }[] = [
   { key: 'band', title: 'Bantlar ve bulutlar' },
   { key: 'oscillator', title: 'Osilatörler · alt panel' },
   { key: 'risk', title: 'Risk' },
+  { key: 'research', title: 'Bu uygulamanın araştırması' },
 ];
 
 export interface IndicatorDef {
@@ -96,8 +99,15 @@ export interface IndicatorDef {
   /** Drawn over the price (`main`) or in a pane of its own below it (`pane`). */
   place: 'main' | 'pane';
   /** What the pane's axis shows: percent, a plain number, or the price's own format. */
-  format?: 'percent' | 'number' | 'same';
+  format?: 'percent' | 'number' | 'same' | 'level';
   decimals?: number;
+  /** `level` format: the names of steps 1…n. */
+  levelNames?: readonly string[];
+  /**
+   * Values come from the screen, not from the bars (Ucuzluk reads a pool of past situations and
+   * the asset's market): `compute` is not used.
+   */
+  external?: true;
   /** Levels drawn as dashed lines across the pane (70 / 30). */
   levels?: number[];
   /** Values the pane's range always holds (0–100 for RSI). */
@@ -786,6 +796,23 @@ export const INDICATORS: Record<string, IndicatorDef> = {
     params: [],
     compute: (b) => [line('drawdown', 'Düşüş', drawdown(b.close))],
     about: 'Her mumda, o güne kadarki en yüksek seviyenin ne kadar altında olunduğu.',
+  },
+  // ── Our own research ───────────────────────────────────────────────────────
+  ucuzluk: {
+    id: 'ucuzluk',
+    name: 'Ucuzluk',
+    short: () => 'Ucuzluk',
+    group: 'research',
+    credit: 'Benzer geçmiş durumlar · haftalık',
+    place: 'pane',
+    format: 'level',
+    levelNames: LEVEL_NAMES,
+    bounds: [0, LEVEL_NAMES.length],
+    params: [],
+    external: true,
+    compute: () => [],
+    about:
+      'Her hafta, varlığın durumunu (son bir yıldaki sırası, iki yıllık ortalamaya uzaklığı, zirveden düşüşü, bir yıllık değişimi) geçmişteki benzer 20 durumla karşılaştırır ve bunların kaçının sonradan iki yılın dibine yakın çıktığına bakar. Sonuç dört kademeyle gösterilir. Al-sat sinyali ya da yatırım tavsiyesi değildir; sınama sonuçları ve benzer durumlar Neden? sayfasında.',
   },
 };
 

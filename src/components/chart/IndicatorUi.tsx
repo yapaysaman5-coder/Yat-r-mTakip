@@ -97,7 +97,7 @@ export function ChartLegend({
 }: {
   items: LegendItem[];
   at: number;
-  /** An indicator's settings. */
+  /** An indicator's settings (for one the screen computes, its "Neden?" page). */
   onPress: (choice: IndicatorChoice) => void;
   /** Take an indicator off the chart. */
   onRemove?: (choice: IndicatorChoice) => void;
@@ -147,6 +147,11 @@ export function ChartLegend({
                     </Text>
                   ))
               : null}
+            {l.note && !l.read?.some((r) => Number.isFinite(r.values[at])) ? (
+              <Text variant="caption" tone="tertiary">
+                {l.note}
+              </Text>
+            ) : null}
           </>
         );
         const style = {
@@ -233,7 +238,9 @@ export function ChartLegend({
               </PressableScale>
               {isOpen ? (
                 <>
-                  {tool(Settings2, `${l.name} ayarları`, () => onPress(choice))}
+                  {INDICATORS[choice.id]?.external
+                    ? tool(Info, `${l.name}: neden bu kademe?`, () => onPress(choice))
+                    : tool(Settings2, `${l.name} ayarları`, () => onPress(choice))}
                   {onToggleName
                     ? tool(
                         l.nameHidden ? Eye : EyeOff,
@@ -646,9 +653,9 @@ export function IndicatorSheet({
                         onPress={() => onFavorites(toggleFavorite(favorites, c))}
                       />
                       <IconButton
-                        icon={Settings2}
+                        icon={def.external ? Info : Settings2}
                         size={34}
-                        accessibilityLabel={`${label} ayarları`}
+                        accessibilityLabel={def.external ? `${label}: neden?` : `${label} ayarları`}
                         onPress={() => onEdit(c)}
                       />
                       <IconButton
@@ -698,7 +705,8 @@ export function IndicatorSheet({
           </Text>
         ) : null}
         <Text variant="footnote" tone="tertiary">
-          Hepsi orijinal Pine Script kaynaklarından birebir hesaplanır. Hacim gerektirenler (VWAP,
+          Ucuzluk dışındakiler orijinal Pine Script kaynaklarından birebir hesaplanır; Ucuzluk bu
+          uygulamanın kendi araştırmasıdır (docs/arastirma/ucuzluk). Hacim gerektirenler (VWAP,
           MFI, OBV) yok: uygulama hacim verisi tutmuyor. Göstergeler ölçüm aracıdır, al-sat önerisi
           değildir.
         </Text>

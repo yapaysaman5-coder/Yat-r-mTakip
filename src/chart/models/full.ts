@@ -94,6 +94,8 @@ export interface LegendItem {
   choice?: IndicatorChoice;
   /** Show only the colour and values, not the name. */
   nameHidden?: boolean;
+  /** Said where the reading has no value (Ucuzluk: "yeterli bilgi yok", "hesaplanıyor"). */
+  note?: string;
 }
 
 export interface FullChart {
@@ -184,6 +186,35 @@ function aheadOf(panes: readonly Pane[], count: number): number {
 export const pointOf = (full: Pick<FullChart, 'candles'>, i: number) =>
   full.candles ? candleOf(full.candles, i) : i;
 
+/**
+ * Values the screen computed for `external` indicators, one per drawn point, and what the
+ * legend says where there is none.
+ */
+export type ExternalIndicators = Record<
+  string,
+  { values?: readonly number[]; note?: string } | undefined
+>;
+
+/** An external indicator as single-colour columns (NaN: nothing drawn). */
+function externalOutputs(
+  def: IndicatorDef,
+  count: number,
+  external?: ExternalIndicators,
+): IndicatorOutput[] {
+  const given = external?.[def.id]?.values;
+  const values = given && given.length === count ? [...given] : new Array<number>(count).fill(NaN);
+  return [
+    {
+      id: 'value',
+      name: def.name,
+      values,
+      style: 'columns',
+      classes: values.map(() => 0),
+      classColors: ['blue'],
+    },
+  ];
+}
+
 const isBars = (o: IndicatorOutput) => o.style === 'histogram' || o.style === 'columns';
 
 /**
@@ -197,6 +228,7 @@ function addIndicators(
   choices: readonly IndicatorChoice[],
   bars: (def: IndicatorDef) => Bars,
   palette: FullPalette,
+  external?: ExternalIndicators,
 ) {
   let colorIndex = 0;
   const seen = new Set<string>();
@@ -207,7 +239,9 @@ function addIndicators(
     if (seen.has(key)) continue;
     seen.add(key);
     const params = paramsOf(def.id, choice.params);
-    const outputs = def.compute(bars(def), params);
+    const outputs = def.external
+      ? externalOutputs(def, bars(def).close.length, external)
+      : def.compute(bars(def), params);
     const name = def.short(params);
     const usesAuto = outputs.some(
       (o) => (!o.color || o.color === 'auto') && !o.tones && !isBars(o),
@@ -280,7 +314,9 @@ function addIndicators(
         ? main.format
         : def.format === 'percent'
           ? { kind: 'percent' }
-          : { kind: 'number', decimals: def.decimals ?? 2 };
+          : def.format === 'level'
+            ? { kind: 'level', names: def.levelNames ?? [] }
+            : { kind: 'number', decimals: def.decimals ?? 2 };
     const read = outputs
       .filter((o) => !isBars(o) || outputs.length === 1)
       .map((o) => ({ name: o.name, color: colorOf(o), values: o.values }));
@@ -339,6 +375,7 @@ function addIndicators(
       format,
       choice,
       nameHidden: choice.hideName || undefined,
+      note: def.external ? external?.[def.id]?.note : undefined,
     });
   }
 }
@@ -530,6 +567,11 @@ export interface FullAssetOptions {
    * drawn instead of the days.
    */
   bars?: readonly Bar[] | null;
+  /**
+   * Indicators the screen computes (Ucuzluk): a value per day, by date, and what the legend says
+   * where there is none.
+   */
+  external?: Record<string, { byDate?: ReadonlyMap<string, number>; note?: string } | undefined>;
 }
 
 export interface TradeInput {
@@ -639,7 +681,18 @@ export function fullAssetModel(days: readonly DailyClose[], o: FullAssetOptions)
     low: days.map((d) => d.low ?? d.close),
     close: drawn,
   };
-  addIndicators(main, panes, legend, o.indicators, () => priceBars, palette);
+  // Per-day values onto the drawn points (a candle reads its last day; an hourly bar its day).
+  const pointDays = bars ? bars.map((b) => trDay(b.t)) : days.map((d) => d.date);
+  const external: ExternalIndicators = {};
+  for (const [key, e] of Object.entries(o.external ?? {})) {
+    if (!e) continue;
+    const byDate = e.byDate;
+    external[key] = {
+      note: e.note,
+      values: byDate ? grid.at(pointDays.map((d) => byDate.get(d) ?? NaN)) : undefined,
+    };
+  }
+  addIndicators(main, panes, legend, o.indicators, () => priceBars, palette, external);
   const markers = o.events?.length ? eventMarkers(eventsOn(grid, o.events), palette) : undefined;
   const trades: TradeMark[] = [];
   for (const t of o.trades ?? []) {

@@ -272,6 +272,42 @@ describe('full-screen asset model', () => {
     { date: '2025-12-03', close: 10.5, open: 11, high: 11.4, low: 10.1 },
   ];
 
+  it('draws values the screen computed (Ucuzluk) as named levels, with a note where none', () => {
+    const f = fullAssetModel(days, {
+      type: 'line',
+      scale: 'linear',
+      period: 'day',
+      indicators: [{ id: 'ucuzluk' }],
+      palette,
+      symbol: '₺',
+      external: {
+        ucuzluk: { byDate: new Map([['2025-12-02', 3]]), note: 'Yeterli bilgi yok' },
+      },
+    });
+    const pane = f.model.panes[1];
+    expect(pane).toMatchObject({ title: 'Ucuzluk', include: [0, 4] });
+    expect(pane.format).toEqual({
+      kind: 'level',
+      names: ['Düşük', 'Orta', 'Yüksek', 'Çok yüksek'],
+    });
+    const col = pane.series[0];
+    expect(col.kind).toBe('histogram');
+    if (col.kind === 'histogram') expect(col.values).toEqual([NaN, 3, NaN]);
+    const item = f.legend.find((l) => l.id === 'ucuzluk');
+    expect(item?.note).toBe('Yeterli bilgi yok');
+    // Without the screen's values the pane is empty, not an error.
+    const none = fullAssetModel(days, {
+      type: 'line',
+      scale: 'linear',
+      period: 'day',
+      indicators: [{ id: 'ucuzluk' }],
+      palette,
+      symbol: '₺',
+    });
+    const empty = none.model.panes[1].series[0];
+    if (empty.kind === 'histogram') expect(empty.values.every((v) => Number.isNaN(v))).toBe(true);
+  });
+
   it('candles from the stored prices; a line coloured against the cost', () => {
     const f = fullAssetModel(days, {
       type: 'candles',

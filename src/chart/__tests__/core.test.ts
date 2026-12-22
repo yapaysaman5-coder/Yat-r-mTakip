@@ -455,6 +455,9 @@ describe('indicators', () => {
 
   it('lists every indicator with working defaults', () => {
     for (const def of Object.values(INDICATORS)) {
+      expect(GROUPS.some((g) => g.key === def.group)).toBe(true);
+      // Values the screen computes (Ucuzluk) are tested with their own module.
+      if (def.external) continue;
       const close = Array.from({ length: 120 }, (_, i) => 100 + Math.sin(i / 4) * 5 + i * 0.1);
       const out = def.compute(
         {

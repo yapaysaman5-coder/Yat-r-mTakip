@@ -71,6 +71,9 @@ import { fxInstrumentId, instrumentFor } from '@/data/market/instruments';
 import { syncWholeHistory } from '@/data/service/market';
 import type { DailyClose } from '@/data/market/types';
 import { loadDays } from '@/data/repo/prices';
+import { dayNumber } from '@/science/ucuzluk/features';
+import { UcuzlukSheet } from '@/components/chart/UcuzlukSheet';
+import { useUcuzluk } from '@/components/chart/useUcuzluk';
 import { loadAssetBars, type AssetBars } from '@/data/service/assetBars';
 import {
   chartEvents,
@@ -122,6 +125,7 @@ import {
 
 const NO_DRAWINGS: Drawing[] = [];
 const NO_WEIGHTS: Record<string, number> = {};
+const NO_DAYS: DailyClose[] = [];
 
 /** The asset chart's drawings (§6.17.1): kept per asset, the screen edits them. */
 interface DrawSetup {
@@ -626,8 +630,12 @@ function AssetFull({ id }: { id: string }) {
   const symbol = inst?.symbol ?? stored?.symbol ?? id;
   const holding = view.holdings.find((h) => h.assetId === id);
   const currency = (inst?.currency ?? stored?.currency ?? 'TRY') as CurrencyCode;
-  const list = days?.id === id ? days.days : [];
+  const list = days?.id === id ? days.days : NO_DAYS;
   const dates = list.map((d) => d.date);
+  // Ucuzluk: computed here (it reads a pool of past situations and the dollar rate).
+  const ucuzlukOn = prefs.indicators.some((c) => c.id === 'ucuzluk');
+  const ucuzluk = useUcuzluk(ucuzlukOn, id, market, list, { offline: illustrative });
+  const [why, setWhy] = useState<{ day: number | null } | null>(null);
   const index = new Map(dates.map((d, i) => [d, i]));
   const loaded = bars?.id === id ? bars : null;
   const fourBars = prefs.period === 'hour4' ? loaded?.data?.four : undefined;
@@ -687,7 +695,15 @@ function AssetFull({ id }: { id: string }) {
     events,
     trades,
     bars: hourBars,
+    external: ucuzlukOn ? { ucuzluk: { byDate: ucuzluk.byDate, note: ucuzluk.note } } : undefined,
   });
+  // The day under a chart point (the legend's point), for the "Neden?" page.
+  const dayOfPoint = (point: number): number | null => {
+    if (full.model.times.length === 0) return null;
+    const i = sourceIndex(full, point);
+    const date = onBars ? (hourBars![i] ? trDay(hourBars![i].t) : undefined) : dates[i];
+    return date ? dayNumber(date) : null;
+  };
   const close = onBars ? hourBars!.map((b) => b.close) : list.map((d) => d.close);
   const pointTimes = onBars ? hourBars!.map((b) => b.t) : dates.map(dayTime);
   const ranges = onBars ? HOURLY_RANGES : ASSET_RANGES;
@@ -817,9 +833,17 @@ function AssetFull({ id }: { id: string }) {
           setDetail(item);
         }}
       />
+      <UcuzlukSheet
+        visible={!!why}
+        onClose={() => setWhy(null)}
+        ucuzluk={ucuzluk}
+        day={why?.day ?? null}
+        name={stored?.name ?? inst?.name ?? symbol}
+      />
       <FullLayout
         title={symbol}
         full={full}
+        indicatorPages={{ ucuzluk: (point) => setWhy({ day: dayOfPoint(point) }) }}
         dataKey={`${id}|${shownRange}|${full.type}|${prefs.period}|${list.length > 0}|${onBars}`}
         initialSpan={initialSpan}
         reading={reading}
@@ -906,6 +930,7 @@ function FullLayout({
   notice,
   empty,
   accessibilityLabel,
+  indicatorPages,
 }: {
   title: string;
   top?: ReactNode;
@@ -937,6 +962,8 @@ function FullLayout({
   notice?: string | null;
   empty?: string | null;
   accessibilityLabel: string;
+  /** Indicators whose settings are a page of the screen's own ("Neden?"), given the point. */
+  indicatorPages?: Record<string, (point: number) => void>;
 }) {
   const { colors, dark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -1055,6 +1082,11 @@ function FullLayout({
   // The legend reads the crosshair's point, else the last point in view.
   const legendAt = sel.cross ?? Math.max(0, Math.min(count - 1, Math.floor(vp.to + 1e-9)));
   const setIndicators = (list: IndicatorChoice[]) => set({ indicators: list });
+  const openIndicator = (c: IndicatorChoice) => {
+    const page = indicatorPages?.[c.id];
+    if (page) page(legendAt);
+    else setEditing(c);
+  };
   const editChoice = (next: IndicatorChoice) => {
     if (!editing) return;
     const k = choiceKey(editing);
@@ -1185,7 +1217,7 @@ function FullLayout({
         <ChartLegend
           items={full.legend}
           at={legendAt}
-          onPress={setEditing}
+          onPress={openIndicator}
           onRemove={(c) =>
             setIndicators(prefs.indicators.filter((x) => choiceKey(x) !== choiceKey(c)))
           }
@@ -1360,7 +1392,7 @@ function FullLayout({
         onFavorites={setFavorites}
         onEdit={(c) => {
           setSheet(false);
-          setEditing(c);
+          openIndicator(c);
         }}
         asset={asset}
         footer={sheetFooter}

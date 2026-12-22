@@ -162,12 +162,20 @@ export function formatPercentTick(r: number, step: number): string {
   return `${pct < 0 && !zero ? '-' : pct > 0 && !zero ? '+' : ''}%${body}`;
 }
 
+/** A whole step's name; '' between steps and outside them. */
+export function levelName(v: number, names: readonly string[]): string {
+  'worklet';
+  const k = Math.round(v);
+  return Math.abs(v - k) < 1e-9 && k >= 1 && k <= names.length ? names[k - 1] : '';
+}
+
 /** A tick label in the pane's format (`ref`: the largest amount on the axis). */
 export function formatTick(v: number, step: number, format: ValueFormat, ref?: number): string {
   'worklet';
   if (format.kind === 'money')
     return format.masked ? '' : formatMoneyTick(v, step, format.symbol, ref);
   if (format.kind === 'percent') return formatPercentTick(v, step);
+  if (format.kind === 'level') return levelName(v, format.names);
   return groupNumber(v, format.decimals ?? decimalsFor(step));
 }
 
@@ -185,6 +193,7 @@ export function formatValue(v: number, format: ValueFormat): string {
     const zero = Number(Math.abs(pct).toFixed(d)) === 0;
     return `${pct < 0 && !zero ? '-' : pct > 0 && !zero ? '+' : ''}%${groupNumber(Math.abs(pct), d)}`;
   }
+  if (format.kind === 'level') return levelName(v, format.names) || '—';
   const abs = Math.abs(v);
   if (format.kind === 'number') {
     return groupNumber(v, format.decimals ?? (abs >= 100 ? 2 : abs >= 1 ? 2 : 4));

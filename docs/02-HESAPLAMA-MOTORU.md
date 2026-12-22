@@ -871,7 +871,7 @@ daha küçük fiyatta dört anlamlı basamakla yazılır (`$0,004615`).
 Hesap §18.4 ve §18.5'tekiyle aynıdır: K/Z'ye para hareketi girmez, getiri zaman ağırlıklıdır.
 Varlıkta fiyattan okunur: `fiyat(b) − fiyat(a)`, `fiyat(b) / fiyat(a) − 1`.
 
-**Göstergeler:** 29 gösterge; formüller ve doğrulama §18.11'dedir.
+**Göstergeler:** 29 gösterge; formüller ve doğrulama §18.11'dedir. Ucuzluk paneli §18.12.
 
 **Karşılaştırma (Getiri modu)**
 
@@ -1066,6 +1066,47 @@ RSI, ATR, `valuewhen`, `fixnan`, Stokastik) ve davranış testleri (MavilimW 78.
 SuperTrend tek taraflı, Ichimoku 25 mum ileride) vardır.
 
 Göstergeler geçmişi ölçer ve anlatır; al-sat önerisi değildir.
+
+### 18.12 Ucuzluk (bu uygulamanın araştırması, 22 Aralık 2026)
+
+Ayrı panelde haftalık **kademe**: Düşük, Orta, Yüksek, Çok yüksek. Araştırma ve sınavlar
+`docs/arastirma/ucuzluk/` (01–05); tasarım kararları `05-tasarim.md`, uygulamaya giden havuzun
+doğrulaması `05-gosterge.md`.
+
+- **Hangi varlıkta:** BIST hisseleri, BIST 100/30 → sistem A (ham dört ölçü), **dolar bazında**
+  (her kapanış o günkü ya da önceki son USD/TRY ile bölünür). ABD hisseleri, S&P 500, Nasdaq 100,
+  Russell 2000 → sistem C (oynaklığa bölünmüş dört ölçü + 4 yıllık ortalama); tek hissede
+  "sektör portföylerinde sınandı" notu. Kripto, altın, gümüş, fon, döviz, TÜFE: "yeterli bilgi
+  yok" ve nedeni.
+- **Ölçüler (yalnızca o güne kadarki kapanışlar):** `rank1y` son 365 takvim gününün önceki
+  kapanışlarından düşük olanların payı; `ma2y = ln(K / 730 günlük ortalama)`; `ddath = ln(K /
+  o güne kadarki en yüksek)`; `r12m = ln(K / 365 gün önceki son kapanış)`; `ma4y` 1460 günle (1460
+  günlük geçmişten sonra); `vol` = 730 günlük günlük log değişim std'si × √(son 365 gündeki değişim
+  sayısı). İlk 730 gün hesap yok.
+- **Model:** her haftanın son işlem günü, havuzdaki geçmiş haftalardan sonucu o ayın başından önce
+  belli olanlarla (havuz günü + 730 gün) karşılaştırılır. Sayılar bilinen satırların ortalama ve
+  (kitle) std'siyle ölçeklenir; öklid uzaklığında en yakın 20 durum, birbirinden en az 60 gün uzak
+  seçilir. `p = (dip sayısı + 4 · taban) / (20 + 4)`, taban bilinen satırların dip payı. Bilinen
+  satırlar 40'tan az ayrı 60 günlük döneme ya da 6'dan az dipli döneme yayılıyorsa cevap yok.
+- **Kademe:** `p < 0,10` Düşük, `< 0,30` Orta, `< 0,50` Yüksek, üstü Çok yüksek (sınırlar sonuçlara
+  bakmadan sabitlendi). Ekranda yüzde gösterilmez: 4b'de yüzdeler ABD'de fazla temkinli, BIST'in
+  üstünde abartılıydı; sıralama iyiydi. Bir haftanın kademesi sonraki haftanın cevabına kadar
+  (en çok 7 gün) sürer; mumda mumun son günü okunur.
+- **Dip tanımı:** haftanın önceki ve sonraki 730 günündeki kapanışların en çok %20'si ondan düşük.
+- **Havuz:** geliştirme varlıklarının haftalık satırları, yuvarlanmış (sıra 1/10000, log ölçüler
+  1/4000, oynaklık 1/10000): BIST 25.590, ABD 32.514 satır. İnceltme 4b sonucunu değiştirmedi
+  (AUC 0,70 → 0,70 ve 0,81 → 0,82; kademe uyuşması %91 ve %96).
+- **Telefonda hesap:** k-d ağacında en yakından uzağa arama (tüm satırları taramadan aynı komşular),
+  aylık ortalama/sapma birikimli toplamlardan; haftalar en yeniden geriye, ekranı dondurmadan
+  dilim dilim; oturum boyunca saklanır.
+- **Neden? sayfası:** haftanın kademesi, o kademenin sınavda dip çıkma oranı (hafta ve dönem
+  sayısıyla), haftanın ölçüleri, 20 benzer geçmiş durum (varlık, ay, ölçüler, dip çıktı mı), sınav
+  özeti (AUC, Brier ve yalnızca sıraya bakan kural), uyarılar.
+- **Doğrulama:** `scripts/research/ucuzluk/export.py` XU100 ve KCHOL (TL + USD/TRY) ile ABD
+  imalat sektörünün kapanışlarını ve Python'un haftalık cevaplarını yazar; test her haftada
+  ölçüleri 1e-9 içinde, 20 komşuyu ve p'yi birebir karşılaştırır.
+
+Yatırım tavsiyesi ya da al-sat sinyali değildir.
 
 ## 19. Döviz Varlığı (20 Aralık 2026)
 

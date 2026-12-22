@@ -18,7 +18,9 @@ export type ValueFormat =
   /** `masked`: amounts hidden (privacy mode); the shape still shows. */
   | { kind: 'money'; symbol: string; masked?: boolean }
   | { kind: 'percent' }
-  | { kind: 'number'; decimals?: number };
+  | { kind: 'number'; decimals?: number }
+  /** Whole steps 1…n written by name (the Ucuzluk levels): `names[v − 1]`. */
+  | { kind: 'level'; names: readonly string[] };
 
 /** Mapping of values to the pane's height. `percent`: change from the first visible point. */
 export type ScaleMode = 'linear' | 'log' | 'percent';
