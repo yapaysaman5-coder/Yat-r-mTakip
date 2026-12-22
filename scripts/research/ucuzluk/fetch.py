@@ -22,13 +22,13 @@ CACHE = Path(__file__).parent / ".cache"
 CACHE.mkdir(exist_ok=True)
 
 
-def get(url: str) -> bytes:
-    for attempt in range(4):
+def get(url: str, tries: int = 4) -> bytes:
+    for attempt in range(tries):
         try:
             with urllib.request.urlopen(url, timeout=60) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001 - retried, then raised
-            if attempt == 3:
+            if attempt == tries - 1:
                 raise
             print(f"  retry {url[:80]}: {e}")
             time.sleep(2 * (attempt + 1))
@@ -37,6 +37,9 @@ def get(url: str) -> bytes:
 
 def write(name: str, rows: list[tuple[str, float]]) -> None:
     rows = sorted({d: c for d, c in rows if c > 0}.items())
+    if not rows:
+        print(f"{name}: no data")
+        return
     with open(CACHE / f"{name}.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["date", "close"])
@@ -68,12 +71,14 @@ def isyatirim(stock: str, first_year: int) -> None:
     own: list[tuple[str, float]] = []
     xu100: list[tuple[str, float]] = []
     usdtry: list[tuple[str, float]] = []
-    for y in range(first_year, date.today().year + 1):
+    # Half years: the server is slow on big answers and long transfers get cut.
+    halves = [(y, a, b) for y in range(first_year, date.today().year + 1) for a, b in (("01-01", "30-06"), ("01-07", "31-12"))]
+    for y, a, b in halves:
         url = (
             "https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/"
-            f"HisseTekil?hisse={stock}&startdate=01-01-{y}&enddate=31-12-{y}"
+            f"HisseTekil?hisse={stock}&startdate={a}-{y}&enddate={b}-{y}"
         )
-        data = json.loads(get(url))
+        data = json.loads(get(url, tries=6))
         for r in data.get("value") or []:
             d, m, yy = r["HGDG_TARIH"].split("-")
             day = f"{yy}-{m}-{d}"
@@ -112,6 +117,19 @@ def french_market() -> None:
     write("USMKT", rows)
 
 
+# Step 3 widens the set. Delisted names are in on purpose (TRKCM and ANACM merged into SISE
+# in 2020; FTT, WAVES, OMG, EOS, XMR and IOTA were dropped or crashed), so that the sample
+# is not only the survivors. LUNA is left out: Binance reused its symbol for a new coin.
+MORE_BIST = (
+    "AKBNK ISCTR YKBNK VAKBN HALKB SKBNK SAHOL KCHOL DOHOL ALARK ENKAI TKFEN EREGL KRDMD "
+    "TUPRS PETKM SISE ARCLK VESTL FROTO TOASO OTKAR BIMAS MGROS ULKER AEFES CCOLA TCELL "
+    "TTKOM NETAS SASA ECILC TAVHL AYGAZ DEVA ISGYO TRKCM ANACM"
+).split()
+MORE_COINS = (
+    "BNB XRP LTC ADA TRX ETC XLM LINK DOGE BCH NEO ATOM ZEC DASH VET QTUM ONT FTT WAVES "
+    "OMG EOS XMR IOTA"
+).split()
+
 if __name__ == "__main__":
     import sys
 
@@ -124,6 +142,16 @@ if __name__ == "__main__":
         "GARAN": lambda: isyatirim("GARAN", 2001),
         "USMKT": french_market,
     }
-    for name, job in jobs.items():
-        if not only or name in only:
+    for code in MORE_BIST:
+        jobs[code] = lambda code=code: isyatirim(code, 2001)
+    for coin in MORE_COINS:
+        jobs[f"{coin}USDT"] = lambda coin=coin: binance(f"{coin}USDT")
+    names = [n for n in sys.argv[1:] if n in jobs] or list(jobs)  # in the order asked
+    for name in names:
+        job = jobs[name]
+        if only and (CACHE / f"{name}.csv").exists() and "--again" not in sys.argv:
+            continue
+        try:
             job()
+        except Exception as e:  # noqa: BLE001 - one stock failing should not stop the rest
+            print(f"{name}: failed ({e}); left out")

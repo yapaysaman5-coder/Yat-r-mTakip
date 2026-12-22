@@ -1,0 +1,88 @@
+{
+  "seed": 2026,
+  "bist": {
+    "dev": [
+      "XU100",
+      "THYAO",
+      "ASELS",
+      "GARAN",
+      "AKBNK",
+      "ALARK",
+      "ANACM",
+      "ARCLK",
+      "AYGAZ",
+      "DEVA",
+      "DOHOL",
+      "ECILC",
+      "ENKAI",
+      "EREGL",
+      "FROTO",
+      "ISGYO",
+      "MGROS",
+      "OTKAR",
+      "PETKM",
+      "TAVHL",
+      "TCELL",
+      "TUPRS",
+      "VESTL"
+    ],
+    "exam": [
+      "AEFES",
+      "BIMAS",
+      "CCOLA",
+      "HALKB",
+      "ISCTR",
+      "KCHOL",
+      "KRDMD",
+      "NETAS",
+      "SAHOL",
+      "SASA",
+      "SISE",
+      "SKBNK",
+      "TKFEN",
+      "TOASO",
+      "TRKCM",
+      "TTKOM",
+      "ULKER",
+      "VAKBN",
+      "YKBNK"
+    ]
+  },
+  "crypto": {
+    "dev": [
+      "BTCUSDT",
+      "ETHUSDT",
+      "ADAUSDT",
+      "ATOMUSDT",
+      "BCHUSDT",
+      "DASHUSDT",
+      "DOGEUSDT",
+      "EOSUSDT",
+      "FTTUSDT",
+      "LTCUSDT",
+      "WAVESUSDT",
+      "XLMUSDT",
+      "XRPUSDT"
+    ],
+    "exam": [
+      "BNBUSDT",
+      "ETCUSDT",
+      "IOTAUSDT",
+      "LINKUSDT",
+      "NEOUSDT",
+      "OMGUSDT",
+      "ONTUSDT",
+      "QTUMUSDT",
+      "TRXUSDT",
+      "VETUSDT",
+      "XMRUSDT",
+      "ZECUSDT"
+    ]
+  },
+  "us": {
+    "dev": [
+      "USMKT"
+    ],
+    "exam": []
+  }
+}
