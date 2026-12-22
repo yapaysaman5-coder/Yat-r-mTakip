@@ -199,7 +199,33 @@ def write_report(R, S, chosen, dev, ex, joins, first) -> None:
     print("report written", chosen, final)
 
 
-READING: list[str] = []
+READING: list[str] = [
+    "## Okuma (22.12.2026 verisiyle)",
+    "",
+    "**1. Kripto bu turda da \"yeterli bilgi yok\", ama bu kez neden veri azlığı değil.** Gate.io",
+    "ile uzatılan geçmiş sayesinde havuz Haziran 2023'te 40 döneme ulaştı ve model geliştirme",
+    "coinlerinin yaklaşık yarısında cevap verebildi. Cevaplar ters yönde çıktı: ucuz haftalar",
+    "içinde modelin daha yüksek ihtimal verdikleri daha seyrek dip çıktı (A: 0,44, aralık",
+    "0,38–0,51; B: 0,41, aralık 0,35–0,48). Kural geliştirmede bile geçilmediği için sınava",
+    "sistem girmedi; 12 sınav coini hâlâ kullanılmamış durumda.",
+    "",
+    "**2. Neden ters?** Cevap verilen dönem (Haziran 2023 – 2025 sonu) çoğu altcoinin BTC'ye",
+    "göre sürekli değer kaybettiği yıllar. Diğer piyasalarda \"çok düşmüş ve ortalamasının çok",
+    "altında\" olmak dibin yakın olduğuna işaretti; bu dönemin kriptosunda ise daha da düşmenin",
+    "işaretiydi. Bu bir açıklama denemesi, sınanmadı; dönem kısa (yaklaşık 2,5 yıl) olduğu için",
+    "tek bir piyasa döneminin etkisi büyük.",
+    "",
+    "**3. Basit bir sayım dikkat çekici, ama sistem değil ve sınanmadı.** BTC, ETH ve LTC'nin",
+    "uzun geçmişinde fiyat son 1 yılın en ucuz %20'sindeyken haftaların %59–65'i sonradan dip",
+    "çıktı; rastgele bir haftada bu oran yaklaşık %13–16. Ancak bu yalnızca 13–21 ayrı döneme",
+    "dayanıyor, üç büyük coinden geliyor ve \"bu ucuz haftalardan hangisi dip olur\" sorusuna",
+    "cevap vermiyor (o soruda yalnızca sıraya bakmak da 0,36 ile ters). Yani kriptoda \"son bir",
+    "yılın en ucuzunda\" bilgisi bir şey söylüyor gibi, ama bunun ötesinde ayırt eden bir şey",
+    "bulunamadı.",
+    "",
+    "**4. Uygulama için:** kripto varlıklarda gösterge \"yeterli bilgi yok\" diyecek. Havuz büyüdükçe",
+    "(her yıl yaklaşık 6 yeni dönem) bu tur aynı kurallarla yeniden yapılabilir.",
+]
 
 
 if __name__ == "__main__":
