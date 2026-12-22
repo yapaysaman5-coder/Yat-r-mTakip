@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   BarChart3,
   BookOpen,
+  ChartPie,
+  ChartSpline,
   ChevronDown,
   ChevronRight,
   Search,
@@ -27,6 +29,7 @@ import { MetricInfoSheet, MetricTile } from '@/components/MetricTile';
 import type { MetricKey } from '@/components/metricInfo';
 import { EmptyPortfolio } from '@/components/EmptyPortfolio';
 import { AccountView } from '@/components/fund/Account';
+import { PageSwitch } from '@/components/PageSwitch';
 import { PreviewNote } from '@/components/PreviewNote';
 import {
   ALL_TIME,
@@ -122,13 +125,11 @@ export default function AnalysisScreen() {
       onChange={setPage}
       subtitle={page === 'fon' ? upperTR(view.portfolio.name) : undefined}
       right={
-        page === 'analiz' ? (
-          <IconButton
-            icon={BookOpen}
-            accessibilityLabel="Bilim Rehberi"
-            onPress={() => router.push('/rehber')}
-          />
-        ) : undefined
+        <IconButton
+          icon={BookOpen}
+          accessibilityLabel="Bilim Rehberi"
+          onPress={() => router.push('/rehber')}
+        />
       }
     />
   );
@@ -181,7 +182,7 @@ export default function AnalysisScreen() {
   );
 }
 
-/** "Analiz  Fon": two large titles, the chosen one bright, the other dim (a tap switches). */
+/** "Analiz | Fon": the page switch as two big buttons, the chosen one filled. */
 function PageSwitchHeader({
   page,
   onChange,
@@ -193,55 +194,26 @@ function PageSwitchHeader({
   subtitle?: string;
   right?: ReactNode;
 }) {
-  const { colors } = useTheme();
-  const pages: { key: Page; label: string }[] = [
-    { key: 'analiz', label: 'Analiz' },
-    { key: 'fon', label: 'Fon' },
-  ];
   return (
-    <View
-      style={{
-        paddingHorizontal: GUTTER,
-        paddingTop: space.md,
-        paddingBottom: space.md,
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-        gap: space.md,
-      }}>
-      <View style={{ flex: 1 }}>
-        <Text variant="overline" tone="tertiary" style={{ minHeight: 16 }}>
-          {subtitle ?? ' '}
-        </Text>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: space.lg }}>
-          {pages.map((p) => {
-            const on = p.key === page;
-            return (
-              <PressableScale
-                key={p.key}
-                onPress={() => onChange(p.key)}
-                haptic="selection"
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={p.label}
-                hitSlop={8}>
-                <Text variant="title1" color={on ? colors.text : colors.textTertiary}>
-                  {p.label}
-                </Text>
-                <View
-                  style={{
-                    height: 3,
-                    borderRadius: 2,
-                    marginTop: 2,
-                    width: on ? 28 : 0,
-                    backgroundColor: colors.accent,
-                  }}
-                />
-              </PressableScale>
-            );
-          })}
+    <View style={{ paddingHorizontal: GUTTER, paddingTop: space.md, paddingBottom: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <View style={{ flex: 1 }}>
+          <PageSwitch
+            value={page}
+            onChange={onChange}
+            options={[
+              { key: 'analiz', label: 'Analiz', icon: ChartSpline },
+              { key: 'fon', label: 'Fon', icon: ChartPie },
+            ]}
+          />
         </View>
+        {right}
       </View>
-      {right ? <View style={{ flexDirection: 'row', gap: space.sm }}>{right}</View> : null}
+      {subtitle ? (
+        <Text variant="overline" tone="tertiary" style={{ marginTop: space.sm, marginLeft: 4 }}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   );
 }

@@ -173,7 +173,7 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 | **Portföy** | Canlı bakiye, grafik, canlı bütçe, varlık listesi |
 | **İzleme** | İzleme listesi: gruplar, sembol arama, canlı fiyatlar, izlenenlerin haberleri ([6.19](#619-izleme-listesi-22-aralık-2026)) |
 | **＋ (orta tuş)** | Hızlı işlem: Al, Sat, Para Yatır, Para Çek, Temettü |
-| **Analiz** | İki sayfa, başlıkta büyük **Analiz · Fon** düğmeleriyle geçilir. **Analiz:** Ya Olsaydı? karşılaştırması, performans, dağılım, davranış. **Fon:** Hesabım (toplam varlık, maliyet, K/Z, **Varlık** ve **Maliyet** tuşları) |
+| **Analiz** | İki sayfa, en üstteki büyük **Analiz · Fon** düğme çiftiyle geçilir (seçili olan ＋ düğmesinin renginde dolu, kayarak geçer). **Analiz:** Ya Olsaydı? karşılaştırması, performans, dağılım, davranış. **Fon:** Hesabım (toplam varlık, maliyet, K/Z, **Varlık** ve **Maliyet** tuşları) |
 | **Geçmiş** | İşlemler, Gerçekleşen K/Z, Nakit Hareketleri, Aylık Ekstre |
 
 > 22 Aralık 2026: Fon alt bardan Analiz'in ikinci sayfasına taşındı; Analiz onun yerine,
