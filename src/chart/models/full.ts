@@ -250,6 +250,7 @@ function addIndicators(
         width: o.width ?? 1.4,
         dash: o.dash ? [4, 4] : undefined,
         dots: o.style === 'dots' || undefined,
+        crosses: o.style === 'cross' || undefined,
         tones: o.tones,
         toneColors: o.toneColors
           ? [hue(o.toneColors[0]), hue(o.toneColors[1]), hue(o.toneColors[2])]

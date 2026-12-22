@@ -7,6 +7,7 @@
 import {
   atr,
   change,
+  cross,
   dev,
   div,
   ema,
@@ -504,7 +505,33 @@ export function matea(
   const osc2 = ma1.map((v, i) => div(v - ma3[i], src[i]) * 100);
   const fast = sma(osc1, slength1);
   const slow = sma(osc2, slength2);
-  return { fast, slow, fastClass: mateaClass(fast), slowClass: mateaClass(slow) };
+  // Caps analysis: the trend's highest and lowest value so far (from 0, Pine's `nz`), written
+  // where the trend (`signal1`) or the fast line (`signal2`) crosses zero.
+  const upper: number[] = [];
+  const lower: number[] = [];
+  for (let i = 0; i < slow.length; i++) {
+    const up = i > 0 ? upper[i - 1] : 0;
+    const lo = i > 0 ? lower[i - 1] : 0;
+    upper.push(slow[i] >= up ? slow[i] : up);
+    lower.push(slow[i] <= lo ? slow[i] : lo);
+  }
+  const slowCross = cross(slow, 0);
+  const fastCross = cross(fast, 0);
+  return {
+    fast,
+    slow,
+    fastClass: mateaClass(fast),
+    slowClass: mateaClass(slow),
+    upper,
+    lower,
+    slowCross,
+    fastCross,
+    signal1: upper.map((v, i) => (slowCross[i] ? v : NaN)),
+    signal2: lower.map((v, i) => (fastCross[i] ? v : NaN)),
+    /** The signals' colours: 1 green (its line above zero), −1 maroon. */
+    signal1Tone: slow.map((v) => (v > 0 ? 1 : -1)),
+    signal2Tone: fast.map((v) => (v > 0 ? 1 : -1)),
+  };
 }
 
 function mateaClass(x: number[]): number[] {

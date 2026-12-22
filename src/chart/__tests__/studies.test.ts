@@ -110,6 +110,10 @@ function ours(): Record<string, number[]> {
     matea_sm2: mt.slow,
     matea_c1: mt.fastClass,
     matea_c2: mt.slowClass,
+    matea_upper: mt.upper,
+    matea_lower: mt.lower,
+    matea_x1: mt.slowCross.map(Number),
+    matea_x2: mt.fastCross.map(Number),
   });
   return out;
 }
@@ -121,7 +125,7 @@ describe('indicators match the Pine emulator', () => {
 
   it('covers every series the emulator computes', () => {
     expect(Object.keys(expected).sort()).toEqual(Object.keys(mine).sort());
-    expect(Object.keys(expected).length).toBeGreaterThanOrEqual(53);
+    expect(Object.keys(expected).length).toBeGreaterThanOrEqual(57);
   });
 
   for (const key of Object.keys(expected)) {
@@ -372,6 +376,31 @@ describe('indicators on the full-screen chart', () => {
     expect(bars.values).toEqual(m.fast);
     // The legend reads the two lines.
     expect(f.legend[0].read?.map((r) => r.name)).toEqual(['Trend', 'Hızlı']);
+  });
+
+  it("adds MATEA's signal crosses only when they are turned on", () => {
+    const model = (signals: number) =>
+      fullAssetModel(days, {
+        type: 'candles',
+        scale: 'linear',
+        period: 'day',
+        indicators: [{ id: 'matea', params: { signals } }],
+        palette,
+        symbol: '₺',
+      }).model.panes[1].series;
+    expect(model(0)).toHaveLength(4);
+    const withSignals = model(1);
+    const crosses = withSignals.filter((x) => x.kind === 'line' && x.crosses);
+    expect(crosses).toHaveLength(2);
+    const m = st.matea(p.close);
+    // A signal sits on the cap exactly where its line crossed zero, and nowhere else.
+    m.signal1.forEach((v, i) => expect(Number.isFinite(v)).toBe(m.slowCross[i]));
+    m.signal2.forEach((v, i) => expect(Number.isFinite(v)).toBe(m.fastCross[i]));
+    m.slowCross.forEach((c, i) => c && expect(m.signal1[i]).toBe(m.upper[i]));
+    expect(m.signal2.filter(Number.isFinite).length).toBeGreaterThan(5);
+    const first = crosses[0];
+    if (first.kind !== 'line') throw new Error('line');
+    expect(first.toneColors).toEqual(['green', 'maroon', 'maroon']);
   });
 
   it('draws MavilimW in its own colours, AlphaTrend with its band, MACD in a pane', () => {

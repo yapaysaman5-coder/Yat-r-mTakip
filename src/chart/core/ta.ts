@@ -36,6 +36,17 @@ export function shift(x: Values, k: number): number[] {
   return out;
 }
 
+/**
+ * Pine `ta.cross(x, y)`: x crossed y on this bar, either way (`ta.crossover`: x > y now and
+ * x[1] ≤ y[1]; `ta.crossunder`: x < y now and x[1] ≥ y[1]). A missing value is no cross.
+ */
+export function cross(x: Values, y: number): boolean[] {
+  return x.map((v, i) => {
+    const p = i > 0 ? x[i - 1] : NaN;
+    return (v > y && p <= y) || (v < y && p >= y);
+  });
+}
+
 /** Pine `ta.change(x)`: x − x[1]. */
 export function change(x: Values): number[] {
   return x.map((v, i) => (i === 0 ? NaN : v - x[i - 1]));

@@ -212,6 +212,25 @@ export function ParamEditor({
           onChange({ ...params, [p.key]: clean });
         };
         const step = p.step ?? 1;
+        if (p.toggle) {
+          return (
+            <View
+              key={p.key}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 }}>
+              <View style={{ flex: 1 }}>
+                <Text variant="callout">{p.label}</Text>
+                <Text variant="caption" tone="tertiary">
+                  {`varsayılan ${p.value === 1 ? 'açık' : 'kapalı'}`}
+                </Text>
+              </View>
+              <Toggle
+                value={v === 1}
+                onValueChange={(on) => onChange({ ...params, [p.key]: on ? 1 : 0 })}
+                accessibilityLabel={p.label}
+              />
+            </View>
+          );
+        }
         return (
           <View
             key={p.key}

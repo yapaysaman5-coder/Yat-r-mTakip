@@ -52,6 +52,8 @@ export interface LineSeries extends LineStyle {
   toneColors?: readonly [string, string, string];
   /** Each point drawn as a dot, without joining them (Parabolic SAR). */
   dots?: boolean;
+  /** Each point drawn as a "+" (Pine's `style_cross`), coloured by `tones` when given. */
+  crosses?: boolean;
 }
 
 /** A line with a soft fill below it. */

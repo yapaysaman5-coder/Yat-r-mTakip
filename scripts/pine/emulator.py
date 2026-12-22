@@ -295,6 +295,20 @@ def run(bars):
             return 4                                        # black
         rec('matea_sm1', sm1[0]); rec('matea_sm2', sm2[0])
         rec('matea_c1', scolor(sm1)); rec('matea_c2', scolor(sm2))
+        # Caps analysis (float upper = na each bar; upper[1] is the previous bar's value).
+        up_s = g('mtup', S); lo_s = g('mtlo', S)
+        uh = nz(up_s[0]); lh = nz(lo_s[0])
+        up = sm2[0] if ge(sm2[0], uh) else uh
+        lo = sm2[0] if (not na(sm2[0]) and sm2[0] <= lh) else lh
+        up_s.set(up); lo_s.set(lo)
+        def pcross(x):  # ta.cross(x, 0) = crossover or crossunder
+            over = gt(x[0], 0) and (not na(x[1])) and x[1] <= 0
+            under = lt(x[0], 0) and (not na(x[1])) and x[1] >= 0
+            return over or under
+        # Signals are rare (a cross of zero), so the dense parts are compared: the caps and
+        # whether each line crossed; signal1 = upper where x1, signal2 = lower where x2.
+        rec('matea_upper', up); rec('matea_lower', lo)
+        rec('matea_x1', 1 if pcross(sm2) else 0); rec('matea_x2', 1 if pcross(sm1) else 0)
 
     out['sar'] = pine_sar(bars)
     return out

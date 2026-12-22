@@ -806,7 +806,7 @@ birimi ile aynı ayar; son seçim hatırlanır).
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
 [onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27; alt panel ve
-göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43).
+göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43–44).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
@@ -1005,7 +1005,8 @@ Alt paneldeki **Gösterge** düğmesiyle açılır. Önizleme: 28–35. Hesaplar
   öncesi arası ve Ichimoku bulutu yeşil / kırmızı dolgulu (bulut son mumun 25 mum ilerisine
   taşar, oraya kaydırılabilir); SAR noktalı; MACD çubukları büyürken koyu, küçülürken açık; MATEA'da trend geniş sütun, hızlı
   hareket ince çubuk: 0'ın üstünde yükselen yeşil, düşen turuncu; altında düşen bordo, yükselen
-  zeytin yeşili.
+  zeytin yeşili. Ayarlarındaki **Sinyal işaretleri** anahtarı (varsayılan kapalı, kaynaktaki
+  gibi) çizgiler sıfırı kestiğinde artı işaretlerini gösterir.
 - **Lejant:** Grafikteki her gösterge, değerleriyle başlığın altında durur. Basılı tutunca o
   noktanın, değilse görünen son noktanın değerleri okunur (örn. `AlphaTrend 14 ₺303,97 ₺303,08`).
   Lejanttaki göstergeye dokunmak **ayarlarını** açar.

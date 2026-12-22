@@ -35,6 +35,8 @@ export interface IndicatorParam {
   max: number;
   /** Step of the − / + buttons (1 when omitted). */
   step?: number;
+  /** An on / off switch (0 off, 1 on) instead of − / + buttons. */
+  toggle?: boolean;
 }
 
 export interface IndicatorOutput {
@@ -45,7 +47,7 @@ export interface IndicatorOutput {
   /** `auto`: the colour the chart gives this indicator. */
   color?: Hue;
   /** `histogram`: thin bars from zero; `columns`: wide ones (Pine's `style_columns`). */
-  style?: 'line' | 'dots' | 'histogram' | 'columns';
+  style?: 'line' | 'dots' | 'histogram' | 'columns' | 'cross';
   width?: number;
   dash?: boolean;
   /** Colour per point by slope (1 up, −1 down, 0 flat) with these three hues. */
@@ -608,6 +610,7 @@ export const INDICATORS: Record<string, IndicatorDef> = {
       { key: 'length3', label: '3. ortalama', value: 120, min: 2, max: 400 },
       { key: 'slength1', label: 'Hızlı yumuşatma', value: 2, min: 1, max: 50 },
       { key: 'slength2', label: 'Yavaş yumuşatma', value: 24, min: 1, max: 100 },
+      { key: 'signals', label: 'Sinyal işaretleri', value: 0, min: 0, max: 1, toggle: true },
     ],
     compute: (b, p) => {
       const r = st.matea(b.close, p.length1, p.length2, p.length3, p.slength1, p.slength2);
@@ -626,10 +629,27 @@ export const INDICATORS: Record<string, IndicatorDef> = {
         }),
         line('slowLine', 'Trend', r.slow, { color: 'ink', width: 1 }),
         line('fastLine', 'Hızlı', r.fast, { color: 'ink', width: 1 }),
+        // The source's signals (hidden there by default): crosses at the caps, width 4.
+        ...(p.signals === 1
+          ? [
+              line('signal1', 'Sinyal 1', r.signal1, {
+                style: 'cross',
+                width: 4,
+                tones: r.signal1Tone,
+                toneColors: ['green', 'maroon', 'maroon'] as [Hue, Hue, Hue],
+              }),
+              line('signal2', 'Sinyal 2', r.signal2, {
+                style: 'cross',
+                width: 4,
+                tones: r.signal2Tone,
+                toneColors: ['green', 'maroon', 'maroon'] as [Hue, Hue, Hue],
+              }),
+            ]
+          : []),
       ];
     },
     about:
-      'Fiyatın iki hareketli ortalamadan ne kadar uzaklaştığı, fiyatın yüzdesi olarak (1. ortalama 1 iken fiyatın kendisi). Geniş sütunlar 120 günlük ortalamaya göre uzun trendi, ince çubuklar 24 günlüğe göre trend içindeki hızlı hareketleri gösterir. Renkler kaynaktaki gibidir: sıfırın üstünde yükselen yeşil, düşen turuncu; sıfırın altında düşen bordo, yükselen zeytin yeşili. 0 ve ±1 çizgileri yön ve aşırılık için referanstır.',
+      'Fiyatın iki hareketli ortalamadan ne kadar uzaklaştığı, fiyatın yüzdesi olarak (1. ortalama 1 iken fiyatın kendisi). Geniş sütunlar 120 günlük ortalamaya göre uzun trendi, ince çubuklar 24 günlüğe göre trend içindeki hızlı hareketleri gösterir. Renkler kaynaktaki gibidir: sıfırın üstünde yükselen yeşil, düşen turuncu; sıfırın altında düşen bordo, yükselen zeytin yeşili. 0 ve ±1 çizgileri yön ve aşırılık için referanstır. Ayarlardan açılan sinyal işaretleri (kaynakta da varsayılan kapalı): trend sıfırı kestiğinde trendin şimdiye kadarki en yüksek değerinde, hızlı çizgi sıfırı kestiğinde trendin en düşük değerinde bir artı; kesen çizgi sıfırın üstündeyse yeşil, altındaysa bordo.',
   },
   stoch: {
     id: 'stoch',

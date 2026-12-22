@@ -20,6 +20,7 @@ import {
   traceCloud,
   traceDots,
   traceClassHistogram,
+  traceCrosses,
   traceHistogram,
   traceLine,
   traceSide,
@@ -115,6 +116,14 @@ function drawSeries(
     case 'line': {
       if (!(k === k)) return; // a comparison with nothing visible
       const v = values ?? series.values;
+      if (series.crosses) {
+        const sinks = [0, 1, 2].map(() => Skia.PathBuilder.Make());
+        const w = series.width ?? 2;
+        traceCrosses(sinks, v, series.tones, vp, plot, s, 4 + w * 2, Math.max(1.5, w * 0.6));
+        const colors = series.toneColors ?? [series.color, series.color, series.color];
+        sinks.forEach((p, t) => canvas.drawPath(p.build(), fill(colors[t])));
+        return;
+      }
       if (series.dots) {
         const b = Skia.PathBuilder.Make();
         traceDots(b, v, vp, plot, s, Math.max(1.2, (series.width ?? 1.6) * 0.9));

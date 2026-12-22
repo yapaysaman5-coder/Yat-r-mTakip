@@ -608,6 +608,35 @@ export function traceTonedLine(
 }
 
 /** Each visible point as a small dot (Parabolic SAR). */
+/**
+ * A "+" at each point with a value, `size` pixels across with arms `thick` wide; with tones,
+ * point i goes to `sinks[0]` when `tones[i]` is 1, `sinks[1]` when −1, `sinks[2]` otherwise.
+ */
+export function traceCrosses(
+  sinks: readonly PathSink[],
+  values: readonly number[],
+  tones: readonly number[] | undefined,
+  vp: Viewport,
+  plot: Rect,
+  s: PaneScale,
+  size: number,
+  thick: number,
+): void {
+  'worklet';
+  const [a, b] = visibleIndices(vp, values.length);
+  const h = size / 2;
+  for (let i = a; i <= b; i++) {
+    const v = values[i];
+    if (!isNum(v)) continue;
+    const t = tones ? tones[i] : 1;
+    const sink = sinks[t === 1 ? 0 : t === -1 ? 1 : 2] ?? sinks[0];
+    const x = xOf(i, vp, plot);
+    const y = yOf(v, s);
+    sink.addRect({ x: x - h, y: y - thick / 2, width: size, height: thick });
+    sink.addRect({ x: x - thick / 2, y: y - h, width: thick, height: size });
+  }
+}
+
 export function traceDots(
   sink: PathSink,
   values: readonly number[],
