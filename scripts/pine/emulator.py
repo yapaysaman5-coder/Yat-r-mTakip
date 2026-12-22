@@ -282,6 +282,19 @@ def run(bars):
         wh = g('wrh', lambda: HIGHEST(14))(h); wl = g('wrl', lambda: LOWEST(14))(l)
         rec('willr', pdiv(mul(100, sub(c, wh)), sub(wh, wl)))
         rec('rsi', g('rsi14', lambda: RSI(14))(c))
+        # ---- MATEA, RicardoSantos (Moving Average Trend Expansion Analysis, v5) ----
+        m1 = g('mt1', lambda: SMA(1))(c); m2 = g('mt2', lambda: SMA(24))(c); m3 = g('mt3', lambda: SMA(120))(c)
+        o1 = mul(pdiv(sub(m1, m2), c), 100.0); o2 = mul(pdiv(sub(m1, m3), c), 100.0)
+        sm1 = g('mts1', S); sm2 = g('mts2', S)
+        sm1.set(g('mtsm1', lambda: SMA(2))(o1)); sm2.set(g('mtsm2', lambda: SMA(24))(o2))
+        def scolor(x):
+            if gt(x[0], x[1]) and gt(x[0], 0): return 0     # green
+            if gt(x[0], x[1]) and lt(x[0], 0): return 1     # olive
+            if lt(x[0], x[1]) and lt(x[0], 0): return 2     # maroon
+            if lt(x[0], x[1]) and gt(x[0], 0): return 3     # orange
+            return 4                                        # black
+        rec('matea_sm1', sm1[0]); rec('matea_sm2', sm2[0])
+        rec('matea_c1', scolor(sm1)); rec('matea_c2', scolor(sm2))
 
     out['sar'] = pine_sar(bars)
     return out

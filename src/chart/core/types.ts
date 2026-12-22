@@ -106,6 +106,11 @@ export interface HistogramSeries {
    */
   upSoft?: string;
   downSoft?: string;
+  /** Bars coloured by class instead of by sign: bar i in `classColors[classes[i]]`. */
+  classes?: readonly number[];
+  classColors?: readonly string[];
+  /** Bar width in pixels (thin histogram bars); wide columns when omitted. */
+  barWidth?: number;
 }
 
 /**

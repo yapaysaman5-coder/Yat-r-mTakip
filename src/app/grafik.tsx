@@ -199,6 +199,10 @@ function fullPalette(colors: ThemeColors, dark: boolean): FullPalette {
       orange: colors.warning,
       purple: colors.market.fund,
       aqua: colors.market.cash,
+      // MATEA's own olive and maroon (TradingView's), a little brighter on a dark screen.
+      olive: dark ? '#A8A832' : '#808000',
+      maroon: dark ? '#C2185B' : '#880E4F',
+      ink: colors.textSecondary,
     },
     cloudUp: alpha(colors.up, dark ? 0.16 : 0.14),
     cloudDown: alpha(colors.down, dark ? 0.16 : 0.14),

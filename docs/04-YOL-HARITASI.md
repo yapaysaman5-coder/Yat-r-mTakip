@@ -306,7 +306,7 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Binance'te olmayan coinler için KuCoin, Gate, MEXC (21 Aralık 2026): borsa CoinGecko'dan haftada bir bulunur, hacme göre sıralanır; gerçek fitilli saatlik mumlar, İstanbul günü geçmişi, donmuş pariteyi atlama
 - [x] Alt panel yeniden: büyük düğmeler (Görünüm, Ölçek, Gösterge, Favoriler, Cetvel, Çiz), açılan kartlar, katlanır; son fiyat soluk kesik çizgi
 - [x] Grafik iyileştirmeleri (22 Aralık 2026): büyük düğmeli çizim paneli; artı imleci ayarları (çizgi tipi, kalınlık, nokta, renk); değer ve zaman eksenini sürükleyerek ölçekleme (gösterge panelleri dahil, çift dokunuşla otomatiğe dönüş); açılır kapanır üst bilgi; maliyete dokununca alış ve satışlar tarih ve fiyatlarıyla grafikte
-- [ ] MATEA göstergesi (Pine kaynağı bekleniyor)
+- [x] MATEA (Moving Average Trend Expansion Analysis, RicardoSantos): fiyatın 24 ve 120 mumluk ortalamalardan yüzde uzaklığı, kaynaktaki dört renkli sütun ve çubuklar; Pine emülatörüyle doğrulandı (renk sınıfları dahil)
 - [ ] Hacim verisi (VWAP, MFI, OBV; TrendStop VWAP modu, AlphaTrend MFI modu için)
 
 ## Portföy Haberleri ✅ (21 Aralık 2026)

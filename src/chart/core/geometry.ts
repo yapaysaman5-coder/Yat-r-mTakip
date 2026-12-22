@@ -533,6 +533,42 @@ export function traceHistogram(
 }
 
 /**
+ * Bars from zero coloured by class: bar i goes to `sinks[classes[i]]` (no sink: not drawn).
+ * `barWidth` gives thin bars of that width; without it the bars are wide columns.
+ */
+export function traceClassHistogram(
+  sinks: readonly PathSink[],
+  values: readonly number[],
+  classes: readonly number[],
+  vp: Viewport,
+  plot: Rect,
+  s: PaneScale,
+  barWidth?: number,
+): void {
+  'worklet';
+  const [a, b] = visibleIndices(vp, values.length);
+  const spacing = barSpacing(vp, plot);
+  const w =
+    barWidth !== undefined
+      ? Math.max(0.8, Math.min(spacing * 0.7, barWidth))
+      : Math.max(0.8, Math.min(14, spacing * 0.8));
+  const y0 = yOf(0, s);
+  for (let i = a; i <= b; i++) {
+    const v = values[i];
+    const sink = sinks[classes[i]];
+    if (!isNum(v) || v === 0 || !sink) continue;
+    const x = xOf(i, vp, plot);
+    const y = yOf(v, s);
+    sink.addRect({
+      x: x - w / 2,
+      y: Math.min(y, y0),
+      width: w,
+      height: Math.max(0.5, Math.abs(y0 - y)),
+    });
+  }
+}
+
+/**
  * A line coloured point by point: the segment ending at point i goes to `sinks[0]` when
  * `tones[i]` is 1, `sinks[1]` when −1 and `sinks[2]` otherwise. Runs of one colour stay one
  * path, so joins are smooth.

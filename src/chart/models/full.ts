@@ -28,6 +28,7 @@ import {
   type Bars,
   type Hue,
   type IndicatorDef,
+  type IndicatorOutput,
 } from '../core/indicators';
 import type {
   ChartModel,
@@ -179,6 +180,8 @@ function aheadOf(panes: readonly Pane[], count: number): number {
 export const pointOf = (full: Pick<FullChart, 'candles'>, i: number) =>
   full.candles ? candleOf(full.candles, i) : i;
 
+const isBars = (o: IndicatorOutput) => o.style === 'histogram' || o.style === 'columns';
+
 /**
  * Indicators over the drawn bars: lines (and fills) over the price, or panes of their own
  * below it. `bars(def)` gives each indicator its input.
@@ -203,18 +206,31 @@ function addIndicators(
     const outputs = def.compute(bars(def), params);
     const name = def.short(params);
     const usesAuto = outputs.some(
-      (o) => (!o.color || o.color === 'auto') && !o.tones && o.style !== 'histogram',
+      (o) => (!o.color || o.color === 'auto') && !o.tones && !isBars(o),
     );
     const auto = usesAuto ? palette.overlays[colorIndex++ % palette.overlays.length] : palette.line;
     const hue = (h?: Hue) => (!h || h === 'auto' ? auto : palette.signal[h]);
     const colorOf = (o: (typeof outputs)[number]) =>
-      o.style === 'histogram' ? palette.up : o.toneColors ? hue(o.toneColors[0]) : hue(o.color);
+      isBars(o) ? palette.up : o.toneColors ? hue(o.toneColors[0]) : hue(o.color);
 
     const lines: Series[] = [];
     const back: Series[] = [];
     for (const o of outputs) {
       const id = `${key}:${o.id}`;
-      if (o.style === 'histogram') {
+      if (isBars(o) && o.classes && o.classColors) {
+        back.push({
+          kind: 'histogram',
+          id,
+          values: o.values,
+          up: palette.up,
+          down: palette.down,
+          classes: o.classes,
+          classColors: o.classColors.map(hue),
+          barWidth: o.style === 'histogram' ? (o.width ?? 2) : undefined,
+        });
+        continue;
+      }
+      if (isBars(o)) {
         back.push({
           kind: 'histogram',
           id,
@@ -261,7 +277,7 @@ function addIndicators(
           ? { kind: 'percent' }
           : { kind: 'number', decimals: def.decimals ?? 2 };
     const read = outputs
-      .filter((o) => o.style !== 'histogram' || outputs.length === 1)
+      .filter((o) => !isBars(o) || outputs.length === 1)
       .map((o) => ({ name: o.name, color: colorOf(o), values: o.values }));
 
     if (def.place === 'main') {

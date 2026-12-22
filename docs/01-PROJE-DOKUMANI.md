@@ -806,7 +806,7 @@ birimi ile aynı ayar; son seçim hatırlanır).
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
 [onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27; alt panel ve
-göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42).
+göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
@@ -834,7 +834,7 @@ göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36�
   seçeneklerini düğmelerin üstünde açılan bir kartta gösterir; aynı düğme kapatır. Sağdaki ⌄
   düğmesi paneli yalnızca aralık satırına indirir, grafik büyür; ⌃ geri açar (hatırlanır).
   Değer modunda mum yoktur (para girişi yükseliş gibi görünürdü). Gün içinde mum yoktur.
-- **Göstergeler** (§6.17.2): 28 gösterge, gruplu sayfa, arama, favoriler, ayarlar. Getiri
+- **Göstergeler** (§6.17.2): 29 gösterge, gruplu sayfa, arama, favoriler, ayarlar. Getiri
   modunda **karşılaştır**: BIST 100, altın, enflasyon, döviz… (aynı gün %0'dan). Değer modunda
   **hedef çizgisi** (ilk hedef). Bunlar gösterge sayfasının altındadır.
 - **Varlık:** Fiyat mumları (1 sa / 4 sa / Gün / Hafta / Ay), ortalama maliyet çizgisi,
@@ -997,13 +997,15 @@ Alt paneldeki **Gösterge** düğmesiyle açılır. Önizleme: 28–35. Hesaplar
 | **Kıvanç Özbilgiç · Anıl Özekşi** | OTT, MOST, HOTT · LOTT, AlphaTrend, SuperTrend, Tillson T3, İzleyen stop |
 | **Hareketli ortalamalar** | Basit (HO 20 / 50 / 200), Üssel (ÜO 20 / 50), Ağırlıklı (WMA), Hull (HMA) |
 | **Bantlar ve bulutlar** | Bollinger, Keltner, Donchian, Ichimoku bulutu, Parabolik SAR |
-| **Osilatörler** (alt panel, varlıkta) | RSI, MACD, Stokastik, Stokastik RSI, ADX · DMI, CCI, Williams %R, ATR |
+| **Osilatörler** (alt panel, varlıkta) | RSI, MACD, MATEA (RicardoSantos), Stokastik, Stokastik RSI, ADX · DMI, CCI, Williams %R, ATR |
 | **Risk** | Zirveden düşüş |
 
 - **Orijinal görünüm:** MavilimW yükselirken mavi, düşerken kırmızı, yatayken sarı; T3 yeşil /
   kırmızı; SuperTrend yükselişte alttan yeşil, düşüşte üstten kırmızı; AlphaTrend ile iki mum
   öncesi arası ve Ichimoku bulutu yeşil / kırmızı dolgulu (bulut son mumun 25 mum ilerisine
-  taşar, oraya kaydırılabilir); SAR noktalı; MACD çubukları büyürken koyu, küçülürken açık.
+  taşar, oraya kaydırılabilir); SAR noktalı; MACD çubukları büyürken koyu, küçülürken açık; MATEA'da trend geniş sütun, hızlı
+  hareket ince çubuk: 0'ın üstünde yükselen yeşil, düşen turuncu; altında düşen bordo, yükselen
+  zeytin yeşili.
 - **Lejant:** Grafikteki her gösterge, değerleriyle başlığın altında durur. Basılı tutunca o
   noktanın, değilse görünen son noktanın değerleri okunur (örn. `AlphaTrend 14 ₺303,97 ₺303,08`).
   Lejanttaki göstergeye dokunmak **ayarlarını** açar.

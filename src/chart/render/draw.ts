@@ -19,6 +19,7 @@ import {
   traceCandles,
   traceCloud,
   traceDots,
+  traceClassHistogram,
   traceHistogram,
   traceLine,
   traceSide,
@@ -236,6 +237,12 @@ function drawSeries(
       return;
     }
     case 'histogram': {
+      if (series.classes && series.classColors) {
+        const sinks = series.classColors.map(() => Skia.PathBuilder.Make());
+        traceClassHistogram(sinks, series.values, series.classes, vp, plot, s, series.barWidth);
+        sinks.forEach((p, k) => canvas.drawPath(p.build(), fill(series.classColors![k])));
+        return;
+      }
       const up = Skia.PathBuilder.Make();
       const down = Skia.PathBuilder.Make();
       const upSoft = series.upSoft ? Skia.PathBuilder.Make() : undefined;
@@ -278,6 +285,9 @@ function colorAt(series: Series, i: number): string {
     case 'candles':
       return series.close[i] >= series.open[i] ? series.up : series.down;
     case 'histogram':
+      if (series.classes && series.classColors) {
+        return series.classColors[series.classes[i]] ?? series.up;
+      }
       return series.values[i] >= 0 ? series.up : series.down;
     case 'cloud':
       return series.a[i] >= series.b[i] ? series.up : series.down;

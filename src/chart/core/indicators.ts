@@ -13,7 +13,19 @@ import { atr, ema, isNum, rsi as rsiOf, slope, sma, wma, type Values } from './t
 export { ema, sma } from './ta';
 
 /** Named colours an indicator asks for; the chart's palette decides the exact shade. */
-export type Hue = 'auto' | 'blue' | 'red' | 'green' | 'yellow' | 'orange' | 'purple' | 'aqua';
+export type Hue =
+  | 'auto'
+  | 'blue'
+  | 'red'
+  | 'green'
+  | 'yellow'
+  | 'orange'
+  | 'purple'
+  | 'aqua'
+  | 'olive'
+  | 'maroon'
+  /** Pine's `color.black` lines: the chart's quiet ink, so they read on dark themes too. */
+  | 'ink';
 
 export interface IndicatorParam {
   key: string;
@@ -32,12 +44,16 @@ export interface IndicatorOutput {
   values: number[];
   /** `auto`: the colour the chart gives this indicator. */
   color?: Hue;
-  style?: 'line' | 'dots' | 'histogram';
+  /** `histogram`: thin bars from zero; `columns`: wide ones (Pine's `style_columns`). */
+  style?: 'line' | 'dots' | 'histogram' | 'columns';
   width?: number;
   dash?: boolean;
   /** Colour per point by slope (1 up, −1 down, 0 flat) with these three hues. */
   tones?: number[];
   toneColors?: [Hue, Hue, Hue];
+  /** Bars coloured by class: bar i takes `classColors[classes[i]]` (the source's own rule). */
+  classes?: number[];
+  classColors?: Hue[];
 }
 
 /** A filled area between two outputs, coloured by which is on top. */
@@ -571,6 +587,49 @@ export const INDICATORS: Record<string, IndicatorDef> = {
     },
     about:
       'Hızlı ve yavaş üssel ortalamanın farkı (mavi) ve onun ortalaması (turuncu); çubuklar aradaki fark. Çubuk büyürken koyu, küçülürken açık renk çizilir.',
+  },
+  matea: {
+    id: 'matea',
+    name: 'MATEA',
+    short: (p) =>
+      p.length2 === 24 && p.length3 === 120 && p.slength1 === 2 && p.slength2 === 24
+        ? 'MATEA'
+        : `MATEA ${p.length2},${p.length3}`,
+    group: 'oscillator',
+    credit: 'Moving Average Trend Expansion Analysis · RicardoSantos',
+    place: 'pane',
+    format: 'number',
+    decimals: 2,
+    levels: [1, 0, -1],
+    bounds: [0],
+    params: [
+      { key: 'length1', label: '1. ortalama', value: 1, min: 1, max: 50 },
+      { key: 'length2', label: '2. ortalama', value: 24, min: 2, max: 200 },
+      { key: 'length3', label: '3. ortalama', value: 120, min: 2, max: 400 },
+      { key: 'slength1', label: 'Hızlı yumuşatma', value: 2, min: 1, max: 50 },
+      { key: 'slength2', label: 'Yavaş yumuşatma', value: 24, min: 1, max: 100 },
+    ],
+    compute: (b, p) => {
+      const r = st.matea(b.close, p.length1, p.length2, p.length3, p.slength1, p.slength2);
+      const colors: Hue[] = ['green', 'olive', 'maroon', 'orange', 'ink'];
+      return [
+        line('slow', 'Trend', r.slow, {
+          style: 'columns',
+          classes: r.slowClass,
+          classColors: colors,
+        }),
+        line('fast', 'Hızlı', r.fast, {
+          style: 'histogram',
+          width: 2,
+          classes: r.fastClass,
+          classColors: colors,
+        }),
+        line('slowLine', 'Trend', r.slow, { color: 'ink', width: 1 }),
+        line('fastLine', 'Hızlı', r.fast, { color: 'ink', width: 1 }),
+      ];
+    },
+    about:
+      'Fiyatın iki hareketli ortalamadan ne kadar uzaklaştığı, fiyatın yüzdesi olarak (1. ortalama 1 iken fiyatın kendisi). Geniş sütunlar 120 günlük ortalamaya göre uzun trendi, ince çubuklar 24 günlüğe göre trend içindeki hızlı hareketleri gösterir. Renkler kaynaktaki gibidir: sıfırın üstünde yükselen yeşil, düşen turuncu; sıfırın altında düşen bordo, yükselen zeytin yeşili. 0 ve ±1 çizgileri yön ve aşırılık için referanstır.',
   },
   stoch: {
     id: 'stoch',

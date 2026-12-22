@@ -104,6 +104,13 @@ function ours(): Record<string, number[]> {
     rsi: rsi(p.close, 14),
     sar: st.sar(p),
   });
+  const mt = st.matea(p.close);
+  Object.assign(out, {
+    matea_sm1: mt.fast,
+    matea_sm2: mt.slow,
+    matea_c1: mt.fastClass,
+    matea_c2: mt.slowClass,
+  });
   return out;
 }
 
@@ -114,7 +121,7 @@ describe('indicators match the Pine emulator', () => {
 
   it('covers every series the emulator computes', () => {
     expect(Object.keys(expected).sort()).toEqual(Object.keys(mine).sort());
-    expect(Object.keys(expected).length).toBeGreaterThanOrEqual(49);
+    expect(Object.keys(expected).length).toBeGreaterThanOrEqual(53);
   });
 
   for (const key of Object.keys(expected)) {
@@ -323,6 +330,9 @@ describe('indicators on the full-screen chart', () => {
       orange: 'orange',
       purple: 'purple',
       aqua: 'aqua',
+      olive: 'olive',
+      maroon: 'maroon',
+      ink: 'ink',
     },
     cloudUp: 'cloudUp',
     cloudDown: 'cloudDown',
@@ -334,6 +344,35 @@ describe('indicators on the full-screen chart', () => {
     low: b[2],
     close: b[3],
   }));
+
+  it('draws MATEA as the source does: coloured columns and bars, two lines, 0 and ±1', () => {
+    const f = fullAssetModel(days, {
+      type: 'candles',
+      scale: 'linear',
+      period: 'day',
+      indicators: [{ id: 'matea' }],
+      palette,
+      symbol: '₺',
+    });
+    const pane = f.model.panes[1];
+    expect(pane.lines?.map((l) => l.value)).toEqual([1, 0, -1]);
+    const [slowLine, fastLine, columns, bars] = pane.series;
+    expect([slowLine.kind, fastLine.kind, columns.kind, bars.kind]).toEqual([
+      'line',
+      'line',
+      'histogram',
+      'histogram',
+    ]);
+    if (columns.kind !== 'histogram' || bars.kind !== 'histogram') throw new Error('bars');
+    expect(columns.classColors).toEqual(['green', 'olive', 'maroon', 'orange', 'ink']);
+    expect(columns.barWidth).toBeUndefined();
+    expect(bars.barWidth).toBe(2);
+    const m = st.matea(p.close);
+    expect(columns.classes).toEqual(m.slowClass);
+    expect(bars.values).toEqual(m.fast);
+    // The legend reads the two lines.
+    expect(f.legend[0].read?.map((r) => r.name)).toEqual(['Trend', 'Hızlı']);
+  });
 
   it('draws MavilimW in its own colours, AlphaTrend with its band, MACD in a pane', () => {
     const f = fullAssetModel(days, {

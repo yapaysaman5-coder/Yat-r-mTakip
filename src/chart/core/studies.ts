@@ -481,3 +481,40 @@ export function williamsR(p: Ohlc, n = 14): number[] {
   const ll = lowest(p.low, n);
   return p.close.map((c, i) => div(100 * (c - hh[i]), hh[i] - ll[i]));
 }
+
+/**
+ * MATEA, Moving Average Trend Expansion Analysis (RicardoSantos, Pine v5, MPL-2.0): how far
+ * the price has moved from two moving averages, as a percent of the price, each smoothed.
+ * `slow` (vs the long average) is the trend, `fast` (vs the short one) the moves inside it.
+ * The colour class follows the source's `switch`: 0 rising above zero (green), 1 rising below
+ * (olive), 2 falling below (maroon), 3 falling above (orange), 4 otherwise (black).
+ */
+export function matea(
+  src: Values,
+  length1 = 1,
+  length2 = 24,
+  length3 = 120,
+  slength1 = 2,
+  slength2 = 24,
+) {
+  const ma1 = sma(src, length1);
+  const ma2 = sma(src, length2);
+  const ma3 = sma(src, length3);
+  const osc1 = ma1.map((v, i) => div(v - ma2[i], src[i]) * 100);
+  const osc2 = ma1.map((v, i) => div(v - ma3[i], src[i]) * 100);
+  const fast = sma(osc1, slength1);
+  const slow = sma(osc2, slength2);
+  return { fast, slow, fastClass: mateaClass(fast), slowClass: mateaClass(slow) };
+}
+
+function mateaClass(x: number[]): number[] {
+  return x.map((v, i) => {
+    const p = i > 0 ? x[i - 1] : NaN;
+    // A comparison with no value is false in Pine, so it falls through to the last case.
+    if (v > p && v > 0) return 0;
+    if (v > p && v < 0) return 1;
+    if (v < p && v < 0) return 2;
+    if (v < p && v > 0) return 3;
+    return 4;
+  });
+}

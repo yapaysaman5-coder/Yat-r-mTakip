@@ -871,7 +871,7 @@ daha küçük fiyatta dört anlamlı basamakla yazılır (`$0,004615`).
 Hesap §18.4 ve §18.5'tekiyle aynıdır: K/Z'ye para hareketi girmez, getiri zaman ağırlıklıdır.
 Varlıkta fiyattan okunur: `fiyat(b) − fiyat(a)`, `fiyat(b) / fiyat(a) − 1`.
 
-**Göstergeler:** 28 gösterge; formüller ve doğrulama §18.11'dedir.
+**Göstergeler:** 29 gösterge; formüller ve doğrulama §18.11'dedir.
 
 **Karşılaştırma (Getiri modu)**
 
@@ -1029,6 +1029,7 @@ MavilimW ilk 78 mumda çizilmez: altı ortalamanın ısınması `3 + 5 + 8 + 13 
 |---|---|
 | RSI 14 | `rma` ile ortalama artış `u` ve azalış `d`; `d = 0` ise 100, `u = 0` ise 0, değilse `100 − 100 / (1 + u/d)`. 70 / 30 çizgili |
 | MACD (12, 26, 9) | `ema12 − ema26`, sinyal `ema(MACD, 9)`, çubuk `MACD − sinyal`. Çubuk 0'ın üstünde büyürken koyu yeşil, küçülürken açık; altında büyürken koyu kırmızı, küçülürken açık |
+| MATEA (1, 24, 120; 2, 24) | Moving Average Trend Expansion Analysis (RicardoSantos, Pine v5, MPL-2.0). `osc1 = (sma(K, 1) − sma(K, 24)) / K · 100`, `osc2 = (sma(K, 1) − sma(K, 120)) / K · 100`; hızlı `sma(osc1, 2)` ince çubuk, trend `sma(osc2, 24)` geniş sütun, ikisinin de çizgisi. Renk kaynaktaki `switch`: bir önceki mumdan yüksek ve 0'ın üstünde yeşil, yüksek ve altında zeytin, düşük ve altında bordo, düşük ve üstünde turuncu, aksi hâlde (eşit, 0 ya da önceki yok) siyah. 0 ve ±1 çizgileri. Kaynağın varsayılanda gizli (`hidesignals = true`) sinyal artıları eklenmedi; siyah çizgiler koyu temada okunsun diye ikincil metin renginde |
 | Stokastik (14, 1, 3) | `%K = sma(100·(K − lowest(D, 14)) / (highest(Y, 14) − lowest(D, 14)), 1)`, `%D = sma(%K, 3)`. 80 / 20 |
 | Stokastik RSI (3, 3, 14, 14) | Stokastik formülü RSI 14'ün üstünde; `%K = sma(·, 3)`, `%D = sma(%K, 3)` |
 | ADX · DMI (14, 14) | +DM / −DM ilk mumda `na`; `+DI = 100·rma(+DM)/rma(TR)`; `ADX = 100·rma(|+DI − −DI| / (+DI + −DI), 14)`. 25 çizgili |
@@ -1051,7 +1052,7 @@ para girişi yükseliş, çıkışı düşüş sayılmaz.
 **Doğrulama.** `scripts/pine/emulator.py` Pine'ın çalışma modelini (her mumda bir kez, `x[1]`
 geçmişi, `var` ve `nz`) Python'da ayrıca kurar ve göstergeleri orijinal kaynakların yapısıyla,
 TypeScript koduna bakmadan yeniden hesaplar. `scripts/pine/fixture.py` 300 mumluk sabit bir
-seriden 49 çıktının örneklerini `src/chart/__tests__/fixtures/pine-studies.json`'a yazar; test
+seriden 53 çıktının (MATEA'nın renk sınıfları dahil) örneklerini `src/chart/__tests__/fixtures/pine-studies.json`'a yazar; test
 her örneği 10⁻⁹ göreli farkla karşılaştırır. Ayrıca elle hesaplanmış küçük örnekler (HO, ÜO,
 RSI, ATR, `valuewhen`, `fixnan`, Stokastik) ve davranış testleri (MavilimW 78. mumda başlar,
 SuperTrend tek taraflı, Ichimoku 25 mum ileride) vardır.
