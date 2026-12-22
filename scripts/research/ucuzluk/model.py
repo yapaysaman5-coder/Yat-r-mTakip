@@ -191,6 +191,7 @@ class Pool:
     block: np.ndarray
     asset: np.ndarray
     day: np.ndarray
+    rank: np.ndarray  # rank1y, whatever the variant's columns (the gate and candidates use it)
 
 
 def day_no(d: np.ndarray) -> np.ndarray:
@@ -203,8 +204,8 @@ def build_pool(assets: list[Asset], variant: str) -> Pool:
         X = a.X(variant)
         ok = ~np.isnan(X).any(axis=1) & ~np.isnan(a.label)
         dn = day_no(a.dates)[ok]
-        parts.append((X[ok], a.label[ok], dn + HORIZON, dn // BLOCK, np.full(ok.sum(), i), dn))
-    cat = [np.concatenate([p[k] for p in parts]) for k in range(6)]
+        parts.append((X[ok], a.label[ok], dn + HORIZON, dn // BLOCK, np.full(ok.sum(), i), dn, a.raw[ok, 0]))
+    cat = [np.concatenate([p[k] for p in parts]) for k in range(7)]
     return Pool(*cat)
 
 
@@ -255,7 +256,7 @@ def walk(assets: list[Asset], variant: str, own_only: bool = False, pool: Pool |
     for i, a in enumerate(assets):
         X = a.X(variant)
         for j in weekly(a):
-            if np.isnan(X[j]).any():
+            if np.isnan(X[j]).any() or np.isnan(a.raw[j, 0]):
                 continue
             queries.append((i, j, int(day_no(a.dates[j : j + 1])[0]), X[j]))
     queries.sort(key=lambda q: q[2])
@@ -278,7 +279,7 @@ def walk(assets: list[Asset], variant: str, own_only: bool = False, pool: Pool |
             "i": j,
             "day": dn,
             "y": a.label[j],
-            "rank1y": x[0],
+            "rank1y": a.raw[j, 0],
             "ma2y": a.raw[j, 1],
             "p": np.nan,
             "base": np.nan,
@@ -298,7 +299,7 @@ def walk(assets: list[Asset], variant: str, own_only: bool = False, pool: Pool |
                 ans = ask(pool, avail, (x - mu) / sd, Z, base)
                 row["p"], row["base"], row["picks"] = ans.p, base, ans.picks
                 # Gate only: the dip share of known days at about the same rank1y.
-                near = avail & (np.abs(pool.X[:, 0] - x[0]) <= 0.05)
+                near = avail & (np.abs(pool.rank - a.raw[j, 0]) <= 0.05)
                 n = near.sum()
                 row["gate"] = float((pool.y[near].sum() + M * base) / (n + M)) if n else base
         rows.append(row)

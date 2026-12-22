@@ -285,7 +285,44 @@ def write_report(R: dict, missing: dict, exam_assets: dict) -> None:
     print("report written", verdict)
 
 
-READING: list[str] = []
+READING: list[str] = [
+    "## Okuma (22.12.2026 verisiyle)",
+    "",
+    "**1. İki sistem de sınavı geçemedi; kural gereği iki piyasada da gösterge şimdilik",
+    "\"yeterli bilgi yok\" diyecek.** İkisinde de geçemeyen koşul aynı ve fark küçük:",
+    "",
+    "- *Ayırma tuttu.* Görülmemiş varlıklarda ucuz haftalarda dip çıkanlar BIST'te 0,56",
+    "  (aralık 0,52–0,61), emtiada 0,62 (aralık 0,55–0,68) ile ayrıldı; ikisi de 0,50'nin üstünde.",
+    "- *Yüzdeler basit yöntemden isabetli değil.* Brier becerisi BIST'te 0,27, \"yalnızca 1 yıllık",
+    "  sıraya bak\" yönteminde 0,28; emtiada 0,23'e karşı 0,24. Yani verilen yüzdeler, çok daha",
+    "  basit bir hesabın yüzdelerinden daha doğru değil.",
+    "",
+    "**2. Yüzdeler nerede kayıyor?** BIST'te yüksek yüzdeler abartılı: \"%64\" denen haftaların",
+    "%52'si, \"%52\" denenlerin %45'i dip çıktı (geliştirmede neredeyse birebirdi). Emtiada tersi:",
+    "yüzdeler temkinli kalmış, \"%15\" denen ayların %27'si, \"%52\" denenlerin %68'i dip çıktı.",
+    "",
+    "**3. BIST'te son on yıl zayıf.** 2015 öncesinde ayırma 0,63 (0,59–0,70), 2015 ve sonrasında",
+    "0,54 (0,50–0,60). Hisse bazında dağılım geniş: KRDMD 0,73, SKBNK ve TRKCM 0,71, ama SASA",
+    "0,32; HALKB ve SASA'da yüzdeler genel orandan bile kötü (Brier becerisi eksi).",
+    "",
+    "**4. Tek ölçüyle karşılaştırma.** Yalnızca 2 yıllık ortalamaya uzaklığı kullanan aynı",
+    "yöntem sıralamada seçilen sistemle aynı (BIST 0,56, emtia 0,62), ama yüzdeleri belirgin",
+    "daha kötü (Brier 0,16 ve 0,18). Dört ölçünün katkısı sıralamada değil, yüzdelerin",
+    "ayarında. _Not: bu karşılaştırmanın ilk çalıştırmasında, tek ölçülü sürümde \"1 yıl",
+    "içindeki sıra\" yerine yanlış sütun okunuyordu (AUC 0,73 / 0,77 görünmüştü). Hata",
+    "düzeltildi; seçilen sistemlerin satırları bu hatadan etkilenmedi ve birebir aynı çıktı._",
+    "",
+    "**5. 2+2 yıllık pencerede tablo çok farklı, ama bu sınav sayılamaz.** \"Dip\" her iki yana 2",
+    "yıl bakınca sınav varlıklarında ayırma BIST'te 0,70 (0,64–0,75), emtiada 0,70 (0,64–0,76);",
+    "Brier becerisi de basit yöntemin açıkça üstünde (0,25'e karşı 0,16; 0,26'ya karşı 0,13).",
+    "Kural 2+2'de uygulansaydı iki piyasa da geçerdi. Ancak karar penceresi önceden 1+1 olarak",
+    "yazılmıştı ve sınav varlıkları artık görüldü; 2+2'ye şimdi geçmek, sonuca bakıp kural",
+    "değiştirmek olur. Bu yüzden 2+2 yalnızca yeni bir deneme için aday: yeni bir kural ve hiç",
+    "kullanılmamış varlıklarla ayrıca sınanması gerekir.",
+    "",
+    "**6. Uygulama için anlamı.** Bugünkü kurala göre hiçbir piyasada yüzde gösterilemiyor.",
+    "Gösterge paneli yapılsa bile bugün her piyasada \"yeterli bilgi yok\" yazardı.",
+]
 
 
 if __name__ == "__main__":

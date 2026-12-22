@@ -309,7 +309,7 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] MATEA (Moving Average Trend Expansion Analysis, RicardoSantos): fiyatın 24 ve 120 mumluk ortalamalardan yüzde uzaklığı, kaynaktaki dört renkli sütun ve çubuklar; ayardan açılan sinyal işaretleri; Pine emülatörüyle doğrulandı (renk sınıfları ve sinyaller dahil)
 - [x] Grafik hareketi ayarı Sabit / Oynak (oynakta mumlar ve alttaki göstergeler parmakla yukarı aşağı da taşınır, bırakıldığı yerde kalır); paneller arasındaki ayırıcıyı sürükleyerek yükseklik ayarı (hatırlanır); çizimlere ince / orta / kalın kalınlık
 - [x] Tüm geçmiş: grafik ilk açıldığında kaynakların verdiği en eski güne kadar (BTC 2014'ten, Yahoo ile birleştirilmiş, birleşme fiyat kontrollü); lejantta gösterge başına ayar, ismi gizle, kaldır düğmeleri
-- [ ] Ucuzluk araştırması (adım adım; `docs/arastirma/ucuzluk/`): 1) "ucuz" tanımı ✅ (d) seçildi, BIST dolar · 2) ölçüler ✅ rapor hazır · 3) benzer geçmiş durumlar modeli ✅ BIST ($) ve emtia sistem seçti, ABD ve kripto "yeterli bilgi yok" · 4) görülmemiş dönem ve varlıklarda sınav · 5) uygulamaya gösterge ve test ekranı
+- [ ] Ucuzluk araştırması (adım adım; `docs/arastirma/ucuzluk/`): 1) "ucuz" tanımı ✅ (d) seçildi, BIST dolar · 2) ölçüler ✅ rapor hazır · 3) benzer geçmiş durumlar modeli ✅ BIST ($) ve emtia sistem seçti, ABD ve kripto "yeterli bilgi yok" · 4) görülmemiş varlıklarda sınav ✅ yapıldı: BIST ve emtia 1+1 yılda geçemedi (2+2 yılda güçlü, yeni sınav gerekir) · 5) uygulamaya gösterge ve test ekranı
 - [ ] Hacim verisi (VWAP, MFI, OBV; TrendStop VWAP modu, AlphaTrend MFI modu için)
 
 ## Portföy Haberleri ✅ (21 Aralık 2026)
