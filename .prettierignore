@@ -7,3 +7,4 @@ docs
 src/data/market/__tests__/fixtures
 src/chart/__tests__/fixtures
 src/science/ucuzluk/__tests__/fixtures
+scripts/research/**/*.json

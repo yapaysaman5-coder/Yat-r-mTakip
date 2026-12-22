@@ -706,8 +706,8 @@ export function IndicatorSheet({
         ) : null}
         <Text variant="footnote" tone="tertiary">
           Ucuzluk dışındakiler orijinal Pine Script kaynaklarından birebir hesaplanır; Ucuzluk bu
-          uygulamanın kendi araştırmasıdır (docs/arastirma/ucuzluk). Hacim gerektirenler (VWAP,
-          MFI, OBV) yok: uygulama hacim verisi tutmuyor. Göstergeler ölçüm aracıdır, al-sat önerisi
+          uygulamanın kendi araştırmasıdır (docs/arastirma/ucuzluk). Hacim gerektirenler (VWAP, MFI,
+          OBV) yok: uygulama hacim verisi tutmuyor. Göstergeler ölçüm aracıdır, al-sat önerisi
           değildir.
         </Text>
         {footer}
