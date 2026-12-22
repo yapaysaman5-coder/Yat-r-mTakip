@@ -207,7 +207,9 @@ export const coingecko: MarketSource = {
 
   async bars(ref, span, from, http) {
     const coin = encodeURIComponent(ref);
-    const back = Math.ceil((Date.now() - from) / DAY);
+    // An hour's leeway: a caller's "30 days ago" is a little more than 30 days by now (the
+    // extra day below covers the rest).
+    const back = Math.ceil((Date.now() - from - 3_600_000) / DAY);
     // One day gives five-minute prices, 2 to 90 days hourly ones.
     const days = span === 'day' ? 1 : Math.min(90, Math.max(2, back + 1));
     const step = span === 'day' ? 5 * 60_000 : 3_600_000;
