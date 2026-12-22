@@ -85,30 +85,42 @@ def isyatirim(stock: str, first_year: int) -> None:
         )
         return get(url, tries=tries)
 
+    def kept(path: Path) -> bool:  # an empty file is a cut answer, not data
+        return path.exists() and path.stat().st_size > 0
+
     def year_rows(y: int) -> list:
         whole = parts / f"{stock}-{y}.json"
-        if whole.exists():
+        if kept(whole):
             return json.loads(whole.read_text()).get("value") or []
-        started = any((parts / f"{stock}-{y}-{q}.json").exists() for q in ("01-01", "01-04", "01-07", "01-10"))
+        started = any(kept(parts / f"{stock}-{y}-{q}.json") for q in ("01-01", "01-04", "01-07", "01-10"))
         try:
             if started:
                 raise RuntimeError("quarters already begun")
             raw = ask(y, "01-01", "31-12", 3)
+            rows = json.loads(raw).get("value") or []  # checked before it is kept
             if y != this_year:  # the running year is not final
                 whole.write_bytes(raw)
-            return json.loads(raw).get("value") or []
+            return rows
         except Exception:  # noqa: BLE001 - asked again in quarters
             pass
         rows = []
         for a, b in (("01-01", "31-03"), ("01-04", "30-06"), ("01-07", "30-09"), ("01-10", "31-12")):
             part = parts / f"{stock}-{y}-{a}.json"
-            if part.exists():
-                raw = part.read_bytes()
-            else:
+            if kept(part):
+                rows += json.loads(part.read_bytes()).get("value") or []
+                continue
+            for _ in range(8):  # the server sometimes answers with an empty body
                 raw = ask(y, a, b, 8)
-                if y != this_year:
-                    part.write_bytes(raw)
-            rows += json.loads(raw).get("value") or []
+                try:
+                    got = json.loads(raw).get("value") or []
+                    break
+                except ValueError:
+                    time.sleep(5)
+            else:
+                raise RuntimeError(f"{stock} {y} {a}: no readable answer")
+            if y != this_year:
+                part.write_bytes(raw)
+            rows += got
         return rows
 
     for y in range(first_year, this_year + 1):

@@ -3,9 +3,6 @@
 _`scripts/research/ucuzluk/model.py` ile gerçek fiyatlardan üretildi. Yatırım tavsiyesi_
 _değildir; geçmişteki benzer durumların sonradan ne olduğunu sayan bir araştırmadır._
 
-> **Ara sonuç.** 19 BIST hissesinin verisi henüz inmedi; bu sürüm eksik
-> veriyle üretildi ve tüm hisseler inince yeniden üretilecek. Sayılar değişebilir.
-
 ## Nasıl çalışıyor
 
 Bir varlığın bir haftası için model, aynı piyasa grubunda **geçmişteki en benzer 20 durumu**
@@ -54,7 +51,7 @@ fiyatlarla (Dünya Bankası, IMF); altın geliştirmede, gümüş sınavda.
 
 | Grup | Geliştirme | Sınav (4. adıma saklı) |
 |---|---|---|
-| BIST ($) | BIST 100, THYAO, ASELS, GARAN _(inemedi: AKBNK, ALARK, ANACM, ARCLK, AYGAZ, DEVA, DOHOL, ECILC, ENKAI, EREGL, FROTO, ISGYO, MGROS, OTKAR, PETKM, TAVHL, TCELL, TUPRS, VESTL)_ | AEFES, BIMAS, CCOLA, HALKB, ISCTR, KCHOL, KRDMD, NETAS, SAHOL, SASA, SISE, SKBNK, TKFEN, TOASO, TRKCM, TTKOM, ULKER, VAKBN, YKBNK |
+| BIST ($) | BIST 100, THYAO, ASELS, GARAN, AKBNK, ALARK, ANACM, ARCLK, AYGAZ, DEVA, DOHOL, ECILC, ENKAI, EREGL, FROTO, ISGYO, MGROS, OTKAR, PETKM, TAVHL, TCELL, TUPRS, VESTL | AEFES, BIMAS, CCOLA, HALKB, ISCTR, KCHOL, KRDMD, NETAS, SAHOL, SASA, SISE, SKBNK, TKFEN, TOASO, TRKCM, TTKOM, ULKER, VAKBN, YKBNK |
 | Kripto | BTC, ETH, ADA, ATOM, BCH, DASH, DOGE, EOS, FTT, LTC, WAVES, XLM, XRP | BNB, ETC, IOTA, LINK, NEO, OMG, ONT, QTUM, TRX, VET, XMR, ZEC |
 | ABD piyasası | ABD piyasası | — |
 | Emtia (aylık) | Altın, Alüminyum, Nikel, Uranyum, Çinko | Gümüş, Bakır, Kurşun, Ham petrol, Kalay |
@@ -72,10 +69,10 @@ fiyatlarla (Dünya Bankası, IMF); altın geliştirmede, gümüş sınavda.
 
 | Grup | Aday | Kapsam | Brier becerisi (%90) | Adaylar içinde AUC (%90) | Yalnızca sıra (AUC · Brier) | Tek ölçü | Kural |
 |---|---|---|---|---|---|---|---|
-| BIST ($) | A | %70 | 0,34 (0,21 – 0,43) | **0,63** (0,56 – 0,72) | 0,53 · 0,30 | 0,66 | geçti |
-| BIST ($) | B | %70 | 0,33 (0,17 – 0,44) | **0,65** (0,58 – 0,73) | 0,53 · 0,30 | 0,66 | geçti |
-| BIST ($) | C | %66 | 0,31 (0,16 – 0,42) | **0,65** (0,56 – 0,75) | 0,55 · 0,30 | 0,65 | **seçildi** |
-| BIST ($) | D | %70 | 0,28 (0,11 – 0,40) | **0,58** (0,48 – 0,69) | 0,52 · 0,28 | 0,66 | geçmedi |
+| BIST ($) | A | %70 | 0,33 (0,26 – 0,40) | **0,59** (0,56 – 0,63) | 0,52 · 0,32 | 0,61 | **seçildi** |
+| BIST ($) | B | %70 | 0,32 (0,25 – 0,39) | **0,58** (0,54 – 0,63) | 0,52 · 0,32 | 0,61 | geçti |
+| BIST ($) | C | %67 | 0,29 (0,23 – 0,34) | **0,54** (0,51 – 0,58) | 0,54 · 0,32 | 0,59 | geçmedi |
+| BIST ($) | D | %69 | 0,28 (0,21 – 0,34) | **0,54** (0,50 – 0,59) | 0,52 · 0,29 | 0,61 | geçmedi |
 | Kripto | A | %0 | — | — | — | — | yeterli veri yok |
 | Kripto | B | %0 | — | — | — | — | yeterli veri yok |
 | Kripto | C | %0 | — | — | — | — | yeterli veri yok |
@@ -98,7 +95,7 @@ inceleme amacıyla 20 dönemle de çalıştırıldı. Bu satırlar seçime katı
 
 | Piyasa | Sistem | Uygulamada |
 |---|---|---|
-| BIST ($) | C: Ölçekli dört ölçü + 4 yıllık ortalamaya uzaklık | yüzde (4. adımdaki sınavı geçerse) |
+| BIST ($) | A: Ham dört ölçü | yüzde (4. adımdaki sınavı geçerse) |
 | Kripto | — | yeterli bilgi yok |
 | ABD piyasası | — | yeterli bilgi yok |
 | Emtia (aylık) | C: Ölçekli dört ölçü + 4 yıllık ortalamaya uzaklık | yüzde (4. adımdaki sınavı geçerse) |
@@ -109,16 +106,16 @@ Seçilen (ya da seçilemediyse B) sistemin ihtimalleri aralıklara bölündü; h
 ortalama ihtimal ile gerçekte dip çıkma oranı. "Dilim" sütunu haftaların kaç farklı 60
 günlük takvim diliminden geldiğini gösterir: az dilimli satırlar güvenilmez.
 
-**BIST ($), C**
+**BIST ($), A**
 
 | Aralık | Hafta | Dilim | Ortalama ihtimal | Gerçekte dip |
 |---|---|---|---|---|
-| %0–10 | 1639 | 80 | %3 | %0 |
-| %10–20 | 238 | 60 | %15 | %14 |
-| %20–30 | 196 | 53 | %25 | %27 |
-| %30–45 | 362 | 53 | %37 | %26 |
-| %45–60 | 150 | 39 | %52 | %49 |
-| %60–100 | 247 | 31 | %67 | %62 |
+| %0–10 | 11018 | 96 | %2 | %0 |
+| %10–20 | 1002 | 92 | %15 | %11 |
+| %20–30 | 965 | 90 | %25 | %26 |
+| %30–45 | 2665 | 92 | %38 | %37 |
+| %45–60 | 1958 | 84 | %52 | %50 |
+| %60–100 | 835 | 58 | %64 | %62 |
 
 **Kripto, B, gevşek**
 
@@ -155,14 +152,33 @@ günlük takvim diliminden geldiğini gösterir: az dilimli satırlar güvenilme
 
 ![Kalibrasyon](img/03-kalibrasyon.jpg)
 
-## BIST ($): varlık varlık (aday C)
+## BIST ($): varlık varlık (aday A)
 
 | Varlık | Puanlanan hafta | Adaylar içinde AUC | Brier becerisi |
 |---|---|---|---|
-| BIST 100 ($) | 708 | 0,53 | 0,27 |
-| THYAO ($) | 708 | 0,56 | 0,21 |
-| ASELS ($) | 708 | 0,65 | 0,35 |
-| GARAN ($) | 708 | 0,72 | 0,40 |
+| BIST 100 ($) | 816 | 0,61 | 0,37 |
+| THYAO ($) | 816 | 0,61 | 0,22 |
+| ASELS ($) | 816 | 0,59 | 0,36 |
+| GARAN ($) | 816 | 0,68 | 0,39 |
+| AKBNK ($) | 816 | 0,65 | 0,23 |
+| ALARK ($) | 816 | 0,52 | 0,18 |
+| ANACM ($) | 491 | 0,60 | 0,32 |
+| ARCLK ($) | 816 | 0,61 | 0,35 |
+| AYGAZ ($) | 816 | 0,58 | 0,44 |
+| DEVA ($) | 816 | 0,68 | 0,24 |
+| DOHOL ($) | 816 | 0,46 | 0,26 |
+| ECILC ($) | 816 | 0,61 | 0,34 |
+| ENKAI ($) | 816 | 0,41 | 0,33 |
+| EREGL ($) | 816 | 0,56 | 0,38 |
+| FROTO ($) | 816 | 0,74 | 0,44 |
+| ISGYO ($) | 816 | 0,68 | 0,40 |
+| MGROS ($) | 816 | 0,69 | 0,30 |
+| OTKAR ($) | 816 | 0,80 | 0,47 |
+| PETKM ($) | 816 | 0,51 | 0,31 |
+| TAVHL ($) | 816 | 0,67 | 0,39 |
+| TCELL ($) | 816 | 0,72 | 0,33 |
+| TUPRS ($) | 816 | 0,83 | 0,44 |
+| VESTL ($) | 816 | 0,44 | 0,14 |
 
 ## Emtia (aylık): varlık varlık (aday C)
 
@@ -197,63 +213,63 @@ sonradan ne oldukları. Örnekler adaylar içinden otomatik seçildi: dip çıka
 yüksek ihtimal verilen hafta ve dip çıkmayanlar içinde en yüksek ihtimal verilen hafta
 (yanlış alarm).
 
-**BIST 100 ($), 31.05.2019 haftası** — model: **%82**, havuzun genel oranı %15; sonradan: **dip çıktı**.
+**BIST 100 ($), 25.11.2011 haftası** — model: **%64**, havuzun genel oranı %12; sonradan: **dip çıktı**.
 
-O gün: 1 yıl içindeki sıra %17, 2 yıllık ortalamaya uzaklık −%33, Zirveden düşüş −%70, 12 aylık getiri −%31.
-
-| # | Benzer durum | Tarih | Sıra | 2y ort. | Zirveden | 12 ay | Sonra |
-|---|---|---|---|---|---|---|---|
-| 1 | THYAO ($) | 06.2006 | %0 | −%43 | −%80 | −%45 | dip |
-| 2 | THYAO ($) | 09.2006 | %7 | −%36 | −%78 | −%39 | dip |
-| 3 | THYAO ($) | 10.2008 | %0 | −%50 | −%81 | −%57 | dip |
-| 4 | BIST 100 ($) | 01.2017 | %0 | −%27 | −%60 | −%15 | dip |
-| 5 | THYAO ($) | 04.2017 | %17 | −%37 | −%68 | −%45 | dip |
-| 6 | THYAO ($) | 07.2008 | %0 | −%39 | −%77 | −%55 | dip |
-| 7 | BIST 100 ($) | 02.2016 | %10 | −%24 | −%53 | −%31 | dip |
-| 8 | BIST 100 ($) | 09.2015 | %3 | −%28 | −%53 | −%27 | dip |
-| 9 | THYAO ($) | 03.2009 | %7 | −%46 | −%80 | −%42 | dip |
-| 10 | THYAO ($) | 04.2005 | %0 | −%27 | −%75 | −%36 | dip |
-| 11 | BIST 100 ($) | 07.2016 | %1 | −%23 | −%54 | −%22 | dip |
-| 12 | BIST 100 ($) | 12.2015 | %0 | −%28 | −%54 | −%36 | dip |
-| 13 | BIST 100 ($) | 11.2016 | %1 | −%20 | −%55 | −%19 | dip |
-| 14 | THYAO ($) | 05.2012 | %23 | −%35 | −%63 | −%39 | dip |
-| 15 | THYAO ($) | 12.2008 | %15 | −%41 | −%78 | −%53 | dip |
-| 16 | THYAO ($) | 01.2012 | %12 | −%46 | −%67 | −%54 | dip |
-| 17 | BIST 100 ($) | 05.2016 | %33 | −%18 | −%50 | −%24 | — |
-| 18 | THYAO ($) | 11.2006 | %37 | −%19 | −%73 | −%30 | dip |
-| 19 | GARAN ($) | 02.2014 | %0 | −%38 | −%59 | −%50 | dip |
-| 20 | THYAO ($) | 08.2011 | %0 | −%45 | −%63 | −%47 | dip |
-
-Dip çıkan: 20 dönemden 19. İhtimal: (19 + 4 × %15) ÷ 24 = %82.
-
-**BIST 100 ($), 08.06.2018 haftası** — model: **%78**, havuzun genel oranı %16; sonradan: **dip çıkmadı**.
-
-O gün: 1 yıl içindeki sıra %1, 2 yıllık ortalamaya uzaklık −%20, Zirveden düşüş −%58, 12 aylık getiri −%23.
+O gün: 1 yıl içindeki sıra %0, 2 yıllık ortalamaya uzaklık −%29, Zirveden düşüş −%47, 12 aylık getiri −%40.
 
 | # | Benzer durum | Tarih | Sıra | 2y ort. | Zirveden | 12 ay | Sonra |
 |---|---|---|---|---|---|---|---|
-| 1 | THYAO ($) | 06.2006 | %1 | −%39 | −%78 | −%39 | dip |
-| 2 | THYAO ($) | 09.2006 | %7 | −%36 | −%78 | −%39 | dip |
-| 3 | BIST 100 ($) | 12.2016 | %0 | −%26 | −%59 | −%21 | dip |
-| 4 | THYAO ($) | 04.2005 | %0 | −%27 | −%75 | −%36 | dip |
-| 5 | THYAO ($) | 07.2008 | %0 | −%39 | −%77 | −%55 | dip |
-| 6 | THYAO ($) | 10.2008 | %0 | −%50 | −%81 | −%57 | dip |
-| 7 | THYAO ($) | 03.2009 | %7 | −%46 | −%80 | −%42 | dip |
-| 8 | BIST 100 ($) | 07.2016 | %1 | −%23 | −%54 | −%22 | dip |
-| 9 | BIST 100 ($) | 02.2016 | %10 | −%24 | −%53 | −%31 | dip |
-| 10 | BIST 100 ($) | 09.2015 | %3 | −%28 | −%53 | −%27 | dip |
-| 11 | BIST 100 ($) | 12.2015 | %0 | −%28 | −%54 | −%36 | dip |
-| 12 | THYAO ($) | 02.2017 | %20 | −%38 | −%67 | −%39 | dip |
-| 13 | THYAO ($) | 12.2008 | %15 | −%41 | −%78 | −%53 | dip |
-| 14 | THYAO ($) | 09.2016 | %4 | −%41 | −%62 | −%35 | — |
-| 15 | THYAO ($) | 05.2012 | %23 | −%35 | −%63 | −%39 | dip |
-| 16 | BIST 100 ($) | 05.2016 | %33 | −%18 | −%50 | −%24 | — |
-| 17 | THYAO ($) | 01.2012 | %13 | −%45 | −%66 | −%53 | dip |
-| 18 | THYAO ($) | 11.2006 | %37 | −%19 | −%73 | −%30 | dip |
-| 19 | GARAN ($) | 01.2014 | %0 | −%37 | −%58 | −%47 | dip |
-| 20 | THYAO ($) | 08.2011 | %0 | −%45 | −%63 | −%47 | dip |
+| 1 | ECILC ($) | 10.2008 | %0 | −%30 | −%47 | −%40 | — |
+| 2 | ECILC ($) | 04.2008 | %0 | −%25 | −%46 | −%41 | — |
+| 3 | ALARK ($) | 01.2007 | %3 | −%27 | −%49 | −%42 | dip |
+| 4 | ALARK ($) | 03.2007 | %4 | −%26 | −%50 | −%41 | dip |
+| 5 | OTKAR ($) | 07.2008 | %0 | −%24 | −%49 | −%44 | — |
+| 6 | ALARK ($) | 07.2006 | %0 | −%28 | −%52 | −%36 | dip |
+| 7 | VESTL ($) | 09.2006 | %8 | −%33 | −%52 | −%35 | dip |
+| 8 | DOHOL ($) | 01.2008 | %1 | −%30 | −%49 | −%24 | — |
+| 9 | TCELL ($) | 01.2009 | %11 | −%24 | −%53 | −%43 | dip |
+| 10 | AKBNK ($) | 03.2003 | %0 | −%15 | −%51 | −%27 | dip |
+| 11 | ALARK ($) | 08.2007 | %0 | −%25 | −%51 | −%18 | dip |
+| 12 | FROTO ($) | 01.2003 | %2 | −%22 | −%57 | −%30 | dip |
+| 13 | TCELL ($) | 04.2009 | %9 | −%32 | −%58 | −%41 | dip |
+| 14 | VESTL ($) | 05.2006 | %0 | −%22 | −%42 | −%18 | — |
+| 15 | AYGAZ ($) | 04.2005 | %6 | −%16 | −%51 | −%23 | dip |
+| 16 | ALARK ($) | 06.2007 | %14 | −%22 | −%48 | −%18 | dip |
+| 17 | ASELS ($) | 09.2004 | %16 | −%14 | −%45 | −%19 | dip |
+| 18 | AYGAZ ($) | 06.2004 | %6 | −%1 | −%52 | −%20 | dip |
+| 19 | TCELL ($) | 07.2010 | %1 | −%9 | −%51 | −%6 | dip |
+| 20 | OTKAR ($) | 07.2003 | %9 | −%10 | −%59 | −%14 | dip |
 
-Dip çıkan: 20 dönemden 18. İhtimal: (18 + 4 × %16) ÷ 24 = %78.
+Dip çıkan: 20 dönemden 15. İhtimal: (15 + 4 × %12) ÷ 24 = %64.
+
+**BIST 100 ($), 03.08.2018 haftası** — model: **%61**, havuzun genel oranı %14; sonradan: **dip çıkmadı**.
+
+O gün: 1 yıl içindeki sıra %2, 2 yıllık ortalamaya uzaklık −%28, Zirveden düşüş −%63, 12 aylık getiri −%38.
+
+| # | Benzer durum | Tarih | Sıra | 2y ort. | Zirveden | 12 ay | Sonra |
+|---|---|---|---|---|---|---|---|
+| 1 | TCELL ($) | 01.2016 | %1 | −%29 | −%63 | −%38 | dip |
+| 2 | AKBNK ($) | 08.2015 | %3 | −%29 | −%63 | −%38 | dip |
+| 3 | PETKM ($) | 05.2012 | %1 | −%29 | −%61 | −%37 | dip |
+| 4 | PETKM ($) | 01.2012 | %0 | −%30 | −%61 | −%38 | dip |
+| 5 | ENKAI ($) | 09.2011 | %4 | −%31 | −%64 | −%36 | dip |
+| 6 | GARAN ($) | 07.2008 | %0 | −%29 | −%61 | −%37 | — |
+| 7 | EREGL ($) | 07.2012 | %1 | −%25 | −%63 | −%34 | dip |
+| 8 | ALARK ($) | 10.2008 | %0 | −%31 | −%60 | −%36 | — |
+| 9 | ALARK ($) | 05.2015 | %5 | −%33 | −%62 | −%40 | — |
+| 10 | VESTL ($) | 02.2008 | %8 | −%34 | −%64 | −%37 | — |
+| 11 | MGROS ($) | 03.2003 | %3 | −%30 | −%68 | −%37 | dip |
+| 12 | MGROS ($) | 12.2013 | %0 | −%24 | −%67 | −%36 | dip |
+| 13 | ECILC ($) | 06.2006 | %1 | −%30 | −%57 | −%39 | dip |
+| 14 | VESTL ($) | 01.2003 | %12 | −%25 | −%64 | −%40 | dip |
+| 15 | AKBNK ($) | 02.2014 | %5 | −%33 | −%59 | −%41 | dip |
+| 16 | TCELL ($) | 11.2016 | %1 | −%29 | −%68 | −%33 | dip |
+| 17 | TCELL ($) | 07.2016 | %5 | −%23 | −%63 | −%29 | — |
+| 18 | TCELL ($) | 04.2009 | %8 | −%33 | −%59 | −%41 | dip |
+| 19 | TCELL ($) | 01.2009 | %6 | −%29 | −%57 | −%42 | dip |
+| 20 | DOHOL ($) | 06.2011 | %0 | −%25 | −%64 | −%25 | — |
+
+Dip çıkan: 20 dönemden 14. İhtimal: (14 + 4 × %14) ÷ 24 = %61.
 
 **Altın, 08.1998 ayı** — model: **%57**, havuzun genel oranı %15; sonradan: **dip çıktı**.
 
@@ -313,3 +329,56 @@ O gün: 1 yıl içindeki sıra %0, 2 yıllık ortalamaya uzaklık −%9, Zirvede
 
 Dip çıkan: 20 dönemden 16. İhtimal: (16 + 4 × %15) ÷ 24 = %69.
 
+## Okuma (22.12.2026 verisiyle)
+
+**1. BIST ($): sistem çalışıyor ama basit bir ölçüden açıkça iyi değil.** A adayı kuralı
+geçti: ucuz haftalarda dip çıkanları %59 oranında doğru sıralıyor (aralık 0,56–0,63) ve
+kalibrasyonu çok iyi; "%38" denen haftaların %37'si, "%64" denenlerin %62'si gerçekten dip
+çıktı. Yalnızca 1 yıllık sıraya bakan yöntem ise hiç ayıramıyor (0,52). Ama **tek başına
+"2 yıllık ortalamaya uzaklık" aynı işi 0,61 ile yapıyor**, yani modelin sıralama gücü
+büyük ölçüde bu tek ölçüden geliyor. Modelin artısı, yüzdeyi geçmişte sayılmış gerçek
+durumlara bağlaması ve "Neden?" diye gösterebilmesi; tek ölçü yalnızca sıralar, yüzde
+vermez. Bu fark 4. adımda ayrıca ölçülecek: aynı yöntem yalnızca bu tek ölçüyle de
+sınava girecek (seçimi değiştirmez, yalnızca karşılaştırma).
+
+**2. Seçim veriye duyarlı.** Yalnızca 4 BIST serisiyle yapılan ara çalıştırmada C seçilmişti;
+23 seriyle A seçildi ve C kuralı geçemedi (aralığın alt ucu 0,51, ama Brier becerisi
+basit yöntemin altında). Kural önceden yazıldığı için sonuca göre değiştirilmedi. A ile
+B'nin farkı (0,59 / 0,58) anlamlı değil. Varlık varlık dağılım geniş: TUPRS 0,83,
+OTKAR 0,80 ama ENKAI 0,41, VESTL 0,44, DOHOL 0,46. Bu yüzden tek bir hissede gösterilen
+yüzde, grubun ortalama başarısından daha az güvenilir okunmalı.
+
+**3. Emtia (aylık): C seçildi ve burada model tek ölçüyü biraz geçiyor** (0,62 / 0,60).
+Kalibrasyon %0–60 arasında iyi; en üst aralıkta (%65 denen 31 ay, 19 dilim) gerçekte %45
+çıktı, yani yüksek yüzdeler abartılı. Altın tek başına zayıf (0,54); sınavdaki gümüş bu
+yüzden önemli. Veri aylık ortalama olduğu için dipler günlük veriden daha yumuşak
+görünür; uygulamada günlük fiyata uygulanınca aynı başarı beklenmemeli, 4. adımda
+ayrıca bakılacak.
+
+**4. ABD piyasası: "yeterli bilgi yok".** Dört aday da 0,50'nin altında kaldı (0,36–0,44)
+ve kalibrasyon ters dönüyor: "%64" denen haftaların yalnızca %5'i dip çıktı. ABD'de
+yalnızca tek bir piyasa serisi var (1926'dan beri). Olası açıklama (sınanmadı): az sayıdaki
+büyük düşüşte (1929–32, 2000–02, 2008) ucuzlama uzun sürdü; geçmiş benzerleri "dip yakın"
+dedirtirken gerçekte fiyat düşmeye devam etti. Uygulamada ABD hisseleri için bu gösterge yüzde değil "yeterli bilgi yok"
+yazacak. Tek tek ABD hisselerinin uzun, hayatta kalma yanlılığı olmayan verisi bulunursa
+yeniden denenebilir.
+
+**5. Kripto: "yeterli bilgi yok".** Binance verisi en erken 2017'de başlıyor; kuralın
+istediği 40 ayrı dönem birikmiyor. Gevşek kuralla (yalnızca inceleme) bakıldığında da
+sonuç kötü (0,34–0,35): modelin daha yüksek yüzde verdiği ucuz haftalar daha seyrek dip
+çıktı. Yani sorun yalnızca veri azlığı değil; eldeki veri de yöntemin kriptoda
+işlemediğini gösteriyor.
+
+**6. Bilinen sınırlar.**
+- *Hayatta kalma yanlılığı:* BIST listesi bugün işlem gören (ve ANACM gibi birleşmeyle
+  çıkan) hisselerden oluşuyor; tamamen batıp kote olmaktan çıkanlar yok. Bu, dip
+  oranını olduğundan yüksek gösterebilir.
+- *Erken yıllarda bilgi yok:* havuz önce dolmalı; BIST 100 için yüzde ancak 2010'dan
+  sonra çıkıyor (grafikteki gri alan).
+- *Etiket geç belli olur:* (d) tanımı bir yıl sonrasına baktığı için son 12 ayın sonucu
+  henüz bilinmiyor; bu haftalar puanlamaya girmedi.
+
+**Sonraki adım (4):** seçilen iki sistem (BIST A, emtia C) hiç görmedikleri sınav
+varlıklarında (19 BIST hissesi; gümüş, bakır, kurşun, petrol, kalay) aynı kuralla
+sınanacak, ayrıca 2+2 yıllık pencereyle kontrol edilecek. Sınavı geçemeyen piyasada
+uygulama yine "yeterli bilgi yok" gösterecek.
