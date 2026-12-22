@@ -1,0 +1,129 @@
+"""Downloads the daily prices the "ucuzluk" research uses into .cache/ (not committed).
+
+Sources (the app's own, asked plainly, without pretending to be a browser):
+- Binance public market data (data-api.binance.vision): BTCUSDT, ETHUSDT daily candles.
+- İş Yatırım (HisseTekil): BIST stocks, with BIST 100 and USD/TRY on the same rows.
+- Kenneth R. French Data Library: US market (all NYSE/AMEX/NASDAQ stocks) daily returns,
+  Mkt-RF + RF, a total-return series (dividends included), from the copy in the tests.
+
+Run: python3 scripts/research/ucuzluk/fetch.py [BTCUSDT THYAO USMKT ...]
+"""
+
+import csv
+import io
+import json
+import time
+import urllib.request
+import zipfile
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+CACHE = Path(__file__).parent / ".cache"
+CACHE.mkdir(exist_ok=True)
+
+
+def get(url: str) -> bytes:
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.read()
+        except Exception as e:  # noqa: BLE001 - retried, then raised
+            if attempt == 3:
+                raise
+            print(f"  retry {url[:80]}: {e}")
+            time.sleep(2 * (attempt + 1))
+    raise RuntimeError("unreachable")
+
+
+def write(name: str, rows: list[tuple[str, float]]) -> None:
+    rows = sorted({d: c for d, c in rows if c > 0}.items())
+    with open(CACHE / f"{name}.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["date", "close"])
+        w.writerows(rows)
+    print(f"{name}: {len(rows)} days, {rows[0][0]} → {rows[-1][0]}")
+
+
+def binance(symbol: str) -> None:
+    rows: list[tuple[str, float]] = []
+    start = 1_483_228_800_000  # 2017-01-01; the first candle comes back if it is later
+    while True:
+        url = (
+            "https://data-api.binance.vision/api/v3/klines"
+            f"?symbol={symbol}&interval=1d&startTime={start}&limit=1000"
+        )
+        page = json.loads(get(url))
+        if not page:
+            break
+        for k in page:
+            day = datetime.fromtimestamp(k[0] / 1000, tz=timezone.utc).date().isoformat()
+            rows.append((day, float(k[4])))
+        if len(page) < 1000:
+            break
+        start = page[-1][0] + 86_400_000
+    write(symbol, rows)
+
+
+def isyatirim(stock: str, first_year: int) -> None:
+    own: list[tuple[str, float]] = []
+    xu100: list[tuple[str, float]] = []
+    usdtry: list[tuple[str, float]] = []
+    for y in range(first_year, date.today().year + 1):
+        url = (
+            "https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/"
+            f"HisseTekil?hisse={stock}&startdate=01-01-{y}&enddate=31-12-{y}"
+        )
+        data = json.loads(get(url))
+        for r in data.get("value") or []:
+            d, m, yy = r["HGDG_TARIH"].split("-")
+            day = f"{yy}-{m}-{d}"
+            if r.get("HGDG_KAPANIS"):
+                own.append((day, float(r["HGDG_KAPANIS"])))
+            if r.get("END_DEGER"):
+                xu100.append((day, float(r["END_DEGER"])))
+            if r.get("DD_DEGER"):
+                usdtry.append((day, float(r["DD_DEGER"])))
+        time.sleep(0.3)
+    write(stock, own)
+    if stock == "THYAO":
+        write("XU100", xu100)
+        write("USDTRY", usdtry)
+
+
+def french_market() -> None:
+    """From the copy stored with the app's tests (the library's own server now redirects
+    to a host this environment does not reach): 5-factor daily file, July 1963 on."""
+    path = (
+        Path(__file__).parents[3]
+        / "src/data/market/__tests__/fixtures/F-F_Research_Data_5_Factors_2x3_daily_CSV.zip"
+    )
+    z = zipfile.ZipFile(path)
+    text = z.read(z.namelist()[0]).decode("latin-1")
+    level = 100.0
+    rows: list[tuple[str, float]] = []
+    for line in text.splitlines():
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) < 7 or not parts[0].isdigit() or len(parts[0]) != 8:
+            continue
+        mkt_rf, rf = float(parts[1]), float(parts[6])
+        level *= 1 + (mkt_rf + rf) / 100
+        d = parts[0]
+        rows.append((f"{d[:4]}-{d[4:6]}-{d[6:]}", level))
+    write("USMKT", rows)
+
+
+if __name__ == "__main__":
+    import sys
+
+    only = set(sys.argv[1:])
+    jobs = {
+        "BTCUSDT": lambda: binance("BTCUSDT"),
+        "ETHUSDT": lambda: binance("ETHUSDT"),
+        "THYAO": lambda: isyatirim("THYAO", 2001),
+        "ASELS": lambda: isyatirim("ASELS", 2001),
+        "GARAN": lambda: isyatirim("GARAN", 2001),
+        "USMKT": french_market,
+    }
+    for name, job in jobs.items():
+        if not only or name in only:
+            job()
