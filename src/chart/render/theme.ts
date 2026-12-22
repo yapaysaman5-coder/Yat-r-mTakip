@@ -1,11 +1,15 @@
 import type { ThemeColors } from '@/theme/types';
 
+import type { CrossPaint } from '../core/crosshair';
+
 /** Colours the engine draws its own parts with (series bring their own colours). */
 export interface ChartTheme {
   /** Axis labels. */
   text: string;
   grid: string;
   crosshair: string;
+  /** How the crosshair is drawn (the full-screen chart's settings; cards use the default). */
+  cross?: CrossPaint;
   /** Crosshair labels on the axes. */
   pill: string;
   pillText: string;

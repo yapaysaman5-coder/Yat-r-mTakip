@@ -121,6 +121,10 @@ export function labelOf(v: number, pane: Pane, s: PaneScale): string {
 /**
  * Value range of a pane over the visible window, padded so the highest and lowest points
  * keep `padTop` / `padBottom` pixels of room (for their labels).
+ *
+ * `zoom` stretches or squeezes that range about its middle (the value axis dragged): 0.5 shows
+ * half the range (the moves look twice as tall), 2 twice the range. The range still follows the
+ * window as it moves; 1 is the automatic scale.
  */
 export function paneScale(
   pane: Pane,
@@ -130,6 +134,7 @@ export function paneScale(
   height: number,
   padTop: number,
   padBottom: number,
+  zoom = 1,
 ): PaneScale {
   'worklet';
   const [a, b] = visibleIndices(vp, count);
@@ -194,6 +199,21 @@ export function paneScale(
     const per = (max - min) / usable;
     min -= padBottom * per;
     max += padTop * per;
+  }
+  if (zoom !== 1 && zoom > 0 && isNum(zoom)) {
+    if (log) {
+      const la = Math.log(min);
+      const lb = Math.log(max);
+      const mid = (la + lb) / 2;
+      const half = ((lb - la) / 2) * zoom;
+      min = Math.exp(mid - half);
+      max = Math.exp(mid + half);
+    } else {
+      const mid = (min + max) / 2;
+      const half = ((max - min) / 2) * zoom;
+      min = mid - half;
+      max = mid + half;
+    }
   }
   const pctBase = isRelative(pane) ? firstVisible(pane, vp, count) : 0;
   return { min, max, top, height, log, pctBase };

@@ -892,6 +892,28 @@ Kayıtlı günlük fiyatlar (açılış, en yüksek, en düşük biliniyorsa onl
 varsa ortalama maliyet kesik çizgidir; çizgi türünde renk bu maliyetin üstünde yeşil, altında
 kırmızıdır. Fiyat varlığın kendi para birimindedir.
 
+**Eksen ölçeği (22 Aralık 2026)**
+
+Kod: `src/chart/core/geometry.ts` (`paneScale`'in `zoom`'u), `src/chart/render/ChartView.tsx`.
+Testler: `src/chart/__tests__/axes.test.ts`.
+
+- Her panelin otomatik aralığı `[min, max]` (etiket payıyla) önce hesaplanır; değer ekseni
+  sürüklenince bir çarpan `z` uygulanır: orta `m = (min + max) / 2`, yarı genişlik
+  `(max − min) / 2 · z`. Log ölçekte aynı işlem logaritmalar üzerinde yapılır.
+- `z = z₀ · e^(Δy / 160)` (Δy piksel, yukarı eksi): 160 piksel yukarı aralığı ≈ %37'sine indirir.
+  `z` 0,08 ile 12 arasında tutulur. Çarpan panel kimliğine göre saklanır; pencere kaydıkça
+  otomatik aralık yeniden hesaplanır, çarpan korunur. Yeni veri ya da çift dokunuş sıfırlar.
+- Zaman ekseni: pencere, sağ kenar sabit kalacak şekilde `e^(Δx / 160)` oranında yakınlaşır
+  (sağa = daha az mum).
+
+**İşlem işaretleri:** Maliyete dokununca her alış ve satış, kaydın zamanının düştüğü mumda
+(gün, hafta, ay ya da saatlik çubuk; rozetlerle aynı kural) ve **işlem fiyatında** çizilir.
+Fiyatı ya da adedi olmayan kayıt atlanır.
+
+**İmleç görünümü:** Kesik desenler kalınlıkla büyür (kısa `3k, 4k`, uzun `8k, 5k`, noktalı
+`0, 3,5k`; `k = max(1, kalınlık)`). Kalınlık ince 0,75, orta 1, kalın 1,6 piksel; nokta
+yarıçapı küçük 2,5, orta 4, büyük 5,5 piksel (çevresinde zemin renginde halka).
+
 ### 18.10 Çizim Araçları
 
 Kod: `src/chart/core/drawings.ts` (geometri, isabet, mıknatıs, pozisyon hesabı),

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { kvStorage } from '@/lib/storage';
 import type { EngineOptions } from '@/data/engine';
 import type { CandlePeriod } from '@/chart/core/candles';
+import { DEFAULT_CROSSHAIR, type CrosshairPrefs } from '@/chart/core/crosshair';
 import type { Drawing } from '@/chart/core/drawings';
 import type { ScaleMode } from '@/chart/core/types';
 import type { ChartType, IndicatorChoice } from '@/chart/models/full';
@@ -112,6 +113,10 @@ interface SettingsState {
   chartFavorites: IndicatorChoice[];
   /** The full-screen chart's bottom bar is open (false: folded to one slim row). */
   chartDockOpen: boolean;
+  /** The full-screen chart's crosshair look (Grafik ayarları). */
+  chartCrosshair: CrosshairPrefs;
+  /** The full-screen chart's top reading is open (false: name, price and change only). */
+  chartInfoOpen: boolean;
   /** Analiz › Performans: the lines compared with the portfolio, and the panel open. */
   perfCompare: string[];
   perfPanelOpen: boolean;
@@ -133,6 +138,8 @@ interface SettingsState {
   setChartPrefs: (which: 'portfolioChart' | 'assetChart', p: Partial<FullChartPrefs>) => void;
   setChartFavorites: (list: IndicatorChoice[]) => void;
   setChartDockOpen: (open: boolean) => void;
+  setChartCrosshair: (p: Partial<CrosshairPrefs>) => void;
+  setChartInfoOpen: (open: boolean) => void;
   setPerfCompare: (keys: string[]) => void;
   setPerfPanelOpen: (open: boolean) => void;
   setDepositRate: (rate: number) => void;
@@ -187,6 +194,8 @@ export const useSettings = create<SettingsState>()(
       drawingMagnet: true,
       chartFavorites: DEFAULT_CHART_FAVORITES,
       chartDockOpen: true,
+      chartCrosshair: DEFAULT_CROSSHAIR,
+      chartInfoOpen: true,
       perfCompare: ['xu100', 'gold', 'usd'],
       perfPanelOpen: false,
       newsEnabled: true,
@@ -240,6 +249,9 @@ export const useSettings = create<SettingsState>()(
       setDrawingMagnet: (drawingMagnet) => set({ drawingMagnet }),
       setChartFavorites: (chartFavorites) => set({ chartFavorites }),
       setChartDockOpen: (chartDockOpen) => set({ chartDockOpen }),
+      setChartCrosshair: (p) =>
+        set((s) => ({ chartCrosshair: { ...DEFAULT_CROSSHAIR, ...s.chartCrosshair, ...p } })),
+      setChartInfoOpen: (chartInfoOpen) => set({ chartInfoOpen }),
       setPerfCompare: (perfCompare) => set({ perfCompare }),
       setPerfPanelOpen: (perfPanelOpen) => set({ perfPanelOpen }),
       setNewsEnabled: (newsEnabled) => set({ newsEnabled }),
@@ -284,6 +296,8 @@ export const useSettings = create<SettingsState>()(
         drawingMagnet: s.drawingMagnet,
         chartFavorites: s.chartFavorites,
         chartDockOpen: s.chartDockOpen,
+        chartCrosshair: s.chartCrosshair,
+        chartInfoOpen: s.chartInfoOpen,
         perfCompare: s.perfCompare,
         perfPanelOpen: s.perfPanelOpen,
         newsEnabled: s.newsEnabled,

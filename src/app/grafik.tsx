@@ -11,12 +11,19 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import { ChevronLeft, RotateCw } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
-import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
+  RotateCw,
+  SlidersHorizontal,
+} from 'lucide-react-native';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isIntradayPeriod, type CandlePeriod } from '@/chart/core/candles';
+import { crossPaint, DEFAULT_CROSSHAIR } from '@/chart/core/crosshair';
 import { WATCH_MARK_ID, type Drawing, type DrawingKind } from '@/chart/core/drawings';
 import type { ScaleMode, Viewport } from '@/chart/core/types';
 import {
@@ -25,6 +32,7 @@ import {
   drawsBars,
   eventsOn,
   fullAssetModel,
+  type TradeInput,
   fullPortfolioModel,
   pointOf,
   scalesFor,
@@ -39,6 +47,7 @@ import { ChartView, NO_SELECTION, type ChartSelection } from '@/chart/render/Cha
 import { pricesOf } from '@/chart/render/drawLayer';
 import { chartTheme } from '@/chart/render/theme';
 import { ChartDock } from '@/components/chart/ChartDock';
+import { ChartSettingsSheet } from '@/components/chart/ChartSettings';
 import {
   DrawingPanel,
   DrawToolbar,
@@ -104,6 +113,7 @@ import {
   formatDate,
   formatDayMonthShort,
   formatPercent,
+  formatQuantity,
   formatTime,
   upperTR,
   type CurrencyCode,
@@ -330,11 +340,9 @@ function PortfolioFull() {
           )}
           {mode !== 'pnl' ? <ChangeBadge value={m.amount} kind="money" size="md" /> : null}
           {mode !== 'return' && m.ratio !== null ? <ChangeBadge value={m.ratio} size="md" /> : null}
-          <Text variant="footnote" tone="secondary">
-            {point !== null ? 'pencere başından' : sel.range ? 'arası' : 'görünen dönem'}
-          </Text>
         </>
       ),
+      note: point !== null ? 'pencere başından' : sel.range ? 'arası' : 'görünen dönem',
       extra:
         full.candles && sel.cross !== null && point !== null ? (
           <CandleOhlc full={full} k={sel.cross} mode={mode} />
@@ -434,6 +442,8 @@ interface Reading {
   label: string;
   /** The big figure with its badges. */
   main: ReactNode;
+  /** What the change is measured over ("görünen dönem"); left out when the reading is folded. */
+  note?: string;
   /** One more line: candle prices, notes. */
   extra: ReactNode;
 }
@@ -535,6 +545,8 @@ function AssetFull({ id }: { id: string }) {
   const [range, setRange] = useState<HomeRange>('6A');
   const [detail, setDetail] = useState<HistoryItem | null>(null);
   const [records, setRecords] = useState<{ title: string; items: HistoryItem[] } | null>(null);
+  const [showTrades, setShowTrades] = useState(false);
+  const privacy = useSettings((s) => s.privacyMode);
   const [days, setDays] = useState<{ id: string; days: DailyClose[] } | null>(null);
   const drawings = useSettings((s) => s.chartDrawings[id]) ?? NO_DRAWINGS;
   const setDrawings = useSettings((s) => s.setDrawings);
@@ -620,6 +632,22 @@ function AssetFull({ id }: { id: string }) {
     if (same) same.items.push(h);
     else events.push({ index: i, kind, items: [h] });
   }
+  // The cost line tapped: each purchase and sale at its price and time.
+  const trades: TradeInput[] = [];
+  if (showTrades) {
+    for (const h of history) {
+      if ((h.type !== 'BUY' && h.type !== 'SELL') || !h.price || !h.quantity) continue;
+      const i = pointOfRecord(h.ts);
+      if (i === undefined) continue;
+      const word = h.type === 'BUY' ? 'A' : 'S';
+      trades.push({
+        index: i,
+        price: h.price,
+        side: h.type === 'BUY' ? 'buy' : 'sell',
+        label: privacy ? word : `${word} ${formatQuantity(h.quantity, 4)}`,
+      });
+    }
+  }
   const full = fullAssetModel(list, {
     type: prefs.type,
     scale: prefs.scale,
@@ -629,6 +657,7 @@ function AssetFull({ id }: { id: string }) {
     symbol: CURRENCY_SYMBOL[currency],
     cost: holding?.avgCost ?? null,
     events,
+    trades,
     bars: hourBars,
   });
   const close = onBars ? hourBars!.map((b) => b.close) : list.map((d) => d.close);
@@ -735,11 +764,9 @@ function AssetFull({ id }: { id: string }) {
             decimals={decimals}
           />
           {span.ratio !== null ? <ChangeBadge value={span.ratio} size="md" /> : null}
-          <Text variant="footnote" tone="secondary">
-            {point !== null ? 'pencere başından' : sel.range ? 'arası' : 'görünen dönem'}
-          </Text>
         </>
       ),
+      note: point !== null ? 'pencere başından' : sel.range ? 'arası' : 'görünen dönem',
       extra:
         full.candles && sel.cross !== null ? (
           <CandleOhlc full={full} k={sel.cross} mode="price" />
@@ -769,6 +796,23 @@ function AssetFull({ id }: { id: string }) {
         initialSpan={initialSpan}
         reading={reading}
         onMarkers={onMarkers}
+        onLine={(lineId) => {
+          if (lineId === 'cost') setShowTrades((v) => !v);
+        }}
+        legendActions={
+          holding?.avgCost
+            ? {
+                cost: {
+                  on: showTrades,
+                  onLabel: 'Maliyet · alışlar grafikte',
+                  hint: showTrades
+                    ? 'Alış ve satış işaretlerini gizler'
+                    : 'Alış ve satışları tarih ve fiyatlarıyla grafikte gösterir',
+                  onPress: () => setShowTrades((v) => !v),
+                },
+              }
+            : undefined
+        }
         ranges={ranges}
         range={shownRange}
         onRange={onBars ? setHourlyRange : setRange}
@@ -816,6 +860,8 @@ function FullLayout({
   initialSpan,
   reading,
   onMarkers,
+  onLine,
+  legendActions,
   ranges,
   range,
   onRange,
@@ -840,6 +886,9 @@ function FullLayout({
   initialSpan?: number;
   reading: (sel: ChartSelection, vp: Viewport) => Reading | null;
   onMarkers: (ids: string[]) => void;
+  /** A labelled line (the cost) was tapped on the chart. */
+  onLine?: (id: string) => void;
+  legendActions?: ComponentProps<typeof ChartLegend>['actions'];
   ranges: HomeRange[];
   range: HomeRange;
   onRange: (r: HomeRange) => void;
@@ -889,8 +938,17 @@ function FullLayout({
   });
   const [vp, setVp] = useState<Viewport>({ from: 0, to: full.model.times.length - 1 });
   const sel = selState.key === dataKey ? selState.sel : NO_SELECTION;
+  const crosshair = useSettings((s) => s.chartCrosshair) ?? DEFAULT_CROSSHAIR;
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const infoOpen = useSettings((s) => s.chartInfoOpen) ?? true;
+  const setInfoOpen = useSettings((s) => s.setChartInfoOpen);
   // Dots and badges sit on the screen background here, not on a card.
-  const theme = { ...chartTheme(colors, dark), surface: colors.bg };
+  const base = chartTheme(colors, dark);
+  const theme = {
+    ...base,
+    surface: colors.bg,
+    cross: crossPaint(crosshair, { auto: base.crosshair, palette: base.drawings }),
+  };
 
   const drawings = draw?.drawings ?? NO_DRAWINGS;
   // The watch mark rides with the drawings on the chart, but is kept with the watchlist.
@@ -954,6 +1012,7 @@ function FullLayout({
       onMagnet={setMagnet}
       count={drawings.length}
       onClearAll={() => removeDrawings(drawings.map((d) => d.id))}
+      landscape={landscape}
       onDone={() => {
         setDrawMode(false);
         setTool(null);
@@ -1020,6 +1079,11 @@ function FullLayout({
         {/* On its side the modes sit in the title row, to leave the height to the chart. */}
         {landscape ? <View style={{ flex: 1 }}>{top}</View> : null}
         <IconButton
+          icon={SlidersHorizontal}
+          accessibilityLabel="Grafik ayarları"
+          onPress={() => setSettingsOpen(true)}
+        />
+        <IconButton
           icon={RotateCw}
           accessibilityLabel={landscape ? 'Dikey çevir' : 'Yatay çevir'}
           onPress={() => void rotate(landscape)}
@@ -1028,27 +1092,72 @@ function FullLayout({
       {!landscape && top ? (
         <View style={{ paddingHorizontal: GUTTER, paddingBottom: space.sm }}>{top}</View>
       ) : null}
-      <View style={{ paddingHorizontal: GUTTER, minHeight: landscape ? 0 : 92, gap: 2 }}>
-        {read ? (
-          <>
-            <Text variant="overline" tone="secondary" numberOfLines={1}>
-              {read.label}
-            </Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                flexWrap: landscape ? 'nowrap' : 'wrap',
-              }}>
-              {read.main}
-              {landscape ? read.extra : null}
-            </View>
-            {landscape ? null : read.extra}
-          </>
-        ) : null}
-      </View>
-      <ChartLegend items={full.legend} at={legendAt} onPress={setEditing} />
+      {/* The reading: open, the period (or point), the figure and one more line, then the
+          legend; folded, just the figure and its badges on one line. A tap folds or opens. */}
+      <Pressable
+        onPress={() => setInfoOpen(!infoOpen)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: infoOpen }}
+        accessibilityLabel={infoOpen ? 'Üst bilgiyi daralt' : 'Üst bilgiyi genişlet'}
+        style={{
+          paddingHorizontal: GUTTER,
+          minHeight: landscape || !infoOpen ? 0 : 92,
+          gap: 2,
+          flexDirection: 'row',
+          alignItems: infoOpen ? 'flex-start' : 'center',
+        }}>
+        <View style={{ flex: 1, gap: 2, overflow: 'hidden' }}>
+          {read ? (
+            <>
+              {infoOpen ? (
+                <Text variant="overline" tone="secondary" numberOfLines={1}>
+                  {read.label}
+                </Text>
+              ) : null}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.sm,
+                  flexWrap: landscape || !infoOpen ? 'nowrap' : 'wrap',
+                }}>
+                {read.main}
+                {infoOpen && read.note ? (
+                  <Text variant="footnote" tone="secondary">
+                    {read.note}
+                  </Text>
+                ) : null}
+                {landscape && infoOpen ? read.extra : null}
+              </View>
+              {landscape || !infoOpen ? null : read.extra}
+            </>
+          ) : null}
+        </View>
+        <View
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 15,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surfaceAlt,
+            marginTop: infoOpen ? 2 : 0,
+          }}>
+          {infoOpen ? (
+            <ChevronUp size={18} color={colors.textSecondary} />
+          ) : (
+            <ChevronDown size={18} color={colors.textSecondary} />
+          )}
+        </View>
+      </Pressable>
+      {infoOpen ? (
+        <ChartLegend
+          items={full.legend}
+          at={legendAt}
+          onPress={setEditing}
+          actions={legendActions}
+        />
+      ) : null}
       {notice ? (
         <Text
           variant="caption"
@@ -1079,6 +1188,7 @@ function FullLayout({
             selection={sel}
             onSelection={(s) => setSelState({ key: dataKey, sel: s })}
             onMarkers={onMarkers}
+            onLine={onLine}
             onViewport={setVp}
             drawings={draw ? onChart : undefined}
             tool={tool}
@@ -1185,6 +1295,12 @@ function FullLayout({
           landscape={landscape}
         />
       )}
+      <ChartSettingsSheet
+        visible={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        palette={base.drawings}
+        lineColor={colors.accent}
+      />
       <IndicatorSheet
         visible={sheet}
         onClose={() => setSheet(false)}

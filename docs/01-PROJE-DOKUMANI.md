@@ -806,13 +806,25 @@ birimi ile aynı ayar; son seçim hatırlanır).
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
 [onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27; alt panel ve
-göstergeler 28–35).
+göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
+- **Eksenleri sürükleme (22 Aralık 2026):** Sağdaki değer eksenini **yukarı** sürüklemek
+  ölçeği açar (hareketler daha uzun görünür), **aşağı** sürüklemek sıkıştırır; gösterge
+  panellerinin eksenleri de ayrı ayrı sürüklenir. Alttaki zaman eksenini **sağa** sürüklemek
+  mumları açar, **sola** sürüklemek daha çok mum sığdırır (sağ kenar yerinde kalır). Eksene
+  **çift dokunmak** o panelin otomatik ölçeğine döner; grafiğin içine çift dokunmak her şeyi
+  sıfırlar. Açılmış ölçek pencereyle birlikte kaymaya devam eder.
 - **Üst bilgi:** Seçim yokken görünen dönemin değişimi (gün sayısı, en derin düşüş). Basılı
   tutunca o noktanın değeri, pencere başından değişimi; mumda açılış, en yüksek, en düşük,
-  kapanış.
+  kapanış. Üst bilgiye ya da sağdaki ⌃ düğmesine dokunmak onu **tek satıra indirir**: yalnızca
+  ad, fiyat ve değişim rozetleri kalır, tarih, açıklama satırı ve lejant gizlenir; ⌄ geri açar
+  (hatırlanır).
+- **Grafik ayarları (⚙ başlıkta):** Artı imlecinin çizgisi (kısa kesik, uzun kesik, noktalı,
+  düz), kalınlığı (ince, orta, kalın), kesişim noktası (yok, küçük, orta, büyük; varsayılan
+  küçük) ve rengi (otomatik ya da 5 renk); canlı önizlemeli. Bütün tam ekran grafiklerde
+  geçerlidir ve hatırlanır.
 - **Portföy:** Değer / K/Z / Getiri % ve ₺ / $ ana kartla aynı ayardır. Aralıklar 1G…Tümü;
   pencere seçilen aralıkta açılır, daha eskiye kaydırılabilir.
 - **Son fiyat:** Eksende renkli kutu ve grafik boyunca soluk, kısa kesik bir çizgi (nokta yok).
@@ -826,7 +838,10 @@ göstergeler 28–35).
   modunda **karşılaştır**: BIST 100, altın, enflasyon, döviz… (aynı gün %0'dan). Değer modunda
   **hedef çizgisi** (ilk hedef). Bunlar gösterge sayfasının altındadır.
 - **Varlık:** Fiyat mumları (1 sa / 4 sa / Gün / Hafta / Ay), ortalama maliyet çizgisi,
-  alış/satış/temettü rozetleri; fiyat varlığın kendi para biriminde (BTC → BTC/USDT, $).
+  alış/satış/temettü rozetleri. **Maliyete dokunmak** (eksendeki *Maliyet* etiketi, çizginin
+  kendisi ya da lejanttaki *Ortalama maliyet*) her alış ve satışı **tarihinde ve işlem
+  fiyatında** grafikte gösterir: zaman eksenine inen soluk kesik çizgi, fiyatta nokta ve
+  adetli etiket (*A 100*, *S 40*; gizli modda yalnızca *A* / *S*). Tekrar dokunmak gizler; fiyat varlığın kendi para biriminde (BTC → BTC/USDT, $).
   Saatlik ve 4 saatlik mumlar son 30 günü gösterir (aralıklar 1G / 1H / 1A); fonların gün içi
   fiyatı yoktur, günlük mumlar gösterilir. Varlık grafiğinde **çizim araçları** vardır (§6.17.1).
 - **Döndürme:** Ekran telefonun yönünü izler; döndür düğmesi elle çevirir. Yatayda modlar
@@ -837,7 +852,11 @@ göstergeler 28–35).
 
 #### 6.17.1 Çizim Araçları (20 Aralık 2026)
 
-Varlık grafiğinde alt paneldeki **Çiz** ile açılır. Önizleme: 21–27.
+Varlık grafiğinde alt paneldeki **Çiz** ile açılır. Önizleme: 21–27, 42.
+
+**Çizim paneli (22 Aralık 2026):** Alt panelin yerine gelir. Beş araç alt panel düğmeleri
+büyüklüğünde, simgeli ve adlı düğmelerdir (seçili olan renkli çerçeveli); üstteki satırda
+**Mıknatıs**, **Sil (n)** ve **Bitti** tam boy haplardır. Yatay ekranda hepsi tek satırdır.
 
 | Araç | Ne yapar | Okunanlar |
 |---|---|---|

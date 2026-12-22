@@ -29,7 +29,15 @@ import {
   type Hue,
   type IndicatorDef,
 } from '../core/indicators';
-import type { ChartModel, LineSeries, Pane, ScaleMode, Series, ValueFormat } from '../core/types';
+import type {
+  ChartModel,
+  LineSeries,
+  Pane,
+  ScaleMode,
+  Series,
+  TradeMark,
+  ValueFormat,
+} from '../core/types';
 import { eventMarkers, type PortfolioPalette } from './portfolio';
 
 export type ChartType = 'line' | 'area' | 'candles';
@@ -484,10 +492,21 @@ export interface FullAssetOptions {
   /** Records on the asset's points (index into `days`, or into `bars` when those are drawn). */
   events?: readonly ChartEvent[];
   /**
+   * Purchases and sales drawn at their prices (the cost line tapped); `index` as in `events`.
+   */
+  trades?: readonly TradeInput[];
+  /**
    * Hourly bars (the last weeks): with an hourly period (1 sa / 4 sa) and candles, these are
    * drawn instead of the days.
    */
   bars?: readonly Bar[] | null;
+}
+
+export interface TradeInput {
+  index: number;
+  price: number;
+  side: 'buy' | 'sell';
+  label: string;
 }
 
 /** Whether the asset chart draws hourly bars with these choices. */
@@ -592,12 +611,25 @@ export function fullAssetModel(days: readonly DailyClose[], o: FullAssetOptions)
   };
   addIndicators(main, panes, legend, o.indicators, () => priceBars, palette);
   const markers = o.events?.length ? eventMarkers(eventsOn(grid, o.events), palette) : undefined;
+  const trades: TradeMark[] = [];
+  for (const t of o.trades ?? []) {
+    const index = grid.pointOf(t.index);
+    if (index < 0 || !(t.price > 0)) continue;
+    trades.push({
+      index,
+      price: t.price,
+      side: t.side,
+      label: t.label,
+      color: t.side === 'buy' ? palette.events.buy : palette.events.sell,
+    });
+  }
   return {
     model: {
       times: grid.times,
       interval: bars ? 'intraday' : 'day',
       panes,
       markers,
+      trades: trades.length ? trades : undefined,
       ahead: aheadOf(panes, grid.times.length),
     },
     type,

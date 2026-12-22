@@ -30,7 +30,7 @@ import {
 import { placeMarkers } from '../core/markers';
 import { yToValue } from '../core/scale';
 import { pickTicks, type TimeMarks } from '../core/timeAxis';
-import type { ChartModel, Pane, Rect, Series, Viewport } from '../core/types';
+import type { ChartModel, Pane, Rect, Series, TradeMark, Viewport } from '../core/types';
 import { xOf } from '../core/viewport';
 import { drawDrawings, type DrawingsFrame } from './drawLayer';
 import { MARKER_GAP, type ChartLayout } from './layout';
@@ -72,6 +72,8 @@ export interface Frame {
   drawings?: DrawingsFrame;
   /** One device pixel in drawing units (1 / pixel ratio); 1 when unknown. */
   hairline?: number;
+  /** Value axes stretched by a finger, by pane id (`paneScale`'s zoom; missing: automatic). */
+  zoom?: Record<string, number>;
 }
 
 // ── Series ────────────────────────────────────────────────────────────────────
@@ -288,6 +290,51 @@ function lastFinite(values: readonly number[]): number {
   return -1;
 }
 
+/**
+ * Purchases and sales at their prices: a faint dashed line down the pane at the time, a dot at
+ * the price and a tag ("A 10") above a purchase, below a sale.
+ */
+function drawTrades(
+  canvas: SkCanvas,
+  trades: readonly TradeMark[],
+  frame: Frame,
+  plot: Rect,
+  s: PaneScale,
+) {
+  'worklet';
+  const { theme, bold, vp } = frame;
+  canvas.save();
+  canvas.clipRect(Skia.XYWHRect(plot.x, plot.y, plot.width, plot.height), ClipOp.Intersect, true);
+  for (const t of trades) {
+    const x = xOf(t.index, vp, plot);
+    if (x < plot.x - 40 || x > plot.x + plot.width + 40) continue;
+    const y = yOf(t.price, s);
+    const guide = stroke(t.color, 1, [2, 4]);
+    guide.setAlphaf(0.55);
+    canvas.drawLine(x, plot.y, x, plot.y + plot.height, guide);
+    canvas.drawCircle(x, y, 6.5, fill(theme.surface));
+    canvas.drawCircle(x, y, 4.5, fill(t.color));
+    // The tag, with a short stem to the dot.
+    const up = t.side === 'buy';
+    const h = bold.getSize() + 7;
+    const w = textWidth(bold, t.label) + 10;
+    let cy = up ? y - 10 - h / 2 : y + 10 + h / 2;
+    if (cy - h / 2 < plot.y) cy = y + 10 + h / 2;
+    if (cy + h / 2 > plot.y + plot.height) cy = y - 10 - h / 2;
+    const left = Math.max(plot.x + 2, Math.min(plot.x + plot.width - w - 2, x - w / 2));
+    canvas.drawLine(x, y, x, cy, stroke(t.color, 1));
+    canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(left, cy - h / 2, w, h), 4, 4), fill(t.color));
+    canvas.drawText(
+      t.label,
+      left + 5,
+      cy + bold.getSize() * 0.36,
+      fill(textOn(t.color, theme)),
+      bold,
+    );
+  }
+  canvas.restore();
+}
+
 // ── The chart ─────────────────────────────────────────────────────────────────
 
 function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain: boolean) {
@@ -302,6 +349,7 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
     plot.height,
     isMain ? frame.padTop : 6,
     isMain ? frame.padBottom : 4,
+    frame.zoom?.[pane.id] ?? 1,
   );
   const axisX = layout.plotX + layout.plotWidth;
 
@@ -408,6 +456,8 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
       const v = high ? highs[i] : lows[i];
       const x = xOf(i, frame.vp, plot);
       const y = yOf(v, s);
+      // A stretched axis can push the point out of the pane.
+      if (y < plot.y || y > plot.y + plot.height) continue;
       const text = `${high ? frame.highWord : frame.lowWord} ${labelOf(v, pane, s)} · ${frame.marks.short[i]}`;
       const w = textWidth(font, text) + 12;
       const ty = high ? y - 9 : y + 9 + font.getSize() * 0.7;
@@ -552,6 +602,9 @@ export function drawChart(canvas: SkCanvas, frame: Frame) {
 
   const first = model.panes[0]?.series[0];
   const mainScale = scales[0];
+  if (model.trades && model.trades.length > 0 && mainScale) {
+    drawTrades(canvas, model.trades, frame, main, mainScale);
+  }
   if (frame.drawings && mainScale) {
     drawDrawings(
       canvas,
@@ -583,7 +636,10 @@ export function drawChart(canvas: SkCanvas, frame: Frame) {
   if (frame.cross >= 0 && frame.cross < count && first && mainScale) {
     const i = frame.cross;
     const x = xOf(i, frame.vp, main);
-    const dash = stroke(theme.crosshair, 1, [3, 4]);
+    const look = theme.cross;
+    const dash = look
+      ? stroke(look.color, look.width, look.dash ?? undefined)
+      : stroke(theme.crosshair, 1, [3, 4]);
     canvas.drawLine(x, plotAll.y, x, plotAll.y + plotAll.height, dash);
     const values = readValues(first);
     const v = values[i];
@@ -591,8 +647,11 @@ export function drawChart(canvas: SkCanvas, frame: Frame) {
       const y = yOf(v, mainScale);
       canvas.drawLine(main.x, y, main.x + main.width, y, dash);
       const c = colorAt(first, i);
-      canvas.drawCircle(x, y, 8, fill(theme.surface));
-      canvas.drawCircle(x, y, 5, fill(c));
+      const dot = look ? look.dot : 5;
+      if (dot > 0) {
+        canvas.drawCircle(x, y, dot + Math.max(1.5, dot * 0.55), fill(theme.surface));
+        canvas.drawCircle(x, y, dot, fill(c));
+      }
       pill(
         canvas,
         labelOf(v, model.panes[0], mainScale),
@@ -614,7 +673,8 @@ export function drawChart(canvas: SkCanvas, frame: Frame) {
       const pv = readValues(series)[i];
       if (!(pv === pv)) return;
       const py = yOf(pv, scales[k]);
-      canvas.drawCircle(x, py, 3.5, fill(colorAt(series, i)));
+      const pdot = look ? Math.min(look.dot, 3.5) : 3.5;
+      if (pdot > 0) canvas.drawCircle(x, py, pdot, fill(colorAt(series, i)));
       pill(
         canvas,
         labelOf(pv, pane, scales[k]),

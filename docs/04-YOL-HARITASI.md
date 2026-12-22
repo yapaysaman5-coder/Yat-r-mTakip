@@ -305,6 +305,8 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Göstergeler (21 Aralık 2026): 28 gösterge, Pine kaynaklarından satır satır ve bağımsız bir Pine emülatörüyle doğrulanmış. MavilimW ailesi (MavilimW, MavW Ortalamaları, A2MK, TrendStop), Anıl Özekşi ve Kıvanç Özbilgiç (OTT, MOST, HOTT · LOTT, AlphaTrend, SuperTrend, T3, izleyen stop), ortalamalar, Bollinger, Keltner, Donchian, Ichimoku bulutu, SAR, RSI, MACD, Stokastik, Stokastik RSI, ADX · DMI, CCI, Williams %R, ATR; değerli lejant, ayar sayfası, arama, favoriler
 - [x] Binance'te olmayan coinler için KuCoin, Gate, MEXC (21 Aralık 2026): borsa CoinGecko'dan haftada bir bulunur, hacme göre sıralanır; gerçek fitilli saatlik mumlar, İstanbul günü geçmişi, donmuş pariteyi atlama
 - [x] Alt panel yeniden: büyük düğmeler (Görünüm, Ölçek, Gösterge, Favoriler, Cetvel, Çiz), açılan kartlar, katlanır; son fiyat soluk kesik çizgi
+- [x] Grafik iyileştirmeleri (22 Aralık 2026): büyük düğmeli çizim paneli; artı imleci ayarları (çizgi tipi, kalınlık, nokta, renk); değer ve zaman eksenini sürükleyerek ölçekleme (gösterge panelleri dahil, çift dokunuşla otomatiğe dönüş); açılır kapanır üst bilgi; maliyete dokununca alış ve satışlar tarih ve fiyatlarıyla grafikte
+- [ ] MATEA göstergesi (Pine kaynağı bekleniyor)
 - [ ] Hacim verisi (VWAP, MFI, OBV; TrendStop VWAP modu, AlphaTrend MFI modu için)
 
 ## Portföy Haberleri ✅ (21 Aralık 2026)

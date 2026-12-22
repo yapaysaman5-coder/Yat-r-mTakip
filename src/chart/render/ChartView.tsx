@@ -8,7 +8,9 @@
  *   finger lifts, so it can be read without the hand in the way.
  * - `navigate` (full screen): one finger moves the window (with momentum), two fingers zoom
  *   about the fingers, a long press brings up the crosshair (dragging then moves it), the
- *   ruler measures, a tap clears and a double tap shows everything.
+ *   ruler measures, a tap clears and a double tap shows everything. Dragging a value axis up
+ *   or down stretches or squeezes that pane's scale, dragging the time axis sideways zooms
+ *   about the right edge; a double tap on a value axis gives it back its automatic scale.
  *
  * The data reaches the UI thread once per change; while fingers move nothing waits for
  * JavaScript. The parent hears about readings only when the point under the finger changes.
@@ -97,6 +99,8 @@ export interface ChartViewProps {
   onSelection: (s: ChartSelection) => void;
   /** A record badge was tapped: the ids of the markers under it. */
   onMarkers?: (ids: string[]) => void;
+  /** A labelled line (the cost) or its tag on the value axis was tapped (navigate mode). */
+  onLine?: (id: string) => void;
   /** The window moved (navigate mode; at most every ~100 ms). */
   onViewport?: (vp: Viewport) => void;
   layout?: Partial<LayoutOptions>;
@@ -197,6 +201,7 @@ export function ChartView({
   selection,
   onSelection,
   onMarkers,
+  onLine,
   onViewport,
   layout: layoutProp,
   highWord = 'En yüksek',
@@ -241,6 +246,12 @@ export function ChartView({
   const decayFrom = useSharedValue(0);
   const decaying = useSharedValue(false);
   const gestureOn = useSharedValue(false);
+  // Axes dragged by a finger: each pane's value-axis zoom (by pane id), and what the finger is
+  // dragging (0 nothing, 1 a value axis, 2 the time axis).
+  const zoomSV = useSharedValue<Record<string, number>>({});
+  const axisMode = useSharedValue(0);
+  const axisPane = useSharedValue('');
+  const axisStart = useSharedValue(1);
   // Drawings: the list (edited here while a finger moves), the selected one, the tool, and
   // what the finger is doing to them (0 nothing, 1 a handle, 2 the body, 3 a new drawing).
   const drawingsOn = !!drawings && mode === 'navigate';
@@ -288,6 +299,7 @@ export function ChartView({
           cancelAnimation(decayFrom);
           decaying.set(false);
           vp.set(start);
+          zoomSV.set({});
         } else if (inspect) vp.set(fitAll(lim));
         else {
           const v = vp.get();
@@ -346,6 +358,7 @@ export function ChartView({
     width,
     onSelection,
     onMarkers,
+    onLine,
     onDrawingSelect,
     onDrawingCommit,
     onViewport,
@@ -356,6 +369,7 @@ export function ChartView({
       width,
       onSelection,
       onMarkers,
+      onLine,
       onDrawingSelect,
       onDrawingCommit,
       onViewport,
@@ -415,6 +429,12 @@ export function ChartView({
     if (c >= 0 || (a >= 0 && b >= 0)) haptics.selection();
   };
 
+  const tapLine = (id: string) => {
+    haptics.selection();
+    latest.current.onLine?.(id);
+  };
+  const linesOn = !!onLine;
+
   const tapMarkers = (x: number) => {
     const { model: m, width: w, onMarkers: on } = latest.current;
     if (!on || !m.markers?.length || w <= 0) return;
@@ -445,6 +465,7 @@ export function ChartView({
       plot.height,
       PAD_TOP,
       PAD_BOTTOM,
+      m.panes[0] ? (zoomSV.get()[m.panes[0].id] ?? 1) : 1,
     );
     return { times: m.times, vp: vp.get(), plot, s };
   };
@@ -483,6 +504,36 @@ export function ChartView({
   const newId = () => {
     'worklet';
     return `d${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  };
+
+  /** A labelled line of the main pane near a point: on its tag (the value axis) or itself. */
+  const lineAt = (x: number, y: number): string => {
+    'worklet';
+    const pane = modelSV.get().panes[0];
+    if (!pane?.lines?.length) return '';
+    const c = drawCtx();
+    const onAxis = x >= c.plot.x + c.plot.width;
+    for (const l of pane.lines) {
+      if (!l.label) continue;
+      const ly = yOf(l.value, c.s);
+      if (Math.abs(ly - y) <= (onAxis ? 13 : 8)) return l.id;
+    }
+    return '';
+  };
+
+  /** The axis under a point: 1 with the pane's id for a value axis, 2 for the time axis. */
+  const axisAt = (x: number, y: number): [number, string] => {
+    'worklet';
+    const { l } = plotOf();
+    const m = modelSV.get();
+    const right = l.plotX + l.plotWidth;
+    if (y >= l.markerY) return [2, ''];
+    if (x < right) return [0, ''];
+    for (let k = 0; k < l.panes.length; k++) {
+      const p = l.panes[k];
+      if (y >= p.y - 5 && y <= p.y + p.height + 5 && m.panes[k]) return [1, m.panes[k].id];
+    }
+    return [0, ''];
   };
 
   const setCross = (x: number) => {
@@ -572,6 +623,14 @@ export function ChartView({
       panStart.set(vp.get());
       editMode.set(0);
       editDraft.set(null);
+      axisMode.set(0);
+      const [axis, paneId] = axisAt(e.x, e.y);
+      if (axis !== 0) {
+        axisMode.set(axis);
+        axisPane.set(paneId);
+        axisStart.set(axis === 1 ? (zoomSV.get()[paneId] ?? 1) : 1);
+        return;
+      }
       if (drawingsOn) {
         const c = drawCtx();
         if (toolSV.get() !== '') {
@@ -599,6 +658,27 @@ export function ChartView({
     },
     onUpdate: (e) => {
       'worklet';
+      const axis = axisMode.get();
+      if (axis === 1) {
+        // Up stretches (a smaller range), down squeezes.
+        const z = Math.max(0.08, Math.min(12, axisStart.get() * Math.exp(e.translationY / 160)));
+        zoomSV.set({ ...zoomSV.get(), [axisPane.get()]: z });
+        return;
+      }
+      if (axis === 2) {
+        // Right spreads the bars apart, left fits more in; the right edge stays put.
+        const { plot } = plotOf();
+        vp.set(
+          zoomAt(
+            panStart.get(),
+            plot.x + plot.width,
+            Math.exp(e.translationX / 160),
+            plot,
+            limitsSV.get(),
+          ),
+        );
+        return;
+      }
       const edit = editMode.get();
       if (edit !== 0) {
         const c = drawCtx();
@@ -641,8 +721,8 @@ export function ChartView({
     },
     onDeactivate: (e) => {
       'worklet';
-      // A drawing being shaped has no momentum; the finalize below saves it.
-      if (editMode.get() !== 0) return;
+      // A drawing being shaped (or an axis) has no momentum; the finalize below saves it.
+      if (editMode.get() !== 0 || axisMode.get() !== 0) return;
       if (crossMode.get() || ruler) return;
       const { plot } = plotOf();
       const v = vp.get();
@@ -668,6 +748,7 @@ export function ChartView({
     },
     onFinalize: () => {
       'worklet';
+      axisMode.set(0);
       // Save what the finger shaped. A touch that never became a drag leaves nothing (the
       // tap handles it).
       const edit = editMode.get();
@@ -701,8 +782,9 @@ export function ChartView({
     maxDistance: 12,
     onActivate: (e) => {
       'worklet';
-      // A finger held on a drawing (or with a tool) is about to shape it, not to read.
-      if (editMode.get() !== 0) return;
+      // A finger held on a drawing (or with a tool) is about to shape it, not to read; one on
+      // an axis is about to drag it.
+      if (editMode.get() !== 0 || axisAt(e.x, e.y)[0] !== 0) return;
       crossMode.set(true);
       setCross(e.x);
     },
@@ -717,6 +799,17 @@ export function ChartView({
       if (l.markerY > 0 && e.y >= l.markerY && e.y < l.timeY && modelSV.get().markers?.length) {
         scheduleOnRN(tapMarkers, e.x);
         return;
+      }
+      // The cost line's tag on the axis (or the line, with no tool in hand).
+      if (linesOn && toolSV.get() === '') {
+        const onAxis = e.x >= plotOf().plot.x + plotOf().plot.width;
+        const id = lineAt(e.x, e.y);
+        const onDrawing =
+          drawingsOn && !!hitTest(drawingsSV.get(), selectedSV.get(), e.x, e.y, drawCtx());
+        if (id !== '' && (onAxis || !onDrawing)) {
+          scheduleOnRN(tapLine, id);
+          return;
+        }
       }
       if (drawingsOn) {
         const c = drawCtx();
@@ -750,11 +843,20 @@ export function ChartView({
   const navDoubleTap = useTapGesture({
     enabled: mode === 'navigate',
     numberOfTaps: 2,
-    onActivate: () => {
+    onActivate: (e) => {
       'worklet';
+      // On a value axis: that pane's automatic scale back. Elsewhere: everything in view.
+      const [axis, paneId] = axisAt(e.x, e.y);
+      if (axis === 1) {
+        const next = { ...zoomSV.get() };
+        delete next[paneId];
+        zoomSV.set(next);
+        return;
+      }
       cancelAnimation(decayFrom);
       decaying.set(false);
       vp.set(fitAll(limitsSV.get()));
+      zoomSV.set({});
     },
   });
 
@@ -787,6 +889,7 @@ export function ChartView({
           lowWord,
           verticalGrid,
           hairline,
+          zoom: zoomSV.get(),
           drawings: drawingsOn
             ? {
                 drawings: drawingsSV.get(),

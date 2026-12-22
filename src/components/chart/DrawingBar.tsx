@@ -10,6 +10,7 @@ import {
   ArrowRightToLine,
   ArrowUpDown,
   ArrowUpRight,
+  Check,
   Equal,
   Magnet,
   Minus,
@@ -89,7 +90,11 @@ export const DRAW_TOOLS: {
 
 export const toolOf = (kind: DrawingKind) => DRAW_TOOLS.find((t) => t.kind === kind)!;
 
-/** The tools row that takes the place of the chart tools while drawing. */
+/**
+ * The drawing tools, in place of the chart's dock while drawing: the tools as big buttons (as
+ * large as the dock's), and above them the magnet, clearing and "Bitti" as full-size pills.
+ * On its side the screen has little height: one row of pills.
+ */
 export function DrawToolbar({
   tool,
   onTool,
@@ -98,6 +103,7 @@ export function DrawToolbar({
   count,
   onClearAll,
   onDone,
+  landscape = false,
 }: {
   tool: DrawingKind | null;
   onTool: (k: DrawingKind | null) => void;
@@ -106,54 +112,197 @@ export function DrawToolbar({
   count: number;
   onClearAll: () => void;
   onDone: () => void;
+  landscape?: boolean;
 }) {
-  return (
-    <ScrollView
-      horizontal
-      style={{ flexGrow: 0, flexShrink: 0 }}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: space.xs, alignItems: 'center', paddingHorizontal: GUTTER }}>
-      <Chip size="sm" icon={X} label="Bitti" onPress={onDone} accessibilityLabel="Çizimi bitir" />
-      <Bar />
-      {DRAW_TOOLS.map((t) => (
-        <Chip
-          key={t.kind}
-          size="sm"
-          icon={t.icon}
-          label={t.label}
-          selected={tool === t.kind}
-          onPress={() => onTool(tool === t.kind ? null : t.kind)}
-          accessibilityLabel={`Çizim aracı: ${t.title}`}
-        />
-      ))}
-      <Bar />
-      <Chip
-        size="sm"
+  const { colors } = useTheme();
+  const pick = (k: DrawingKind) => onTool(tool === k ? null : k);
+  const actions = (
+    <>
+      <ActionPill
         icon={Magnet}
-        label="Mıknatıs"
-        selected={magnet}
+        label={magnet ? 'Mıknatıs açık' : 'Mıknatıs'}
+        active={magnet}
         onPress={() => onMagnet(!magnet)}
         accessibilityLabel={
           magnet ? 'Mıknatısı kapat' : 'Mıknatıs: mumların açılış, yüksek, düşük, kapanışına yapış'
         }
       />
       {count > 0 ? (
-        <Chip
-          size="sm"
+        <ActionPill
           icon={Trash2}
-          label={`Tümünü sil (${count})`}
+          label={`Sil (${count})`}
           onPress={onClearAll}
           accessibilityLabel={`Bu grafikteki ${count} çizimi sil`}
         />
       ) : null}
-    </ScrollView>
+    </>
+  );
+  const done = (
+    <ActionPill
+      icon={Check}
+      label="Bitti"
+      filled
+      onPress={onDone}
+      accessibilityLabel="Çizimi bitir"
+    />
+  );
+
+  if (landscape) {
+    return (
+      <ScrollView
+        horizontal
+        style={{ flexGrow: 0, flexShrink: 0 }}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: space.xs, alignItems: 'center', paddingHorizontal: GUTTER }}>
+        {done}
+        <Bar />
+        {DRAW_TOOLS.map((t) => (
+          <ActionPill
+            key={t.kind}
+            icon={t.icon}
+            label={t.label}
+            active={tool === t.kind}
+            onPress={() => pick(t.kind)}
+            accessibilityLabel={`Çizim aracı: ${t.title}`}
+          />
+        ))}
+        <Bar />
+        {actions}
+      </ScrollView>
+    );
+  }
+  return (
+    <View style={{ gap: space.sm, paddingHorizontal: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        <Text variant="overline" tone="secondary" style={{ flex: 1, paddingLeft: space.xs }}>
+          ÇİZİM ARAÇLARI
+        </Text>
+        {actions}
+        {done}
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          padding: space.xs,
+          gap: space.xs,
+          borderRadius: radius.md,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.border,
+        }}>
+        {DRAW_TOOLS.map((t) => (
+          <ToolButton
+            key={t.kind}
+            icon={t.icon}
+            label={t.label}
+            active={tool === t.kind}
+            onPress={() => pick(t.kind)}
+            accessibilityLabel={`Çizim aracı: ${t.title}`}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** A tool: a big target with its icon and name; the one in hand is filled. */
+function ToolButton({
+  icon: Icon,
+  label,
+  active,
+  onPress,
+  accessibilityLabel,
+}: {
+  icon: LucideIcon;
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+}) {
+  const { colors } = useTheme();
+  const fg = active ? colors.accent : colors.text;
+  return (
+    <PressableScale
+      onPress={onPress}
+      haptic="selection"
+      scaleTo={0.92}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={accessibilityLabel}
+      style={{
+        flex: 1,
+        minHeight: 64,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+        borderRadius: radius.sm,
+        borderWidth: 1.5,
+        borderColor: active ? colors.accent : 'transparent',
+        backgroundColor: active ? colors.accentSoft : colors.surfaceAlt,
+      }}>
+      <Icon size={24} color={fg} strokeWidth={2.2} />
+      <Text
+        variant="caption"
+        numberOfLines={1}
+        color={active ? colors.accent : colors.textSecondary}
+        style={{ fontSize: 12.5 }}>
+        {label}
+      </Text>
+    </PressableScale>
+  );
+}
+
+/** A full-height pill (40 pt) for the actions around the tools. */
+function ActionPill({
+  icon: Icon,
+  label,
+  active = false,
+  filled = false,
+  onPress,
+  accessibilityLabel,
+}: {
+  icon: LucideIcon;
+  label: string;
+  active?: boolean;
+  filled?: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+}) {
+  const { colors } = useTheme();
+  const fg = filled ? colors.textOnAccent : active ? colors.accent : colors.text;
+  return (
+    <PressableScale
+      onPress={onPress}
+      haptic="selection"
+      scaleTo={0.94}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={accessibilityLabel}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        height: 40,
+        paddingHorizontal: space.md,
+        borderRadius: radius.pill,
+        backgroundColor: filled
+          ? colors.ctaGradient[0]
+          : active
+            ? colors.accentSoft
+            : colors.surfaceAlt,
+      }}>
+      <Icon size={18} color={fg} strokeWidth={2.3} />
+      <Text variant="subhead" color={fg}>
+        {label}
+      </Text>
+    </PressableScale>
   );
 }
 
 function Bar() {
   const { colors } = useTheme();
   return (
-    <View style={{ width: 1, height: 18, backgroundColor: colors.border, marginHorizontal: 2 }} />
+    <View style={{ width: 1, height: 24, backgroundColor: colors.border, marginHorizontal: 2 }} />
   );
 }
 

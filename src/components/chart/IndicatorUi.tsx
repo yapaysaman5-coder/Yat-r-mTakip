@@ -80,10 +80,13 @@ export function ChartLegend({
   items,
   at,
   onPress,
+  actions,
 }: {
   items: LegendItem[];
   at: number;
   onPress: (choice: IndicatorChoice) => void;
+  /** Items that do something when tapped (the cost line shows the trades), by item id. */
+  actions?: Record<string, { on: boolean; onLabel: string; hint: string; onPress: () => void }>;
 }) {
   const { colors } = useTheme();
   if (items.length === 0) return null;
@@ -107,8 +110,11 @@ export function ChartLegend({
                 borderColor: l.color,
               }}
             />
-            <Text variant="caption" tone="secondary">
-              {l.name}
+            <Text
+              variant="caption"
+              tone={actions?.[l.id]?.on ? undefined : 'secondary'}
+              color={actions?.[l.id]?.on ? colors.accent : undefined}>
+              {actions?.[l.id]?.on ? actions[l.id].onLabel : l.name}
             </Text>
             {l.read && l.format
               ? l.read
@@ -130,6 +136,26 @@ export function ChartLegend({
           borderRadius: radius.pill,
           backgroundColor: l.choice ? colors.surfaceAlt : 'transparent',
         };
+        const action = actions?.[l.id];
+        if (action) {
+          return (
+            <PressableScale
+              key={l.id}
+              onPress={action.onPress}
+              haptic="selection"
+              accessibilityRole="button"
+              accessibilityState={{ selected: action.on }}
+              accessibilityLabel={l.name}
+              accessibilityHint={action.hint}
+              style={{
+                ...style,
+                paddingHorizontal: space.sm,
+                backgroundColor: action.on ? colors.accentSoft : colors.surfaceAlt,
+              }}>
+              {body}
+            </PressableScale>
+          );
+        }
         return l.choice ? (
           <PressableScale
             key={l.id}

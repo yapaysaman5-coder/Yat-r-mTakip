@@ -173,6 +173,16 @@ export interface Marker {
   priority: number;
 }
 
+/** A purchase or sale drawn at its price on the main pane (the cost line tapped). */
+export interface TradeMark {
+  index: number;
+  price: number;
+  side: 'buy' | 'sell';
+  color: string;
+  /** Short words next to the point ("A 10"). */
+  label: string;
+}
+
 /** Everything the engine needs to draw a chart. */
 export interface ChartModel {
   /** Epoch ms of each point, ascending. */
@@ -180,6 +190,8 @@ export interface ChartModel {
   interval: Interval;
   panes: Pane[];
   markers?: Marker[];
+  /** Purchases and sales at their prices on the main pane (shown on request). */
+  trades?: TradeMark[];
   /** Points some series reach past the last time (Ichimoku's cloud, drawn ahead). */
   ahead?: number;
 }
