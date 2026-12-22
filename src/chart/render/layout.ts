@@ -36,6 +36,8 @@ export function layoutChart(
   width: number,
   height: number,
   o: LayoutOptions,
+  /** Pane heights changed by a finger (the gap between two dragged), by pane id. */
+  weights?: Record<string, number>,
 ): ChartLayout {
   'worklet';
   const lane = model.markers && model.markers.length > 0 ? o.markerLane : 0;
@@ -47,11 +49,12 @@ export function layoutChart(
     height - o.top - o.timeAxis - lane - o.paneGap * Math.max(0, paneCount - 1),
   );
   let total = 0;
-  for (const p of model.panes) total += p.weight;
+  const weightOf = (p: { id: string; weight: number }) => weights?.[p.id] ?? p.weight;
+  for (const p of model.panes) total += weightOf(p);
   const panes: Rect[] = [];
   let y = o.top;
   for (const p of model.panes) {
-    const h = (available * p.weight) / (total || 1);
+    const h = (available * weightOf(p)) / (total || 1);
     panes.push({ x: plotX, y, width: plotWidth, height: h });
     y += h + o.paneGap;
   }
@@ -116,4 +119,44 @@ export function axisWidthFor(
   }
   // Pill padding (10) and a little air on both sides.
   return Math.max(min, Math.min(max, Math.ceil(widest + 18)));
+}
+
+/** Room a finger has to grab the gap between two panes (pixels each side of its middle). */
+export const GAP_GRAB = 14;
+/** The least height a pane keeps when its border is dragged. */
+const MIN_PANE = 36;
+
+/** The gap under a point: k for the gap below pane k, −1 for none. */
+export function gapAt(l: ChartLayout, y: number): number {
+  'worklet';
+  for (let k = 0; k + 1 < l.panes.length; k++) {
+    const mid = (l.panes[k].y + l.panes[k].height + l.panes[k + 1].y) / 2;
+    if (Math.abs(y - mid) <= GAP_GRAB) return k;
+  }
+  return -1;
+}
+
+/**
+ * The panes' weights after the gap below pane k moved `dy` pixels (down: the upper pane grows,
+ * the lower one shrinks). Only those two change; each keeps at least `MIN_PANE` pixels.
+ */
+export function dragGap(
+  model: ChartModel,
+  l: ChartLayout,
+  start: Record<string, number>,
+  k: number,
+  dy: number,
+): Record<string, number> {
+  'worklet';
+  const a = model.panes[k];
+  const b = model.panes[k + 1];
+  if (!a || !b) return start;
+  const wa = start[a.id] ?? a.weight;
+  const wb = start[b.id] ?? b.weight;
+  const ha = l.panes[k].height;
+  const hb = l.panes[k + 1].height;
+  const per = ha > 0 ? wa / ha : 0; // weight per pixel
+  if (!(per > 0)) return start;
+  const move = Math.max(MIN_PANE - ha, Math.min(hb - MIN_PANE, dy));
+  return { ...start, [a.id]: wa + move * per, [b.id]: wb - move * per };
 }

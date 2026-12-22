@@ -9,6 +9,7 @@ import { ClipOp, Skia, type SkCanvas, type SkFont } from '@shopify/react-native-
 import {
   channelOf,
   handlesOf,
+  drawingWidth,
   indexOfTime,
   lineYAt,
   positionBox,
@@ -129,7 +130,7 @@ function drawShape(
   selected: boolean,
 ) {
   'worklet';
-  const width = selected ? 2.2 : 1.7;
+  const width = drawingWidth(d, selected);
   if (d.kind === 'watch') {
     // A faint cross at the moment and price it was put on the watchlist; picked, it is solid
     // and a dashed line runs through its price, to read the price against it.
@@ -182,9 +183,11 @@ function drawShape(
   };
   zone(b.entry, b.target, theme.profit, 0.13);
   zone(b.entry, b.stop, theme.loss, 0.13);
-  canvas.drawLine(b.x0, b.target, b.x1, b.target, stroke(theme.profit, 1.2));
-  canvas.drawLine(b.x0, b.stop, b.x1, b.stop, stroke(theme.loss, 1.2));
-  canvas.drawLine(b.x0, b.entry, b.x1, b.entry, stroke(theme.crosshair, 1.4));
+  // The levels follow the chosen thickness (normal: 1.2 and 1.4 as before).
+  const lw = drawingWidth(d, false) / 1.7;
+  canvas.drawLine(b.x0, b.target, b.x1, b.target, stroke(theme.profit, 1.2 * lw));
+  canvas.drawLine(b.x0, b.stop, b.x1, b.stop, stroke(theme.loss, 1.2 * lw));
+  canvas.drawLine(b.x0, b.entry, b.x1, b.entry, stroke(theme.crosshair, 1.4 * lw));
 
   // What the price did: the path from the entry to where it was decided, a darker zone up to it.
   const out = positionOutcome(d, c.times, prices);

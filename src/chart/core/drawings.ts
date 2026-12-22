@@ -56,7 +56,16 @@ export interface Drawing {
   color: number;
   /** Trend line and channel: carry on to the right edge. */
   extend?: boolean;
+  /** Line thickness: 1 thin, 2 normal (when absent), 3 thick. */
+  width?: 1 | 2 | 3;
   createdAt: number;
+}
+
+/** A drawing's line width in pixels (a little heavier while it is selected). */
+export function drawingWidth(d: Pick<Drawing, 'width'>, selected: boolean): number {
+  'worklet';
+  const base = d.width === 1 ? 1.1 : d.width === 3 ? 2.8 : 1.7;
+  return selected ? base + 0.5 : base;
 }
 
 /** What the geometry needs from the chart. */
@@ -672,6 +681,7 @@ export function cleanDrawings(value: unknown): Drawing[] {
       ...(position && finite(d.qty) && d.qty > 0 ? { qty: d.qty } : {}),
       color: finite(d.color) ? Math.max(0, Math.floor(d.color)) : 0,
       ...(d.extend === true ? { extend: true } : {}),
+      ...(d.width === 1 || d.width === 3 ? { width: d.width } : {}),
       createdAt: finite(d.createdAt) ? d.createdAt : 0,
     });
   }

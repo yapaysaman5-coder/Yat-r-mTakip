@@ -4,6 +4,7 @@ import {
   anchorAt,
   channelOf,
   cleanDrawings,
+  drawingWidth,
   flipped,
   hitBody,
   hitHandle,
@@ -318,6 +319,27 @@ describe('stored drawings', () => {
       createdAt: 0,
     });
     expect(cleanDrawings({})).toEqual([]);
+  });
+
+  it('keeps a chosen thickness and drops a made-up one', () => {
+    const base = {
+      id: 'w',
+      kind: 'hline',
+      points: [{ t: 1, p: 5 }],
+      color: 0,
+      createdAt: 0,
+    };
+    const [thick, odd, thin] = cleanDrawings([
+      { ...base, width: 3 },
+      { ...base, id: 'x', width: 9 },
+      { ...base, id: 'y', width: 1 },
+    ]);
+    expect(thick.width).toBe(3);
+    expect(odd.width).toBeUndefined();
+    expect(thin.width).toBe(1);
+    expect(drawingWidth({}, false)).toBe(1.7);
+    expect(drawingWidth({ width: 1 }, false)).toBeLessThan(drawingWidth({}, false));
+    expect(drawingWidth({ width: 3 }, true)).toBeGreaterThan(drawingWidth({ width: 3 }, false));
   });
 });
 

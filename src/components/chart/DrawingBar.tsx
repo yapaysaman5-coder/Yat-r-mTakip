@@ -455,6 +455,42 @@ export function DrawingPanel({
             <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c }} />
           </PressableScale>
         ))}
+        <View
+          style={{ width: 1, height: 22, backgroundColor: colors.border, marginHorizontal: 2 }}
+        />
+        {WIDTHS.map((w) => {
+          const on = (drawing.width ?? 2) === w.value;
+          return (
+            <PressableScale
+              key={w.value}
+              onPress={() =>
+                onChange(
+                  w.value === 2 ? { ...drawing, width: undefined } : { ...drawing, width: w.value },
+                )
+              }
+              haptic="selection"
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`Kalınlık: ${w.label}`}
+              style={{
+                width: 34,
+                height: 28,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: on ? colors.accentSoft : colors.surfaceAlt,
+              }}>
+              <View
+                style={{
+                  width: 16,
+                  height: w.px,
+                  borderRadius: w.px,
+                  backgroundColor: on ? colors.accent : colors.textSecondary,
+                }}
+              />
+            </PressableScale>
+          );
+        })}
         {line ? (
           <Chip
             size="sm"
@@ -486,6 +522,12 @@ export function DrawingPanel({
     </View>
   );
 }
+
+const WIDTHS: { value: 1 | 2 | 3; label: string; px: number }[] = [
+  { value: 1, label: 'İnce', px: 1.5 },
+  { value: 2, label: 'Orta', px: 2.5 },
+  { value: 3, label: 'Kalın', px: 4 },
+];
 
 /** One measure of a position: its name, price, change and money. */
 function Measure({

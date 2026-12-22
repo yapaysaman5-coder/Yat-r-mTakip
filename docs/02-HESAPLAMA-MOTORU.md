@@ -905,6 +905,14 @@ Testler: `src/chart/__tests__/axes.test.ts`.
   otomatik aralık yeniden hesaplanır, çarpan korunur. Yeni veri ya da çift dokunuş sıfırlar.
 - Zaman ekseni: pencere, sağ kenar sabit kalacak şekilde `e^(Δx / 160)` oranında yakınlaşır
   (sağa = daha az mum).
+- **Oynak hareket:** çarpandan sonra aralık kendi genişliğinin `k` katı kadar kaydırılır:
+  `[min + k·(max − min), max + k·(max − min)]` (log ölçekte logaritmalar üzerinde). Parmak `Δy`
+  piksel inince `k = k₀ + Δy / panel yüksekliği`; yani çizgi parmakla aynı mesafeyi iner.
+  `k` panel kimliğine göre saklanır; çift dokunuş, Sabit'e dönüş ya da yeni veri sıfırlar.
+- **Panel yükseklikleri:** kullanılabilir yükseklik panellerin ağırlıkları oranında paylaşılır
+  (ana grafik 1, gösterge 0,3). Ayırıcı `Δy` piksel çekilince yalnızca iki komşu panel değişir:
+  `w_üst += Δy · w_üst / h_üst`, `w_alt −= aynı miktar`; `Δy`, iki panel de en az 36 piksel
+  kalacak şekilde sınırlanır (`dragGap`, `src/chart/render/layout.ts`).
 
 **İşlem işaretleri:** Maliyete dokununca her alış ve satış, kaydın zamanının düştüğü mumda
 (gün, hafta, ay ya da saatlik çubuk; rozetlerle aynı kural) ve **işlem fiyatında** çizilir.

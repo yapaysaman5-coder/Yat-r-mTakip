@@ -39,6 +39,10 @@ export function ChartSettingsSheet({
   const { colors } = useTheme();
   const prefs = useSettings((s) => s.chartCrosshair) ?? DEFAULT_CROSSHAIR;
   const set = useSettings((s) => s.setChartCrosshair);
+  const freeMove = useSettings((s) => s.chartFreeMove) ?? false;
+  const setFreeMove = useSettings((s) => s.setChartFreeMove);
+  const clearWeights = useSettings((s) => s.clearChartPaneWeights);
+  const weights = useSettings((s) => s.chartPaneWeights) ?? {};
   const look = crossPaint(prefs, { auto: colors.textSecondary, palette });
   const [w, setW] = useState(0);
 
@@ -53,8 +57,42 @@ export function ChartSettingsSheet({
   const swatches = [-1, ...palette.map((_, i) => i)];
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Grafik ayarları" subtitle="Artı imleci">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Grafik ayarları"
+      subtitle="Hareket, paneller ve artı imleci">
       <View style={{ gap: space.lg }}>
+        <Group title="Grafik hareketi">
+          <Chip
+            label="Sabit"
+            selected={!freeMove}
+            onPress={() => setFreeMove(false)}
+            accessibilityLabel="Grafik hareketi: sabit, yalnızca sağa sola; dikey ölçek otomatik"
+          />
+          <Chip
+            label="Oynak"
+            selected={freeMove}
+            onPress={() => setFreeMove(true)}
+            accessibilityLabel="Grafik hareketi: oynak, parmakla her yöne"
+          />
+        </Group>
+        <Text variant="footnote" tone="secondary" style={{ marginTop: -space.sm }}>
+          {freeMove
+            ? 'Oynak: grafiği ve alttaki göstergeleri parmakla sağa sola ve yukarı aşağı taşırsın; her panel ayrı kayar. Grafiğe çift dokunmak hepsini yeniden ortalar.'
+            : 'Sabit: parmak yalnızca sağa sola kaydırır; her panel dikeyde kendi verisine oturur.'}
+        </Text>
+        {Object.keys(weights).length > 0 ? (
+          <Button
+            label="Panel yüksekliklerini sıfırla"
+            variant="secondary"
+            fullWidth
+            onPress={clearWeights}
+          />
+        ) : null}
+        <Text variant="overline" tone="secondary">
+          ARTI İMLECİ
+        </Text>
         <View
           onLayout={(e: LayoutChangeEvent) => setW(Math.floor(e.nativeEvent.layout.width))}
           style={{

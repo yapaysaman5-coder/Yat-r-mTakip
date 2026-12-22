@@ -124,7 +124,9 @@ export function labelOf(v: number, pane: Pane, s: PaneScale): string {
  *
  * `zoom` stretches or squeezes that range about its middle (the value axis dragged): 0.5 shows
  * half the range (the moves look twice as tall), 2 twice the range. The range still follows the
- * window as it moves; 1 is the automatic scale.
+ * window as it moves; 1 is the automatic scale. `shift` then moves the range up or down by
+ * that share of itself (the chart dragged vertically in free mode): 0.25 shows a quarter of a
+ * screen higher values, so the line moves down.
  */
 export function paneScale(
   pane: Pane,
@@ -135,6 +137,7 @@ export function paneScale(
   padTop: number,
   padBottom: number,
   zoom = 1,
+  shift = 0,
 ): PaneScale {
   'worklet';
   const [a, b] = visibleIndices(vp, count);
@@ -213,6 +216,18 @@ export function paneScale(
       const half = ((max - min) / 2) * zoom;
       min = mid - half;
       max = mid + half;
+    }
+  }
+  if (shift !== 0 && isNum(shift)) {
+    if (log) {
+      const la = Math.log(min);
+      const d = (Math.log(max) - la) * shift;
+      min = Math.exp(la + d);
+      max = Math.exp(Math.log(max) + d);
+    } else {
+      const d = (max - min) * shift;
+      min += d;
+      max += d;
     }
   }
   const pctBase = isRelative(pane) ? firstVisible(pane, vp, count) : 0;

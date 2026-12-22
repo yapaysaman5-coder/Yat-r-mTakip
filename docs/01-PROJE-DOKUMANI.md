@@ -806,7 +806,7 @@ birimi ile aynı ayar; son seçim hatırlanır).
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
 [onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27; alt panel ve
-göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43–44).
+göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43–44; oynak hareket, panel ayırıcısı ve çizim kalınlığı 45–48).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
@@ -816,12 +816,23 @@ göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36�
   mumları açar, **sola** sürüklemek daha çok mum sığdırır (sağ kenar yerinde kalır). Eksene
   **çift dokunmak** o panelin otomatik ölçeğine döner; grafiğin içine çift dokunmak her şeyi
   sıfırlar. Açılmış ölçek pencereyle birlikte kaymaya devam eder.
+- **Grafik hareketi: Sabit / Oynak (22 Aralık 2026):** Grafik ayarlarından seçilir, bütün
+  panellere birlikte uygulanır ve hatırlanır. **Sabit** (varsayılan): tek parmak yalnızca sağa
+  sola kaydırır, her panel dikeyde kendi verisine oturur. **Oynak**: tek parmak mumları sağa
+  sola **ve yukarı aşağı** taşır; parmağın altındaki panel (ana grafik ya da alttaki bir
+  gösterge) ayrı kayar ve bırakıldığı yerde kalır. Panele çift dokunmak (ya da değer eksenine
+  çift dokunmak) onu yeniden ortalar. Sabit'e dönmek bütün kaydırmaları sıfırlar.
+- **Panel ayırıcısı:** Ana grafikle alttaki gösterge arasındaki (ya da iki gösterge arasındaki)
+  kısa çizgili boşluk tutulup **yukarı aşağı** çekilince iki panelin yüksekliği değişir; her
+  panel en az 36 piksel kalır. Yükseklikler gösterge türüne göre hatırlanır; Grafik
+  ayarlarındaki **Panel yüksekliklerini sıfırla** varsayılana döner.
 - **Üst bilgi:** Seçim yokken görünen dönemin değişimi (gün sayısı, en derin düşüş). Basılı
   tutunca o noktanın değeri, pencere başından değişimi; mumda açılış, en yüksek, en düşük,
   kapanış. Üst bilgiye ya da sağdaki ⌃ düğmesine dokunmak onu **tek satıra indirir**: yalnızca
   ad, fiyat ve değişim rozetleri kalır, tarih, açıklama satırı ve lejant gizlenir; ⌄ geri açar
   (hatırlanır).
-- **Grafik ayarları (⚙ başlıkta):** Artı imlecinin çizgisi (kısa kesik, uzun kesik, noktalı,
+- **Grafik ayarları (⚙ başlıkta):** Grafik hareketi (Sabit / Oynak), panel yüksekliklerini
+  sıfırlama ve artı imlecinin çizgisi (kısa kesik, uzun kesik, noktalı,
   düz), kalınlığı (ince, orta, kalın), kesişim noktası (yok, küçük, orta, büyük; varsayılan
   küçük) ve rengi (otomatik ya da 5 renk); canlı önizlemeli. Bütün tam ekran grafiklerde
   geçerlidir ve hatırlanır.
@@ -857,6 +868,9 @@ Varlık grafiğinde alt paneldeki **Çiz** ile açılır. Önizleme: 21–27, 42
 **Çizim paneli (22 Aralık 2026):** Alt panelin yerine gelir. Beş araç alt panel düğmeleri
 büyüklüğünde, simgeli ve adlı düğmelerdir (seçili olan renkli çerçeveli); üstteki satırda
 **Mıknatıs**, **Sil (n)** ve **Bitti** tam boy haplardır. Yatay ekranda hepsi tek satırdır.
+Seçili çizimin panelinde renklerin yanında **kalınlık** seçilir: ince, orta (varsayılan), kalın;
+yatay, trend, kanal ve pozisyon çizgilerinin hepsine uygulanır, çizimle birlikte saklanır ve
+yedeğe girer.
 
 | Araç | Ne yapar | Okunanlar |
 |---|---|---|

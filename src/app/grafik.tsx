@@ -120,6 +120,7 @@ import {
 } from '@/utils/format';
 
 const NO_DRAWINGS: Drawing[] = [];
+const NO_WEIGHTS: Record<string, number> = {};
 
 /** The asset chart's drawings (§6.17.1): kept per asset, the screen edits them. */
 interface DrawSetup {
@@ -945,6 +946,9 @@ function FullLayout({
   const crosshair = useSettings((s) => s.chartCrosshair) ?? DEFAULT_CROSSHAIR;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const infoOpen = useSettings((s) => s.chartInfoOpen) ?? true;
+  const freeMove = useSettings((s) => s.chartFreeMove) ?? false;
+  const paneWeights = useSettings((s) => s.chartPaneWeights) ?? NO_WEIGHTS;
+  const setPaneWeights = useSettings((s) => s.setChartPaneWeights);
   const setInfoOpen = useSettings((s) => s.setChartInfoOpen);
   // Dots and badges sit on the screen background here, not on a card.
   const base = chartTheme(colors, dark);
@@ -1193,6 +1197,9 @@ function FullLayout({
             onSelection={(s) => setSelState({ key: dataKey, sel: s })}
             onMarkers={onMarkers}
             onLine={onLine}
+            freeMove={freeMove}
+            paneWeights={paneWeights}
+            onPaneWeights={setPaneWeights}
             onViewport={setVp}
             drawings={draw ? onChart : undefined}
             tool={tool}
@@ -1209,7 +1216,9 @@ function FullLayout({
                 ? toolOf(tool).hint
                 : ruler
                   ? 'Tek parmakla iki nokta arasını ölç.'
-                  : 'Kaydırarak geçmişe git, iki parmakla yakınlaştır, basılı tutarak oku, çift dokunarak hepsini gör.'
+                  : freeMove
+                    ? 'Parmakla her yöne taşı, iki parmakla yakınlaştır, basılı tutarak oku, çift dokunarak hepsini gör.'
+                    : 'Kaydırarak geçmişe git, iki parmakla yakınlaştır, basılı tutarak oku, çift dokunarak hepsini gör.'
             }
           />
         ) : null}

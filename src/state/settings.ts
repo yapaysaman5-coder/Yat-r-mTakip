@@ -117,6 +117,10 @@ interface SettingsState {
   chartCrosshair: CrosshairPrefs;
   /** The full-screen chart's top reading is open (false: name, price and change only). */
   chartInfoOpen: boolean;
+  /** Full-screen chart: one finger moves every pane up and down too (false: sideways only). */
+  chartFreeMove: boolean;
+  /** Full-screen chart: pane heights set by dragging the gaps, by pane id ("main", "rsi:14"). */
+  chartPaneWeights: Record<string, number>;
   /** Analiz › Performans: the lines compared with the portfolio, and the panel open. */
   perfCompare: string[];
   perfPanelOpen: boolean;
@@ -140,6 +144,9 @@ interface SettingsState {
   setChartDockOpen: (open: boolean) => void;
   setChartCrosshair: (p: Partial<CrosshairPrefs>) => void;
   setChartInfoOpen: (open: boolean) => void;
+  setChartFreeMove: (on: boolean) => void;
+  setChartPaneWeights: (w: Record<string, number>) => void;
+  clearChartPaneWeights: () => void;
   setPerfCompare: (keys: string[]) => void;
   setPerfPanelOpen: (open: boolean) => void;
   setDepositRate: (rate: number) => void;
@@ -196,6 +203,8 @@ export const useSettings = create<SettingsState>()(
       chartDockOpen: true,
       chartCrosshair: DEFAULT_CROSSHAIR,
       chartInfoOpen: true,
+      chartFreeMove: false,
+      chartPaneWeights: {},
       perfCompare: ['xu100', 'gold', 'usd'],
       perfPanelOpen: false,
       newsEnabled: true,
@@ -252,6 +261,10 @@ export const useSettings = create<SettingsState>()(
       setChartCrosshair: (p) =>
         set((s) => ({ chartCrosshair: { ...DEFAULT_CROSSHAIR, ...s.chartCrosshair, ...p } })),
       setChartInfoOpen: (chartInfoOpen) => set({ chartInfoOpen }),
+      setChartFreeMove: (chartFreeMove) => set({ chartFreeMove }),
+      setChartPaneWeights: (w) =>
+        set((s) => ({ chartPaneWeights: { ...s.chartPaneWeights, ...w } })),
+      clearChartPaneWeights: () => set({ chartPaneWeights: {} }),
       setPerfCompare: (perfCompare) => set({ perfCompare }),
       setPerfPanelOpen: (perfPanelOpen) => set({ perfPanelOpen }),
       setNewsEnabled: (newsEnabled) => set({ newsEnabled }),
@@ -298,6 +311,8 @@ export const useSettings = create<SettingsState>()(
         chartDockOpen: s.chartDockOpen,
         chartCrosshair: s.chartCrosshair,
         chartInfoOpen: s.chartInfoOpen,
+        chartFreeMove: s.chartFreeMove,
+        chartPaneWeights: s.chartPaneWeights,
         perfCompare: s.perfCompare,
         perfPanelOpen: s.perfPanelOpen,
         newsEnabled: s.newsEnabled,

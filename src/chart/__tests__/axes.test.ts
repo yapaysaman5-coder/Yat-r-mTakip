@@ -8,6 +8,7 @@ import { crossPaint, DEFAULT_CROSSHAIR } from '../core/crosshair';
 import { paneScale } from '../core/geometry';
 import type { Pane } from '../core/types';
 import { fullAssetModel, type FullPalette } from '../models/full';
+import { dragGap, gapAt, layoutChart } from '../render/layout';
 
 const pane: Pane = {
   id: 'p',
@@ -148,5 +149,40 @@ describe('trades on the asset chart', () => {
         symbol: '₺',
       }).model.trades,
     ).toBeUndefined();
+  });
+});
+
+describe('dragging the gap between panes and the chart in free mode', () => {
+  const model = {
+    times: [0, 1, 2, 3],
+    interval: 'day' as const,
+    panes: [
+      { ...pane, id: 'main', weight: 1 },
+      { ...pane, id: 'rsi', weight: 0.25 },
+    ],
+  };
+  const o = { axisWidth: 50, timeAxis: 20, markerLane: 0, paneGap: 10, top: 0 };
+
+  it('finds the gap and moves only the two panes beside it, keeping both visible', () => {
+    // 510 px: 20 for time, 10 the gap, 480 shared 1 : 0.25 → 384 and 96.
+    const l = layoutChart(model, 300, 510, o);
+    expect(l.panes[0].height).toBeCloseTo(384, 9);
+    expect(gapAt(l, 389)).toBe(0);
+    expect(gapAt(l, 300)).toBe(-1);
+    const w = dragGap(model, l, {}, 0, -96);
+    const after = layoutChart(model, 300, 510, o, w);
+    expect(after.panes[0].height).toBeCloseTo(288, 9);
+    expect(after.panes[1].height).toBeCloseTo(192, 9);
+    // Too far: the lower pane keeps 36 px.
+    const squeezed = layoutChart(model, 300, 510, o, dragGap(model, l, {}, 0, 500));
+    expect(squeezed.panes[1].height).toBeCloseTo(36, 9);
+  });
+
+  it('moves the value range by a share of itself', () => {
+    const s = paneScale(pane, { from: 0, to: 3 }, 4, 0, 100, 0, 0, 1, 0.25);
+    expect([s.min, s.max]).toEqual([15, 35]);
+    const both = paneScale(pane, { from: 0, to: 3 }, 4, 0, 100, 0, 0, 0.5, -0.5);
+    expect(both.min).toBeCloseTo(10, 9);
+    expect(both.max).toBeCloseTo(20, 9);
   });
 });

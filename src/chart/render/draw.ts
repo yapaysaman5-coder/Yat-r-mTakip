@@ -76,6 +76,10 @@ export interface Frame {
   hairline?: number;
   /** Value axes stretched by a finger, by pane id (`paneScale`'s zoom; missing: automatic). */
   zoom?: Record<string, number>;
+  /** Value ranges moved by a finger (free mode), as a share of the range, by pane id. */
+  shift?: Record<string, number>;
+  /** Draw a grip on the gaps between panes (they can be dragged). */
+  grips?: boolean;
 }
 
 // ── Series ────────────────────────────────────────────────────────────────────
@@ -369,6 +373,7 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
     isMain ? frame.padTop : 6,
     isMain ? frame.padBottom : 4,
     frame.zoom?.[pane.id] ?? 1,
+    frame.shift?.[pane.id] ?? 0,
   );
   const axisX = layout.plotX + layout.plotWidth;
 
@@ -598,6 +603,19 @@ export function drawChart(canvas: SkCanvas, frame: Frame) {
   model.panes.forEach((pane, k) => {
     scales.push(drawPane(canvas, frame, pane, layout.panes[k], k === 0));
   });
+
+  // Grips on the gaps between panes: dragging one moves the border.
+  if (frame.grips) {
+    for (let k = 0; k + 1 < layout.panes.length; k++) {
+      const top = layout.panes[k];
+      const next = layout.panes[k + 1];
+      const cy = (top.y + top.height + next.y) / 2;
+      const cx = top.x + top.width / 2;
+      const grip = fill(theme.crosshair);
+      grip.setAlphaf(0.55);
+      canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(cx - 16, cy - 1.5, 32, 3), 1.5, 1.5), grip);
+    }
+  }
 
   // Record badges.
   if (model.markers && model.markers.length > 0) {

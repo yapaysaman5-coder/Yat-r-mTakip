@@ -11,6 +11,8 @@
  *   ruler measures, a tap clears and a double tap shows everything. Dragging a value axis up
  *   or down stretches or squeezes that pane's scale, dragging the time axis sideways zooms
  *   about the right edge; a double tap on a value axis gives it back its automatic scale.
+ *   With `freeMove` one finger also moves the pane under it up and down. The gaps between
+ *   panes can be dragged to share the height differently.
  *
  * The data reaches the UI thread once per change; while fingers move nothing waits for
  * JavaScript. The parent hears about readings only when the point under the finger changes.
@@ -72,7 +74,14 @@ import {
 } from '../core/viewport';
 import { drawChart } from './draw';
 import { pricesOf } from './drawLayer';
-import { axisWidthFor, layoutChart, MARKER_GAP, type LayoutOptions } from './layout';
+import {
+  axisWidthFor,
+  dragGap,
+  gapAt,
+  layoutChart,
+  MARKER_GAP,
+  type LayoutOptions,
+} from './layout';
 import type { ChartTheme } from './theme';
 
 export interface ChartSelection {
@@ -101,6 +110,14 @@ export interface ChartViewProps {
   onMarkers?: (ids: string[]) => void;
   /** A labelled line (the cost) or its tag on the value axis was tapped (navigate mode). */
   onLine?: (id: string) => void;
+  /**
+   * Navigate mode, free movement: one finger also moves the pane under it up and down (its
+   * value range leaves the automatic one). Off: only sideways, every pane fitted to its data.
+   */
+  freeMove?: boolean;
+  /** Pane heights changed by dragging the gaps between them (by pane id), and the change. */
+  paneWeights?: Record<string, number>;
+  onPaneWeights?: (w: Record<string, number>) => void;
   /** The window moved (navigate mode; at most every ~100 ms). */
   onViewport?: (vp: Viewport) => void;
   layout?: Partial<LayoutOptions>;
@@ -202,6 +219,9 @@ export function ChartView({
   onSelection,
   onMarkers,
   onLine,
+  freeMove = false,
+  paneWeights,
+  onPaneWeights,
   onViewport,
   layout: layoutProp,
   highWord = 'En yüksek',
@@ -249,6 +269,16 @@ export function ChartView({
   // Axes dragged by a finger: each pane's value-axis zoom (by pane id), and what the finger is
   // dragging (0 nothing, 1 a value axis, 2 the time axis).
   const zoomSV = useSharedValue<Record<string, number>>({});
+  // Free movement: each pane's value range moved (a share of the range), the pane the finger
+  // moves and where it started. Pane heights: the weights, and the gap being dragged.
+  const shiftSV = useSharedValue<Record<string, number>>({});
+  const freeSV = useSharedValue(freeMove);
+  const movePane = useSharedValue('');
+  const moveHeight = useSharedValue(1);
+  const shiftStart = useSharedValue(0);
+  const weightsSV = useSharedValue<Record<string, number>>(paneWeights ?? {});
+  const gapIndex = useSharedValue(-1);
+  const gapStart = useSharedValue<Record<string, number>>({});
   const axisMode = useSharedValue(0);
   const axisPane = useSharedValue('');
   const axisStart = useSharedValue(1);
@@ -300,6 +330,7 @@ export function ChartView({
           decaying.set(false);
           vp.set(start);
           zoomSV.set({});
+          shiftSV.set({});
         } else if (inspect) vp.set(fitAll(lim));
         else {
           const v = vp.get();
@@ -322,6 +353,16 @@ export function ChartView({
     widthSV.set(width);
     if (previous.current) previous.current.width = width;
   }, [width, widthSV]);
+
+  // Free movement turned off: every pane back on its own data.
+  useEffect(() => {
+    freeSV.set(freeMove);
+    if (!freeMove) shiftSV.set({});
+  }, [freeMove, freeSV, shiftSV]);
+  // The parent's pane heights (it changes them only between gestures).
+  useEffect(() => {
+    if (gapIndex.get() < 0) weightsSV.set(paneWeights ?? {});
+  }, [paneWeights, weightsSV, gapIndex]);
 
   // The parent changed (or cleared) the reading.
   useEffect(() => {
@@ -359,6 +400,7 @@ export function ChartView({
     onSelection,
     onMarkers,
     onLine,
+    onPaneWeights,
     onDrawingSelect,
     onDrawingCommit,
     onViewport,
@@ -370,6 +412,7 @@ export function ChartView({
       onSelection,
       onMarkers,
       onLine,
+      onPaneWeights,
       onDrawingSelect,
       onDrawingCommit,
       onViewport,
@@ -429,6 +472,10 @@ export function ChartView({
     if (c >= 0 || (a >= 0 && b >= 0)) haptics.selection();
   };
 
+  const reportWeights = (w: Record<string, number>) => {
+    latest.current.onPaneWeights?.(w);
+  };
+
   const tapLine = (id: string) => {
     haptics.selection();
     latest.current.onLine?.(id);
@@ -438,7 +485,7 @@ export function ChartView({
   const tapMarkers = (x: number) => {
     const { model: m, width: w, onMarkers: on } = latest.current;
     if (!on || !m.markers?.length || w <= 0) return;
-    const l = layoutChart(m, w, height, options);
+    const l = layoutChart(m, w, height, options, weightsSV.get());
     const ids = markersAt(m.markers, x, vp.get(), l.panes[0], MARKER_GAP).map((mk) => mk.id);
     if (ids.length) {
       haptics.selection();
@@ -448,7 +495,7 @@ export function ChartView({
 
   const plotOf = () => {
     'worklet';
-    const l = layoutChart(modelSV.get(), widthSV.get(), height, options);
+    const l = layoutChart(modelSV.get(), widthSV.get(), height, options, weightsSV.get());
     return { l, plot: l.panes[0] };
   };
 
@@ -466,6 +513,7 @@ export function ChartView({
       PAD_TOP,
       PAD_BOTTOM,
       m.panes[0] ? (zoomSV.get()[m.panes[0].id] ?? 1) : 1,
+      m.panes[0] ? (shiftSV.get()[m.panes[0].id] ?? 0) : 0,
     );
     return { times: m.times, vp: vp.get(), plot, s };
   };
@@ -624,6 +672,16 @@ export function ChartView({
       editMode.set(0);
       editDraft.set(null);
       axisMode.set(0);
+      movePane.set('');
+      gapIndex.set(-1);
+      // The gap between two panes: its border moves with the finger.
+      const gap = e.x < plotOf().plot.x + plotOf().plot.width ? gapAt(plotOf().l, e.y) : -1;
+      if (gap >= 0) {
+        axisMode.set(3);
+        gapIndex.set(gap);
+        gapStart.set({ ...weightsSV.get() });
+        return;
+      }
       const [axis, paneId] = axisAt(e.x, e.y);
       if (axis !== 0) {
         axisMode.set(axis);
@@ -654,11 +712,32 @@ export function ChartView({
         rangeA.set(i);
         rangeB.set(i);
         cross.set(-1);
+        return;
+      }
+      // Free movement: the pane under the finger also follows it up and down.
+      if (freeSV.get()) {
+        const { l } = plotOf();
+        const m = modelSV.get();
+        for (let k = 0; k < l.panes.length; k++) {
+          const r = l.panes[k];
+          if (e.y >= r.y && e.y <= r.y + r.height && m.panes[k]) {
+            movePane.set(m.panes[k].id);
+            moveHeight.set(Math.max(1, r.height));
+            shiftStart.set(shiftSV.get()[m.panes[k].id] ?? 0);
+          }
+        }
       }
     },
     onUpdate: (e) => {
       'worklet';
       const axis = axisMode.get();
+      if (axis === 3) {
+        // The layout as it was when the finger landed, so the border follows the finger.
+        const m = modelSV.get();
+        const base = layoutChart(m, widthSV.get(), height, options, gapStart.get());
+        weightsSV.set(dragGap(m, base, gapStart.get(), gapIndex.get(), e.translationY));
+        return;
+      }
       if (axis === 1) {
         // Up stretches (a smaller range), down squeezes.
         const z = Math.max(0.08, Math.min(12, axisStart.get() * Math.exp(e.translationY / 160)));
@@ -718,6 +797,14 @@ export function ChartView({
       }
       const { plot } = plotOf();
       vp.set(panBy(panStart.get(), e.translationX, plot, limitsSV.get()));
+      const id = movePane.get();
+      if (id !== '') {
+        // Down shows higher values: the line follows the finger down.
+        shiftSV.set({
+          ...shiftSV.get(),
+          [id]: shiftStart.get() + e.translationY / moveHeight.get(),
+        });
+      }
     },
     onDeactivate: (e) => {
       'worklet';
@@ -748,7 +835,12 @@ export function ChartView({
     },
     onFinalize: () => {
       'worklet';
+      if (axisMode.get() === 3) {
+        gapIndex.set(-1);
+        scheduleOnRN(reportWeights, weightsSV.get());
+      }
       axisMode.set(0);
+      movePane.set('');
       // Save what the finger shaped. A touch that never became a drag leaves nothing (the
       // tap handles it).
       const edit = editMode.get();
@@ -785,6 +877,7 @@ export function ChartView({
       // A finger held on a drawing (or with a tool) is about to shape it, not to read; one on
       // an axis is about to drag it.
       if (editMode.get() !== 0 || axisAt(e.x, e.y)[0] !== 0) return;
+      if (gapAt(plotOf().l, e.y) >= 0) return;
       crossMode.set(true);
       setCross(e.x);
     },
@@ -851,12 +944,16 @@ export function ChartView({
         const next = { ...zoomSV.get() };
         delete next[paneId];
         zoomSV.set(next);
+        const moved = { ...shiftSV.get() };
+        delete moved[paneId];
+        shiftSV.set(moved);
         return;
       }
       cancelAnimation(decayFrom);
       decaying.set(false);
       vp.set(fitAll(limitsSV.get()));
       zoomSV.set({});
+      shiftSV.set({});
     },
   });
 
@@ -874,7 +971,7 @@ export function ChartView({
         drawChart(canvas, {
           model: m,
           marks: marksSV.get(),
-          layout: layoutChart(m, w, height, options),
+          layout: layoutChart(m, w, height, options, weightsSV.get()),
           vp: vp.get(),
           cross: cross.get(),
           rangeA: rangeA.get(),
@@ -890,6 +987,8 @@ export function ChartView({
           verticalGrid,
           hairline,
           zoom: zoomSV.get(),
+          shift: shiftSV.get(),
+          grips: mode === 'navigate' && modelSV.get().panes.length > 1,
           drawings: drawingsOn
             ? {
                 drawings: drawingsSV.get(),
