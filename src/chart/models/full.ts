@@ -46,6 +46,8 @@ export type ChartType = 'line' | 'area' | 'candles';
 export interface IndicatorChoice {
   id: string;
   params?: Record<string, number>;
+  /** Its name is left out of the legend and the pane (only the colour and values show). */
+  hideName?: boolean;
 }
 
 /** One key per indicator and parameters ("sma:50", "mavilimw:3,5"). */
@@ -90,6 +92,8 @@ export interface LegendItem {
   format?: ValueFormat;
   /** The indicator this item stands for (the screen edits or removes it from here). */
   choice?: IndicatorChoice;
+  /** Show only the colour and values, not the name. */
+  nameHidden?: boolean;
 }
 
 export interface FullChart {
@@ -283,7 +287,15 @@ function addIndicators(
 
     if (def.place === 'main') {
       main.series.push(...back, ...lines);
-      legend.push({ id: key, name, color: colorOf(outputs[0]), read, format, choice });
+      legend.push({
+        id: key,
+        name,
+        color: colorOf(outputs[0]),
+        read,
+        format,
+        choice,
+        nameHidden: choice.hideName || undefined,
+      });
       continue;
     }
     // The fall from the peak: a red area under zero.
@@ -317,7 +329,7 @@ function addIndicators(
         dash: [3, 4],
       })),
       lastValue: true,
-      title: name,
+      title: choice.hideName ? undefined : name,
     });
     legend.push({
       id: key,
@@ -326,6 +338,7 @@ function addIndicators(
       read: def.id === 'drawdown' ? [{ name: 'Düşüş', color, values: read[0].values }] : read,
       format,
       choice,
+      nameHidden: choice.hideName || undefined,
     });
   }
 }

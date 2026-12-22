@@ -8,7 +8,18 @@
  *   search, a ☆ to favour and an ⓘ that says what it shows and who made it.
  * - `IndicatorEditSheet`: one indicator's parameters, favourite and removal.
  */
-import { Info, Minus, Plus, Settings2, Star, X, type LucideIcon } from 'lucide-react-native';
+import {
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Info,
+  Minus,
+  Plus,
+  Settings2,
+  Star,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
@@ -80,15 +91,24 @@ export function ChartLegend({
   items,
   at,
   onPress,
+  onRemove,
+  onToggleName,
   actions,
 }: {
   items: LegendItem[];
   at: number;
+  /** An indicator's settings. */
   onPress: (choice: IndicatorChoice) => void;
+  /** Take an indicator off the chart. */
+  onRemove?: (choice: IndicatorChoice) => void;
+  /** Hide or show an indicator's name (legend and pane). */
+  onToggleName?: (choice: IndicatorChoice) => void;
   /** Items that do something when tapped (the cost line shows the trades), by item id. */
   actions?: Record<string, { on: boolean; onLabel: string; hint: string; onPress: () => void }>;
 }) {
   const { colors } = useTheme();
+  // The indicator whose buttons (settings, name, remove) are showing.
+  const [open, setOpen] = useState<string | null>(null);
   if (items.length === 0) return null;
   return (
     <ScrollView
@@ -110,12 +130,14 @@ export function ChartLegend({
                 borderColor: l.color,
               }}
             />
-            <Text
-              variant="caption"
-              tone={actions?.[l.id]?.on ? undefined : 'secondary'}
-              color={actions?.[l.id]?.on ? colors.accent : undefined}>
-              {actions?.[l.id]?.on ? actions[l.id].onLabel : l.name}
-            </Text>
+            {l.nameHidden ? null : (
+              <Text
+                variant="caption"
+                tone={actions?.[l.id]?.on ? undefined : 'secondary'}
+                color={actions?.[l.id]?.on ? colors.accent : undefined}>
+                {actions?.[l.id]?.on ? actions[l.id].onLabel : l.name}
+              </Text>
+            )}
             {l.read && l.format
               ? l.read
                   .filter((r) => Number.isFinite(r.values[at]))
@@ -156,17 +178,78 @@ export function ChartLegend({
             </PressableScale>
           );
         }
-        return l.choice ? (
-          <PressableScale
-            key={l.id}
-            onPress={() => onPress(l.choice!)}
-            haptic="selection"
-            accessibilityRole="button"
-            accessibilityLabel={`${l.name} ayarları`}
-            style={style}>
-            {body}
-          </PressableScale>
-        ) : (
+        if (l.choice) {
+          const choice = l.choice;
+          const isOpen = open === l.id;
+          const tool = (
+            icon: LucideIcon,
+            label: string,
+            run: () => void,
+            tint: string = colors.textSecondary,
+          ) => {
+            const Icon = icon;
+            return (
+              <PressableScale
+                key={label}
+                onPress={() => {
+                  setOpen(null);
+                  run();
+                }}
+                haptic="selection"
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                hitSlop={4}
+                style={{
+                  width: 30,
+                  height: 26,
+                  borderRadius: 13,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.surface,
+                }}>
+                <Icon size={15} color={tint} />
+              </PressableScale>
+            );
+          };
+          return (
+            <View
+              key={l.id}
+              style={{
+                ...style,
+                paddingRight: isOpen ? 3 : style.paddingHorizontal,
+                backgroundColor: isOpen ? colors.accentSoft : style.backgroundColor,
+                height: 32,
+              }}>
+              <PressableScale
+                onPress={() => setOpen(isOpen ? null : l.id)}
+                haptic="selection"
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isOpen }}
+                accessibilityLabel={l.name}
+                accessibilityHint="Ayar, isim gizleme ve kaldırma düğmelerini gösterir"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 32 }}>
+                {body}
+                {isOpen ? null : <ChevronRight size={12} color={colors.textTertiary} />}
+              </PressableScale>
+              {isOpen ? (
+                <>
+                  {tool(Settings2, `${l.name} ayarları`, () => onPress(choice))}
+                  {onToggleName
+                    ? tool(
+                        l.nameHidden ? Eye : EyeOff,
+                        l.nameHidden ? `${l.name}: ismi göster` : `${l.name}: ismi gizle`,
+                        () => onToggleName(choice),
+                      )
+                    : null}
+                  {onRemove
+                    ? tool(X, `${l.name} kaldır`, () => onRemove(choice), colors.down)
+                    : null}
+                </>
+              ) : null}
+            </View>
+          );
+        }
+        return (
           <View key={l.id} style={style}>
             {body}
           </View>
@@ -365,7 +448,7 @@ export function IndicatorEditSheet({
           <ParamEditor
             def={def}
             params={params}
-            onChange={(p) => onChange({ id: choice.id, params: p })}
+            onChange={(p) => onChange({ ...choice, params: p })}
           />
           <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
             <ActionPill
@@ -378,7 +461,7 @@ export function IndicatorEditSheet({
               <ActionPill
                 icon={Settings2}
                 label="Varsayılana dön"
-                onPress={() => onChange({ id: choice.id })}
+                onPress={() => onChange({ id: choice.id, hideName: choice.hideName })}
               />
             ) : null}
             <ActionPill icon={X} label="Grafikten kaldır" color={colors.down} onPress={onRemove} />

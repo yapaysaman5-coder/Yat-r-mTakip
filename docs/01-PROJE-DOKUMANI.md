@@ -806,7 +806,7 @@ birimi ile aynı ayar; son seçim hatırlanır).
 
 Ana karttaki ve varlık sayfasındaki **genişlet** düğmesiyle açılır. Önizleme:
 [onizleme/grafik](onizleme/grafik/) (12–20; çizim ve saatlik mumlar 21–27; alt panel ve
-göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43–44; oynak hareket, panel ayırıcısı ve çizim kalınlığı 45–48).
+göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36–42; MATEA 43–44; oynak hareket, panel ayırıcısı ve çizim kalınlığı 45–48; lejant düğmeleri 49–50).
 
 - **Hareketler:** Tek parmakla geçmişe kaydır, iki parmakla yakınlaştır, basılı tutarak oku,
   çift dokunarak hepsini gör. **Cetvel** açıkken tek parmak iki nokta arasını ölçer.
@@ -836,6 +836,13 @@ göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36�
   düz), kalınlığı (ince, orta, kalın), kesişim noktası (yok, küçük, orta, büyük; varsayılan
   küçük) ve rengi (otomatik ya da 5 renk); canlı önizlemeli. Bütün tam ekran grafiklerde
   geçerlidir ve hatırlanır.
+- **Tüm geçmiş (22 Aralık 2026):** Bir varlığın tam ekran grafiği ilk açıldığında geçmişi,
+  kaynakların verebildiği **en eski güne kadar** bir kez indirilir (dolar varlıklarında Dolar/TL
+  kuru da), sonra yalnızca son günler yenilenir. İlk kaynak daha eskiye gitmiyorsa önceki günler
+  daha eskiye ulaşan kaynaktan tamamlanır; iki kaynağın fiyatı birleştikleri günde %8'den fazla
+  ayrışırsa eski kısım eklenmez. Beklenen (kaynakların bilinen başlangıçları, canlı denenmedi):
+  BTC Binance'ten Ağustos 2017'den, öncesi Yahoo'dan (Eylül 2014'ten); BIST hisseleri ve ABD hisseleri Yahoo'dan (borsadaki ilk günlerine kadar);
+  TEFAS fonları 5 yıl (TEFAS'ın verdiği kadar).
 - **Portföy:** Değer / K/Z / Getiri % ve ₺ / $ ana kartla aynı ayardır. Aralıklar 1G…Tümü;
   pencere seçilen aralıkta açılır, daha eskiye kaydırılabilir.
 - **Son fiyat:** Eksende renkli kutu ve grafik boyunca soluk, kısa kesik bir çizgi (nokta yok).
@@ -1023,7 +1030,9 @@ Alt paneldeki **Gösterge** düğmesiyle açılır. Önizleme: 28–35. Hesaplar
   gibi) çizgiler sıfırı kestiğinde artı işaretlerini gösterir.
 - **Lejant:** Grafikteki her gösterge, değerleriyle başlığın altında durur. Basılı tutunca o
   noktanın, değilse görünen son noktanın değerleri okunur (örn. `AlphaTrend 14 ₺303,97 ₺303,08`).
-  Lejanttaki göstergeye dokunmak **ayarlarını** açar.
+  Lejanttaki göstergeye (yanındaki › işaretli hap) dokunmak üç düğme açar (22 Aralık 2026):
+  **⚙ ayarlar**, **göz** (ismi gizle / göster: lejantta yalnızca renk ve değerler kalır, panelin
+  sol üstündeki ad da kalkar; hatırlanır) ve **✕ kaldır**. Tekrar dokunmak kapatır.
 - **Ayarlar:** Açıklama, kaynak, parametreler (− / + düğmeleri, sınırlar ve varsayılan yazılı),
   favori, varsayılana dön, grafikten kaldır.
 - **Gösterge sayfası:** Arama kutusu (`ott`, `mavilim`, `kıvanç`…); **Grafikte** (ayar ve kaldır

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { FIXED_INSTRUMENTS, instrumentFor } from '../instruments';
-import { MarketRouter, multiply, withTail } from '../router';
+import { joins, MarketRouter, multiply, withTail } from '../router';
 import { searchInstruments, catalogSize } from '../search';
 import {
   dayRange,
@@ -250,5 +250,97 @@ describe('4-hour candles', () => {
     const failing = { ...src, candles4h: async () => Promise.reject(new Error('x')) };
     const r2 = new MarketRouter({ coingecko: failing }, fakeHttp([]));
     expect(await r2.bars(coin, 'week', 0)).toEqual({ bars: hourly, source: 'coingecko' });
+  });
+});
+
+describe('router: the whole history (a chart asks for every day there is)', () => {
+  const c = (date: string, close: number): DailyClose => ({ date, close });
+  const asked: [string, string, string][] = [];
+  /** A source that answers the days in [from, to] from a table, noting what it was asked. */
+  const ranged = (
+    id: MarketSource['id'],
+    table: Record<string, DailyClose[]>,
+    earliest?: (today: string) => string,
+  ): MarketSource => ({
+    id,
+    earliest,
+    async quotes() {
+      return new Map();
+    },
+    async history(ref, from, to) {
+      asked.push([id, from, to]);
+      const closes = (table[ref] ?? []).filter((d) => d.date >= from && d.date <= to);
+      return { closes, splits: [], dividends: [] };
+    },
+  });
+  const btc = {
+    ...inst('CRYPTO:BTC'),
+    sources: [
+      { source: 'binance' as const, ref: 'BTCUSDT' },
+      { source: 'coingecko' as const, ref: 'bitcoin' },
+    ],
+    olderSources: [{ source: 'yahoo' as const, ref: 'BTC-USD' }],
+  };
+  const binance = ranged('binance', {
+    BTCUSDT: [c('2017-08-17', 4285), c('2017-08-18', 4108)],
+  });
+  const coingecko = ranged('coingecko', { bitcoin: [c('2017-08-17', 4300)] }, () => '2025-12-23');
+
+  it('reaches back through the older source when its price joins the first one', async () => {
+    asked.length = 0;
+    const yahoo = ranged('yahoo', {
+      'BTC-USD': [c('2014-09-17', 457), c('2017-08-16', 4385), c('2017-08-17', 4331)],
+    });
+    const r = new MarketRouter({ binance, coingecko, yahoo }, fakeHttp([]));
+    const h = await r.history(btc, '1971-01-01', '2017-08-18', { whole: true });
+    expect(h.source).toBe('binance');
+    expect(h.closes.map((d) => d.date)).toEqual([
+      '2014-09-17',
+      '2017-08-16',
+      '2017-08-17',
+      '2017-08-18',
+    ]);
+    // The first source's own close stays on the day they share.
+    expect(h.closes[2].close).toBe(4285);
+    // CoinGecko cannot go back that far, so it is not asked.
+    expect(asked.some(([id]) => id === 'coingecko')).toBe(false);
+    // A normal sync never asks the older source.
+    asked.length = 0;
+    const recent = await r.history(btc, '2017-08-10', '2017-08-18');
+    expect(recent.closes).toHaveLength(2);
+    expect(asked.map(([id]) => id)).toEqual(['binance']);
+  });
+
+  it('leaves out older days whose price does not join (another coin behind the symbol)', async () => {
+    const yahoo = ranged('yahoo', {
+      'BTC-USD': [c('2014-09-17', 1.2), c('2017-08-17', 1.3)],
+    });
+    const r = new MarketRouter({ binance, coingecko, yahoo }, fakeHttp([]));
+    const h = await r.history(btc, '1971-01-01', '2017-08-18', { whole: true });
+    expect(h.closes.map((d) => d.date)).toEqual(['2017-08-17', '2017-08-18']);
+  });
+
+  it('asks each source from its own oldest day', async () => {
+    asked.length = 0;
+    const isyatirim = ranged(
+      'isyatirim',
+      { X: [c('2010-01-04', 5)] },
+      (t) => `${Number(t.slice(0, 4)) - 20}-01-01`,
+    );
+    const r = new MarketRouter({ isyatirim }, fakeHttp([]));
+    const x = { ...inst('BIST:THYAO'), sources: [{ source: 'isyatirim' as const, ref: 'X' }] };
+    await r.history(x, '1971-01-01', '2026-12-22', { whole: true });
+    expect(asked[0]).toEqual(['isyatirim', '2006-01-01', '2026-12-22']);
+  });
+});
+
+describe('router: joining two sources', () => {
+  const first = { date: '2017-08-17', close: 100 };
+  it('needs a close within 8% on the day or up to a week before', () => {
+    expect(joins([{ date: '2017-08-17', close: 107 }], first)).toBe(true);
+    expect(joins([{ date: '2017-08-16', close: 92.5 }], first)).toBe(true);
+    expect(joins([{ date: '2017-08-17', close: 109 }], first)).toBe(false);
+    expect(joins([{ date: '2017-08-01', close: 100 }], first)).toBe(false);
+    expect(joins([], first)).toBe(false);
   });
 });

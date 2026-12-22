@@ -103,6 +103,21 @@ describe('trades on the asset chart', () => {
     close: 100 + i,
   }));
 
+  it("hides an indicator's name in the legend and its pane, keeping its values", () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 0, 5 + i)).toISOString().slice(0, 10),
+      close: 100 + Math.sin(i / 4) * 5,
+    }));
+    const opts = { type: 'line', scale: 'linear', period: 'day', palette, symbol: '₺' } as const;
+    const shown = fullAssetModel(many, { ...opts, indicators: [{ id: 'rsi' }] });
+    const hidden = fullAssetModel(many, { ...opts, indicators: [{ id: 'rsi', hideName: true }] });
+    expect(shown.model.panes[1].title).toBeTruthy();
+    expect(hidden.model.panes[1].title).toBeUndefined();
+    const item = hidden.legend.find((l) => l.choice?.id === 'rsi')!;
+    expect(item.nameHidden).toBe(true);
+    expect(item.read?.length).toBeGreaterThan(0);
+  });
+
   it('puts each purchase and sale at its point and price, in its colour', () => {
     const f = fullAssetModel(days, {
       type: 'line',

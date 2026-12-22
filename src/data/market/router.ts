@@ -149,11 +149,19 @@ export class MarketRouter {
     return { quotes, failed, offline: attempts > 0 && networkFailures === attempts };
   }
 
-  /** Daily closes from the first source that has any, with that source's splits. */
+  /**
+   * Daily closes from the first source that has any, with that source's splits.
+   *
+   * `whole`: the whole history is wanted. Each source is asked from its own oldest day
+   * (`earliest`), and when the first one's prices start later than asked, the days before
+   * come from the sources behind it and the instrument's `olderSources`, kept only where their
+   * price meets the first source's where they join (`joins`).
+   */
   async history(
     inst: Instrument,
     from: string,
     to: string,
+    { whole = false }: { whole?: boolean } = {},
   ): Promise<SourceHistory & { source: SourceId }> {
     let last: unknown = new MarketError('not_found', `${inst.name}: kaynak yok`);
     for (const ref of inst.sources) {
@@ -163,7 +171,11 @@ export class MarketRouter {
         continue;
       }
       try {
-        const h = await this.sources[ref.source]!.history(ref.ref, from, to, this.http);
+        const src = this.sources[ref.source]!;
+        const floor = src.earliest?.(to);
+        const a = floor && floor > from ? floor : from;
+        if (a > to) continue;
+        const h = await src.history(ref.ref, a, to, this.http);
         this.ok(ref.source);
         if (h.closes.length === 0) continue;
         let closes = h.closes.map((c) => scaleClose(c, ref.scale ?? 1));
@@ -177,7 +189,26 @@ export class MarketRouter {
         // An exchange lists a coin later than CoinGecko tracks it: the days before its first
         // candle come from the sources behind it.
         const rest = inst.sources.slice(inst.sources.indexOf(ref) + 1);
-        if (PARTIAL_SOURCES.has(ref.source) && closes[0].date > from && rest.length) {
+        if (whole && closes[0].date > from) {
+          // Each source behind, on its own; the one reaching furthest back that joins wins.
+          const first = closes[0];
+          let best: DailyClose[] = [];
+          for (const b of [...rest, ...(inst.olderSources ?? [])]) {
+            // A source that cannot go back before the first close is not asked.
+            const reach = this.sources[b.source]?.earliest?.(first.date);
+            if (reach && reach >= first.date) continue;
+            const o = await this.history(
+              { ...inst, sources: [b], olderSources: undefined },
+              from,
+              first.date,
+            ).catch(() => null);
+            const upTo = o?.closes.filter((c) => c.date <= first.date) ?? [];
+            if (!joins(upTo, first)) continue;
+            const older = upTo.filter((c) => c.date < first.date);
+            if (older.length && (!best.length || older[0].date < best[0].date)) best = older;
+          }
+          closes = [...best, ...closes];
+        } else if (PARTIAL_SOURCES.has(ref.source) && closes[0].date > from && rest.length) {
           const older = await this.history(
             { ...inst, sources: rest },
             from,
@@ -323,4 +354,21 @@ export function multiply(closes: DailyClose[], by: DailyClose[]): DailyClose[] {
     if (last !== null) out.push({ date: c.date, close: c.close * last });
   }
   return out;
+}
+
+/** How far two sources' closes may differ where they join (the same day, or a day apart). */
+const JOIN_TOLERANCE = 0.08;
+
+/**
+ * Whether older closes from another source meet `first` (the first close of the source in
+ * front): the same day's close, or the last one before it, within 8%. Days that do not meet
+ * are a different instrument behind the same symbol (or a different quote), so they are
+ * dropped rather than joined.
+ */
+export function joins(older: readonly DailyClose[], first: DailyClose): boolean {
+  let at: DailyClose | undefined;
+  for (const c of older) if (c.date <= first.date) at = c;
+  if (!at || !(at.close > 0) || !(first.close > 0)) return false;
+  if (Date.parse(first.date) - Date.parse(at.date) > 7 * 86_400_000) return false;
+  return Math.abs(at.close / first.close - 1) <= JOIN_TOLERANCE;
 }

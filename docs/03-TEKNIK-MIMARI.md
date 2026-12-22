@@ -552,6 +552,16 @@ sıralama hacme göre yapılır ve donmuş aralık "yanıt yok" sayılır (aşa�
   kaynağa geçilir.
 - **Eksik eski günler:** Borsa coini CoinGecko'dan sonra listelemişse, borsanın ilk mumundan
   önceki günler sıradaki kaynaktan (CoinGecko) tamamlanır.
+- **Tüm geçmiş (`history(…, { whole: true })`, `syncWholeHistory`, 22 Aralık 2026):** Grafik
+  açılınca varlık `1971-01-01`'den istenir. Her kaynak kendi en eski gününden sorulur
+  (`MarketSource.earliest`: CoinGecko son 365 gün, TEFAS 5 yıl, İş Yatırım 20 yıl — yılda bir
+  istek; Yahoo ve Binance sınırsız, ilk günlerinden cevap verir). İlk kaynağın ilk günü istenenden
+  sonraysa arkasındaki kaynaklar ve enstrümanın `olderSources`'ı (coinlerde Yahoo `SEMBOL-USD`)
+  tek tek denenir; o güne kadar ulaşamayacak kaynak sorulmaz. Birleşme kontrolü (`joins`): eski
+  kaynağın aynı gün ya da en çok 7 gün önceki kapanışı ilk kaynağın ilk kapanışından en fazla %8
+  farklı olmalı; değilse (aynı sembolün arkasında başka coin) eski kısım atılır. Geçenlerden en
+  eskiye ulaşan seçilir. Senkron durumu `firstDate = 1971-01-01` olur, böylece bir daha istenmez;
+  eklenen eski günler portföy değerlerini etkilemediği için değer önbelleği bozulmaz.
 - **Canlı deneme (21 Aralık 2026):**
   - LOFI üç borsada bulundu, fiyat KuCoin'den geldi.
   - 168 saatlik mumun 112'sinde fitil var.

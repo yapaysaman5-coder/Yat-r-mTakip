@@ -176,6 +176,8 @@ export async function coingeckoSearch(query: string, http: Http): Promise<CoinSe
 
 export const coingecko: MarketSource = {
   id: 'coingecko',
+  // The free tier gives daily prices for the last 365 days only.
+  earliest: () => trDay(new Date(Date.now() - 364 * DAY)),
 
   async quotes(refs, http) {
     if (refs.length === 0) return new Map();

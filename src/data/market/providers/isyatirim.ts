@@ -90,6 +90,9 @@ export function yearChunks(from: string, to: string): [string, string][] {
 
 export const isyatirim: MarketSource = {
   id: 'isyatirim',
+  // A request a year: the whole history is asked for 20 years back at most (Yahoo, ahead of it,
+  // goes further in one request).
+  earliest: (today) => `${Number(today.slice(0, 4)) - 20}-01-01`,
 
   async quotes(refs, http) {
     // End-of-day only: the last close is "today's price" until the next day's close.

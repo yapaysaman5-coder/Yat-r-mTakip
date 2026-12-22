@@ -308,6 +308,7 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Grafik iyileştirmeleri (22 Aralık 2026): büyük düğmeli çizim paneli; artı imleci ayarları (çizgi tipi, kalınlık, nokta, renk); değer ve zaman eksenini sürükleyerek ölçekleme (gösterge panelleri dahil, çift dokunuşla otomatiğe dönüş); açılır kapanır üst bilgi; maliyete dokununca alış ve satışlar tarih ve fiyatlarıyla grafikte
 - [x] MATEA (Moving Average Trend Expansion Analysis, RicardoSantos): fiyatın 24 ve 120 mumluk ortalamalardan yüzde uzaklığı, kaynaktaki dört renkli sütun ve çubuklar; ayardan açılan sinyal işaretleri; Pine emülatörüyle doğrulandı (renk sınıfları ve sinyaller dahil)
 - [x] Grafik hareketi ayarı Sabit / Oynak (oynakta mumlar ve alttaki göstergeler parmakla yukarı aşağı da taşınır, bırakıldığı yerde kalır); paneller arasındaki ayırıcıyı sürükleyerek yükseklik ayarı (hatırlanır); çizimlere ince / orta / kalın kalınlık
+- [x] Tüm geçmiş: grafik ilk açıldığında kaynakların verdiği en eski güne kadar (BTC 2014'ten, Yahoo ile birleştirilmiş, birleşme fiyat kontrollü); lejantta gösterge başına ayar, ismi gizle, kaldır düğmeleri
 - [ ] Hacim verisi (VWAP, MFI, OBV; TrendStop VWAP modu, AlphaTrend MFI modu için)
 
 ## Portföy Haberleri ✅ (21 Aralık 2026)

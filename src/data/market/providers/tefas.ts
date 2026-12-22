@@ -231,6 +231,8 @@ export const tefas: MarketSource = {
     return out;
   },
 
+  earliest: (today) => tefasEarliest(today),
+
   async history(ref, from, to, http) {
     const today = trDay(new Date());
     const months = periodFor(from, today);

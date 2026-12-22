@@ -19,7 +19,14 @@ import {
 import { getPortfolio, insertPortfolio } from '../../repo/portfolios';
 import { latestCloses, loadCloses, loadDays } from '../../repo/prices';
 import { loadPortfolioData } from '../../service/load';
-import { marketNeeds, refreshQuotes, storeStreamPrices, syncHistory } from '../../service/market';
+import {
+  marketNeeds,
+  refreshQuotes,
+  storeStreamPrices,
+  syncHistory,
+  syncWholeHistory,
+  WHOLE_FROM,
+} from '../../service/market';
 import { saveTransaction } from '../../service/transactions';
 import { buildAnalysis } from '../../view/analysisView';
 import { buildPortfolioView } from '../../view/portfolioView';
@@ -389,5 +396,49 @@ describe('watchlist and corporate actions', () => {
       { assetId: 'US:NVDA', date: '2024-06-10', ratio: '10' },
     ]);
     expect(await loadSplits(db, [])).toEqual([]);
+  });
+});
+
+describe('the whole history of an asset (its chart)', () => {
+  it('stores every day the sources have, once, joining the older source before the first', async () => {
+    const db = openNodeDriver();
+    await migrate(db);
+    const requests: string[] = [];
+    const listed = (id: MarketSource['id'], start: string, close: number): MarketSource => ({
+      id,
+      async quotes() {
+        return new Map();
+      },
+      async history(ref, from, to) {
+        requests.push(`${id} ${from} ${to}`);
+        const a = from < start ? start : from;
+        return {
+          closes: a > to ? [] : daysBetween(a, to).map((date) => ({ date, close })),
+          splits: [],
+          dividends: [],
+        };
+      },
+    });
+    const router = new MarketRouter(
+      {
+        binance: listed('binance', '2026-01-01', 100),
+        coingecko: { ...listed('coingecko', '2025-11-10', 100), earliest: () => '2025-11-10' },
+        yahoo: listed('yahoo', '2024-06-01', 103),
+      },
+      fakeHttp([]),
+    );
+    const added = await syncWholeHistory(db, router, 'CRYPTO:BTC', { now: NOW, name: 'Bitcoin' });
+    const days = await loadDays(db, 'CRYPTO:BTC');
+    expect(days[0].date).toBe('2024-06-01');
+    expect(days[days.length - 1].date).toBe('2026-11-09');
+    expect(added).toBe(days.length);
+    // The days from the listing on are the exchange's own.
+    expect(days.find((d) => d.date === '2026-01-01')?.close).toBe(100);
+    expect(days.find((d) => d.date === '2025-12-31')?.close).toBe(103);
+    expect((await loadSyncStates(db)).get('CRYPTO:BTC')?.firstDate).toBe(WHOLE_FROM);
+    // Asked once: the next time nothing is fetched.
+    requests.length = 0;
+    expect(await syncWholeHistory(db, router, 'CRYPTO:BTC', { now: NOW })).toBe(0);
+    expect(requests).toEqual([]);
   });
 });

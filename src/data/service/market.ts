@@ -252,6 +252,50 @@ export async function syncHistory(
   return report;
 }
 
+/** The oldest day asked for when an asset's whole history is wanted (its chart). */
+export const WHOLE_FROM = '1971-01-01';
+
+/**
+ * Downloads an asset's whole history, as far back as its sources go (once: the stored range
+ * then starts at `WHOLE_FROM`, so later syncs only refresh the recent days). The days before
+ * the first source's come from the source behind it reaching furthest back, if its prices join
+ * (`MarketRouter.history`, `whole`). Older days than were stored change no portfolio value
+ * (those start at the first record, and their look-backs were already covered), so nothing is
+ * marked stale. Returns how many days were added.
+ */
+export async function syncWholeHistory(
+  db: SqlDriver,
+  router: MarketRouter,
+  id: string,
+  { now = new Date(), name }: { now?: Date; name?: string } = {},
+): Promise<number> {
+  const inst = instrumentFor(id, name);
+  if (!inst) return 0;
+  const s = (await loadSyncStates(db)).get(id);
+  if (s?.firstDate && s.firstDate <= WHOLE_FROM) return 0;
+  const today = trDay(now);
+  const to = s?.firstDate ? addDays(s.firstDate, -1) : today;
+  const h = await router.history(inst, WHOLE_FROM, to, { whole: true });
+  const days = h.closes.filter((c) => c.date <= to);
+  const known = (await getAssets(db, [id])).has(id);
+  await db.transaction(async (tx) => {
+    if (!known) await storeInstrument(tx, inst, now.toISOString());
+    await upsertDays(tx, id, days);
+    if (h.splits.length && (!s?.source || s.source === h.source))
+      await upsertSplits(tx, id, h.splits, h.source);
+    await saveSyncState(tx, {
+      assetId: id,
+      firstDate: WHOLE_FROM,
+      lastDate: s?.lastDate ?? today,
+      source: s?.source ?? h.source,
+      // Never synced: the next sync fetches the recent days as usual.
+      syncedAt: s?.syncedAt ?? 0,
+      error: s?.error ?? null,
+    });
+  });
+  return days.length;
+}
+
 /** Fetches live quotes and stores them (quote table + that day's close). */
 export async function refreshQuotes(
   db: SqlDriver,

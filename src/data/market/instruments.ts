@@ -27,6 +27,12 @@ export interface Instrument {
   /** Currency the price is in. */
   currency: Currency;
   sources: readonly SourceRef[];
+  /**
+   * Sources used only to reach further back when the whole history is asked for: their days
+   * before the first source's are kept if their prices meet the first source's where they
+   * join (a wrongly matched symbol is left out).
+   */
+  olderSources?: readonly SourceRef[];
   /** Days of recent history fetched again on each refresh (default 5). */
   refreshDays?: number;
 }
@@ -237,6 +243,7 @@ export function instrumentFor(assetId: string, name?: string): Instrument | null
           market: 'CRYPTO',
           currency: 'USD',
           sources: [...exchangeRefs(pin.ref), { source: 'coingecko', ref: pin.ref }],
+          olderSources: [{ source: 'yahoo', ref: `${symbol}-USD` }],
         };
       }
       const row = CRYPTO.get(symbol);
@@ -255,6 +262,8 @@ export function instrumentFor(assetId: string, name?: string): Instrument | null
         market: 'CRYPTO',
         currency: 'USD',
         sources,
+        // Yahoo's coin prices start years before most exchange listings (BTC: 2014).
+        olderSources: [{ source: 'yahoo', ref: `${symbol}-USD` }],
       };
     }
     case 'FUND':

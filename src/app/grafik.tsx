@@ -67,7 +67,8 @@ import { useIntraday } from '@/components/home/useIntraday';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
 import { getDatabase } from '@/data/database';
 import { getMarketRouter, usesMockPrices } from '@/data/market';
-import { instrumentFor } from '@/data/market/instruments';
+import { fxInstrumentId, instrumentFor } from '@/data/market/instruments';
+import { syncWholeHistory } from '@/data/service/market';
 import type { DailyClose } from '@/data/market/types';
 import { loadDays } from '@/data/repo/prices';
 import { loadAssetBars, type AssetBars } from '@/data/service/assetBars';
@@ -565,6 +566,8 @@ function AssetFull({ id }: { id: string }) {
   const livePrice = quoted !== undefined ? Number(quoted) : null;
   const illustrative = usesMockPrices() || view.data.portfolio.kind === 'demo';
 
+  // Bumped when the whole history arrived (the days are read again).
+  const [wholeLoaded, setWholeLoaded] = useState(0);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -574,7 +577,27 @@ function AssetFull({ id }: { id: string }) {
     return () => {
       alive = false;
     };
-  }, [id, view]);
+  }, [id, view, wholeLoaded]);
+
+  // The whole history, as far back as the sources go, once per asset (its currency's rate too,
+  // for the lira view).
+  const assetName = view.data.assets.get(id)?.name;
+  const assetCurrency = view.data.assets.get(id)?.currency ?? instrumentFor(id)?.currency;
+  useEffect(() => {
+    if (illustrative) return;
+    let alive = true;
+    (async () => {
+      const db = await getDatabase();
+      const router = getMarketRouter();
+      let added = await syncWholeHistory(db, router, id, { name: assetName });
+      if (assetCurrency && assetCurrency !== 'TRY')
+        added += await syncWholeHistory(db, router, fxInstrumentId(assetCurrency)).catch(() => 0);
+      if (alive && added > 0) setWholeLoaded((n) => n + 1);
+    })().catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [id, illustrative, assetName, assetCurrency]);
 
   // Hourly bars, only while an hourly period is chosen.
   useEffect(() => {
@@ -1163,6 +1186,20 @@ function FullLayout({
           items={full.legend}
           at={legendAt}
           onPress={setEditing}
+          onRemove={(c) =>
+            setIndicators(prefs.indicators.filter((x) => choiceKey(x) !== choiceKey(c)))
+          }
+          onToggleName={(c) =>
+            setIndicators(
+              prefs.indicators.map((x) =>
+                choiceKey(x) === choiceKey(c)
+                  ? x.hideName
+                    ? { id: x.id, ...(x.params ? { params: x.params } : {}) }
+                    : { ...x, hideName: true }
+                  : x,
+              ),
+            )
+          }
           actions={legendActions}
         />
       ) : null}
