@@ -30,6 +30,7 @@ import { useNewsStore } from '@/state/news';
 import { BesCard } from '@/components/BesCard';
 import { BackupReminder } from '@/components/home/BackupReminder';
 import { CostList } from '@/components/home/CostList';
+import { SplitNotices } from '@/components/splits/SplitSuggestionRow';
 import { NetWorthCard } from '@/components/home/NetWorthCard';
 import { DividendNudge } from '@/components/home/DividendNudge';
 import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
@@ -207,6 +208,8 @@ export default function PortfolioScreen() {
       {view.empty ? <MarketTicker /> : null}
       {view.empty ? null : (
         <>
+          {/* First: until it is recorded, the totals below are wrong. */}
+          <SplitNotices />
           <PortfolioChartCard
             view={view}
             status={heroStatus}

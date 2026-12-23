@@ -445,6 +445,12 @@ Kullanıcının elinde bulunduğu bir dönemde bölünme olmuş ama `SPLIT` kayd
 
 > *"THYAO için 15.06.2026 tarihli %100 bedelsiz tespit edildi. Uygulansın mı?"*
 
+Öneri **Portföy ekranının en üstünde** ve varlığın kendi sayfasında görünür (23 Aralık 2026):
+**Uygula** kaydı hemen ekler (bildirimdeki "Geri al" ile silinir), **Düzenle** formu dolu açar,
+**Yoksay** gizler (yedeğe girer). İki kaynağın birkaç gün arayla bildirdiği bölünme tek öneridir.
+Kayıt kendiliğinden eklenmez: İş Yatırım'dan gelen oran fiyatlardan tahmindir, yanlış olabilir;
+bedelli sermaye artırımı ise ayrıca alım kaydı ister.
+
 Bu olmadan adet ve değer yanlış çıkar. BIST'te sık görüldüğü için **P0** önceliklidir.
 
 ### 13.2 Bedelli Sermaye Artırımı

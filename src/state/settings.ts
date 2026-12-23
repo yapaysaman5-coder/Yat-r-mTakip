@@ -144,12 +144,15 @@ interface SettingsState {
   externalBackupAt: string | null;
   /** Suggested dividends the person said no to ("assetId|yyyy-mm-dd"). */
   dividendDismissed: string[];
+  /** Suggested splits the person said no to ("assetId|yyyy-mm-dd"). */
+  splitDismissed: string[];
   /** The reminder to keep a copy outside the phone was put off until then. */
   backupRemindAfter: string | null;
   setAutoBackup: (on: boolean) => void;
   setAutoBackupAt: (at: string | null) => void;
   setExternalBackupAt: (at: string | null) => void;
   dismissDividends: (keys: readonly string[]) => void;
+  dismissSplits: (keys: readonly string[]) => void;
   setBackupRemindAfter: (at: string | null) => void;
 
   setThemePreference: (preference: ThemePreference) => void;
@@ -237,6 +240,7 @@ export const useSettings = create<SettingsState>()(
       autoBackupAt: null,
       externalBackupAt: null,
       dividendDismissed: [],
+      splitDismissed: [],
       backupRemindAfter: null,
 
       setThemePreference: (themePreference) => set({ themePreference }),
@@ -312,6 +316,10 @@ export const useSettings = create<SettingsState>()(
         set((s) => ({
           dividendDismissed: [...new Set([...s.dividendDismissed, ...keys])].slice(-500),
         })),
+      dismissSplits: (keys) =>
+        set((s) => ({
+          splitDismissed: [...new Set([...s.splitDismissed, ...keys])].slice(-500),
+        })),
       setBackupRemindAfter: (backupRemindAfter) => set({ backupRemindAfter }),
     }),
     {
@@ -362,6 +370,7 @@ export const useSettings = create<SettingsState>()(
         autoBackupAt: s.autoBackupAt,
         externalBackupAt: s.externalBackupAt,
         dividendDismissed: s.dividendDismissed,
+        splitDismissed: s.splitDismissed,
         backupRemindAfter: s.backupRemindAfter,
       }),
     },
@@ -384,6 +393,7 @@ export function settingsForBackup() {
     goals: s.goals,
     chartDrawings: s.chartDrawings,
     dividendDismissed: s.dividendDismissed,
+    splitDismissed: s.splitDismissed,
   };
 }
 

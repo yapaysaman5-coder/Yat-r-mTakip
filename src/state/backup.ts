@@ -59,7 +59,16 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
       const dismissed = Array.isArray(s.dividendDismissed)
         ? { dividendDismissed: s.dividendDismissed.filter((k) => typeof k === 'string') }
         : {};
-      useSettings.setState({ ...s, chartDrawings, ...dismissed, activePortfolioId: null });
+      const noSplits = Array.isArray(s.splitDismissed)
+        ? { splitDismissed: s.splitDismissed.filter((k) => typeof k === 'string') }
+        : {};
+      useSettings.setState({
+        ...s,
+        chartDrawings,
+        ...dismissed,
+        ...noSplits,
+        activePortfolioId: null,
+      });
     }
     await usePortfolioStore.getState().reload();
     await useAlerts.getState().reload();

@@ -1,3 +1,4 @@
+import type { Dec } from './decimal';
 import { buildLedger } from './ledger';
 import { trDay, trDayStart } from './order';
 import type { SplitEvent } from './series';
@@ -10,29 +11,41 @@ function dayDiff(a: string, b: string): number {
   return Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
 }
 
+export interface SplitSuggestion extends SplitEvent {
+  /** Units held when the split happened (before it). */
+  held: Dec;
+}
+
+/** How a dismissed suggestion is remembered. */
+export const splitKey = (s: Pick<SplitEvent, 'assetId' | 'date'>) => `${s.assetId}|${s.date}`;
+
 /**
  * Splits / bonus issues reported by the data source that happened while the user held the
- * asset but have no matching SPLIT transaction (doc §13.1). Each one is offered as
- * "THYAO için 15.06.2026 tarihli %100 bedelsiz tespit edildi. Uygulansın mı?".
+ * asset but have no matching SPLIT transaction (doc §13.1). Two reports of one asset a few
+ * days apart (two sources) are one split. `dismissed` holds `splitKey`s the person said no to.
  */
 export function suggestMissingSplits(
   txns: readonly Transaction[],
   providerSplits: readonly SplitEvent[],
-): SplitEvent[] {
-  return providerSplits.filter((s) => {
+  { dismissed }: { dismissed?: ReadonlySet<string> } = {},
+): SplitSuggestion[] {
+  const out: SplitSuggestion[] = [];
+  const no = [...(dismissed ?? [])].map((k) => k.split('|'));
+  const near = (a: string, b: string) => dayDiff(a, b) <= MATCH_WINDOW_DAYS;
+  for (const s of providerSplits) {
     const recorded = txns.some(
-      (t) =>
-        t.type === 'SPLIT' &&
-        t.assetId === s.assetId &&
-        dayDiff(trDay(t.ts), s.date) <= MATCH_WINDOW_DAYS,
+      (t) => t.type === 'SPLIT' && t.assetId === s.assetId && near(trDay(t.ts), s.date),
     );
-    if (recorded) return false;
+    if (recorded) continue;
+    if (no.some(([id, date]) => id === s.assetId && near(date, s.date))) continue;
+    if (out.some((o) => o.assetId === s.assetId && near(o.date, s.date))) continue;
     // Held at the start of the ex-date (Istanbul midnight)?
     const held = buildLedger(txns, { before: trDayStart(s.date) }).positions.get(
       s.assetId,
     )?.quantity;
-    return !!held && held.gt(0);
-  });
+    if (held && held.gt(0)) out.push({ ...s, held });
+  }
+  return out;
 }
 
 /** The SPLIT transaction to add when the user accepts a suggestion. */

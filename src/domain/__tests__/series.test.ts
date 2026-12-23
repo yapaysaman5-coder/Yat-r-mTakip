@@ -9,7 +9,7 @@ import {
   daysBetween,
   type PriceHistory,
 } from '../series';
-import { splitTransactionFor, suggestMissingSplits } from '../splits';
+import { splitKey, splitTransactionFor, suggestMissingSplits } from '../splits';
 import { periodReturns, twrBetween, unitize } from '../twr';
 import type { Asset, Transaction } from '../types';
 import { simulateWhatIf } from '../whatIf';
@@ -433,8 +433,25 @@ describe('missing split suggestions (doc §13.1)', () => {
   ];
   const event = { assetId: 'X', date: '2026-06-15', ratio: '2' };
 
-  it('suggests a split that happened while the asset was held', () => {
-    expect(suggestMissingSplits(txns, [event])).toEqual([event]);
+  it('suggests a split that happened while the asset was held, with the units held then', () => {
+    const [found, ...rest] = suggestMissingSplits(txns, [event]);
+    expect(rest).toEqual([]);
+    expect(found).toMatchObject(event);
+    expect(found.held.toNumber()).toBe(100);
+  });
+
+  it('offers one suggestion where two sources date the same split a day apart', () => {
+    const found = suggestMissingSplits(txns, [event, { ...event, date: '2026-06-16' }]);
+    expect(found.map((s) => s.date)).toEqual(['2026-06-15']);
+  });
+
+  it('leaves out the ones the person dismissed', () => {
+    const dismissed = new Set([splitKey(event)]);
+    expect(suggestMissingSplits(txns, [event], { dismissed })).toEqual([]);
+    // A second source's date for the dismissed split stays dismissed too.
+    expect(suggestMissingSplits(txns, [{ ...event, date: '2026-06-16' }], { dismissed })).toEqual(
+      [],
+    );
   });
 
   it('does not suggest a split that is already recorded', () => {

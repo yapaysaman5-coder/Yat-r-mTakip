@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Bell, BellRing, CircleAlert, Maximize2, Scissors, Star } from 'lucide-react-native';
+import { Bell, BellRing, CircleAlert, Maximize2, Star } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { AlertSheet } from '@/components/alerts/AlertSheet';
+import { SplitSuggestionRow } from '@/components/splits/SplitSuggestionRow';
 import { DividendSuggestionRow } from '@/components/dividends/DividendSuggestionRow';
 import { TermsCard } from '@/components/fixed/TermsCard';
 import { FundCard } from '@/components/FundCard';
@@ -14,22 +15,17 @@ import { TxnDetailSheet } from '@/components/TxnDetailSheet';
 import { txnVisual } from '@/components/txnVisual';
 import { getDatabase } from '@/data/database';
 import { instrumentFor, type Instrument } from '@/data/market/instruments';
-import { loadQuotes, loadSplits, type StoredQuote } from '@/data/repo/market';
+import { loadQuotes, type StoredQuote } from '@/data/repo/market';
 import { ensureAsset } from '@/data/service/trade';
 import type { StoredAsset } from '@/data/types';
 import { loadCloses } from '@/data/repo/prices';
 import { rangeStartIndex, type ChartRange, type HistoryItem } from '@/data/view/portfolioView';
-import {
-  buildLedger,
-  suggestMissingSplits,
-  trDay,
-  type CustomTerms,
-  type SplitEvent,
-} from '@/domain';
+import { buildLedger, splitKey, trDay, type CustomTerms } from '@/domain';
 import { tr } from '@/i18n/tr';
 import { useNow } from '@/lib/useNow';
 import { useAlerts } from '@/state/alerts';
 import { useDividendSuggestions } from '@/state/dividends';
+import { useSplitSuggestions } from '@/state/splits';
 import { useMarketStore } from '@/state/market';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -52,7 +48,6 @@ import {
 } from '@/ui';
 import { PriceChart } from '@/ui/charts/PriceChart';
 import {
-  formatDate,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -70,7 +65,6 @@ interface Loaded {
   dates: string[];
   closes: number[];
   quote: StoredQuote | null;
-  splits: SplitEvent[];
 }
 
 /** Varlık detay (docs/01-PROJE-DOKUMANI.md §6.3). */
@@ -94,6 +88,7 @@ export default function AssetScreen() {
   const alarms = useAlerts((s) => s.alerts.filter((a) => a.assetId === id && a.enabled).length);
   const reloadPortfolio = usePortfolioStore((s) => s.reload);
   const dividendSuggestions = useDividendSuggestions(id);
+  const suggestions = useSplitSuggestions(id);
 
   const stored = view.data.assets.get(id);
   // A deposit, bill or bond: priced by its terms, with no source, alarm or watch.
@@ -122,12 +117,7 @@ export default function AssetScreen() {
       const byDay = (await loadCloses(db, [id]))[id] ?? {};
       const dates = Object.keys(byDay).sort();
       const quote = (await loadQuotes(db, [id])).get(id) ?? null;
-      const splits = (await loadSplits(db, [id])).map((s) => ({
-        assetId: s.assetId,
-        date: s.date,
-        ratio: s.ratio,
-      }));
-      if (alive) setLoaded({ dates, closes: dates.map((d) => byDay[d]), quote, splits });
+      if (alive) setLoaded({ dates, closes: dates.map((d) => byDay[d]), quote });
     })().catch(() => undefined);
     return () => {
       alive = false;
@@ -180,8 +170,6 @@ export default function AssetScreen() {
       : null
     : changeRatio(loaded?.quote ?? null);
   const watched = watchlist.some((w) => w.instrument.id === id);
-  const suggestions =
-    view.isDemo || !loaded ? [] : suggestMissingSplits(view.data.txns, loaded.splits);
   const shown = records.filter((r) => (tab === 'all' ? true : r.type === tab));
   const buys = records.filter((r) => r.type === 'BUY').length;
   const sells = records.filter((r) => r.type === 'SELL').length;
@@ -362,33 +350,7 @@ export default function AssetScreen() {
       ))}
 
       {suggestions.map((s) => (
-        <View
-          key={s.date}
-          style={{
-            flexDirection: 'row',
-            gap: space.md,
-            alignItems: 'center',
-            padding: space.md,
-            borderRadius: radius.md,
-            backgroundColor: colors.warningSoft,
-          }}>
-          <Scissors size={18} color={colors.warning} strokeWidth={2.4} />
-          <Text variant="footnote" style={{ flex: 1 }}>
-            Kaynak {formatDate(`${s.date}T12:00:00Z`)} tarihinde ×{s.ratio} bölünme/bedelsiz
-            bildiriyor, kayıtlarında yok.
-          </Text>
-          <Button
-            label="Kaydet"
-            size="sm"
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: '/islem/bolunme',
-                params: { assetId: id, date: s.date, ratio: s.ratio },
-              })
-            }
-          />
-        </View>
+        <SplitSuggestionRow key={splitKey(s)} suggestion={s} />
       ))}
 
       {inst.market === 'FUND' && !view.isDemo ? <FundCard code={inst.symbol} /> : null}
