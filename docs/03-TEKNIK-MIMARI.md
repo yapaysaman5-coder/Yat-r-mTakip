@@ -64,6 +64,8 @@ Sürümler 8 Kasım 2026'da npm'den kontrol edilmiştir. Yerel modüller `npx ex
 | Güvenli anahtar deposu | `expo-secure-store` | SDK 58 |
 | Ekran görüntüsü engeli | `expo-screen-capture` | SDK 58 |
 | Bulanıklaştırma | `expo-blur` | SDK 58 |
+| Bildirimler ✅ | `expo-notifications` (kanallar: alarm, özet, KAP; bildirim simgesi `assets/images/notification-icon.png`) | 58.1 |
+| Arka plan denetimi ✅ | `expo-background-task` + `expo-task-manager` (Android WorkManager, en az 15 dk aralık) | 58.0 |
 | Dosya, paylaşma, belge seçici ✅ | `expo-file-system`, `expo-sharing`, `expo-document-picker` (yedekleme) | SDK 58 |
 | Yazı tipi ✅ | `@expo-google-fonts/inter` (Inter 400–800, eşit genişlikli rakamlar) | 0.4 |
 | Simgeler ✅ | `lucide-react-native` | 1.70 |
@@ -270,7 +272,7 @@ docs/                        dokümanlar ve önizleme görselleri
 
 ## 5. Veri Modeli (SQLite)
 
-> **Durum (22 Aralık 2026):** Şema sürüm 7 (`src/data/db/migrations.ts`). Her geçiş, mevcut
+> **Durum (23 Aralık 2026):** Şema sürüm 9 (`src/data/db/migrations.ts`). Her geçiş, mevcut
 > veriye dokunmadan otomatik yapılır (testle doğrulandı). İşaretsiz tablolar ilgili fazda yeni
 > migration'la eklenecek.
 
@@ -298,7 +300,8 @@ docs/                        dokümanlar ve önizleme görselleri
 | `news` ✅ | id, source, title, link, published_at, label, disclosure, routine, also_in, read, fetched_at | Portföy haberleri: yalnızca başlık, kaynak, saat, bağlantı; 30 gün tutulur (şema 6, §6.10) |
 | `news_asset` ✅ | news_id, asset_id, strength | Haberin hangi varlıkla, nasıl eşleştiği (`source`/`title`/`summary`) (şema 6) |
 | `inflation_monthly` | yyyymm, index | TÜFE (Faz 9) |
-| `alert` | | Fiyat alarmı (sonraki sürümler) |
+| `alert` ✅ | id, kind (`price`/`move`/`portfolio`), asset_id, portfolio_id, direction (`up`/`down`/`both`), value, repeat, enabled, created_at, fired_at, fired_day | Alarmlar (şema 9). `value`: fiyat seviyesi ya da oran (0,03 = %3). `fired_day`: son çaldığı Türkiye günü (günde bir kez) |
+| `notify_state` ✅ | key, value | Bildirim durumu (şema 9): günün özetinin gönderildiği gün, KAP taramasının son zamanı ve hangi andan sonraki KAP bildirimlerinin bildirileceği |
 
 - **Şema değişiklikleri:** Numaralı migration'larla yapılır. Veritabanı son uygulananı `PRAGMA user_version` ile bilir; açılışta eksik olanlar sırayla, her biri kendi işleminde (transaction) uygulanır. Yarıda kalan bir migration tamamen geri alınır. Uygulamanın daha yeni bir sürümüyle yazılmış veritabanı açılmaz (veri bozulmasın diye).
 - **Günün aralığı (şema 3):**
@@ -648,6 +651,25 @@ Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.
 - **Kopma:** 1 sn'den başlayıp iki katına çıkan, en fazla 1 dk bekleme ile yeniden bağlanma,
   adresler sırayla denenir. 30 sn mesaj gelmezse bağlantı ölü sayılıp yenilenir. Arka planda kapanır.
 - **Durum:** Ayarlar › Veri kaynakları'nda "Kripto canlı akış: Bağlı (anlık) · N coin".
+
+### 7.4 Alarm ve Bildirim Denetimi (23 Aralık 2026)
+
+- **Kurallar** saf işlevlerdir (`src/domain/alerts.ts`, Hesaplama Motoru §21); denetim
+  `checkNotifications` (`src/data/service/alerts.ts`): alarmları okur, gereken portföyleri
+  değerler, çalanları bildirir, işaretler; özet ve KAP sırası ondan sonra gelir. Gönderme işi
+  dışarıdan verilir; testler gerçek SQLite üzerinde gönderilen bildirimleri karşılaştırır.
+- **Uygulama açıkken** (`src/state/alerts.ts`): her dakika ve uygulama öne her geldiğinde,
+  ağdan bir şey indirmeden, eldeki son fiyatlarla denetlenir (canlı fiyatlar zaten §7'ye göre
+  yenileniyor).
+- **Uygulama kapalıyken** (`src/notify/notifier.ts`): `TaskManager.defineTask` modül yüklenirken
+  tanımlanır; `index.js` bu dosyayı `expo-router/entry`'den önce yükler, böylece Android görevi
+  arayüz açılmadan başlatınca tanım hazırdır. Görev: KAP taraması (açıksa, en çok 30 dk'da bir,
+  07:00–23:00), alarm varlıklarının, portföydeki varlıkların ve kurların fiyatlarını bir kez
+  yenileme (aynı kaynak kuralları, en çok 3 eşzamanlı istek), sonra denetim. Ayarlar `kv-store`
+  zaman uyumlu olduğu için görevde de okunur. Görev yalnız açık bir alarm, KAP ya da özet varken
+  kayıtlıdır (`registerTaskAsync`, en az 15 dk).
+- **Aynı anda iki denetim olmaz:** denetimler tek bir söz zinciriyle sıraya girer.
+- **Web önizlemesi:** bildirim gönderilmez; alarmlar bellekte tutulur, ekranlar denenebilir.
 
 ## 8. Performans Stratejisi
 

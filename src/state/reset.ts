@@ -4,6 +4,7 @@ import { clearPinnedSources } from '@/data/market/instruments';
 import { useMarketStore } from './market';
 import { usePortfolioStore } from './portfolio';
 import { clearScienceCaches } from './science';
+import { useAlerts } from './alerts';
 import { resetSettings, useSettings } from './settings';
 
 /**
@@ -24,6 +25,7 @@ export async function resetEverything(): Promise<void> {
     useSettings.getState().setActivePortfolioId(null);
     await usePortfolioStore.getState().reload();
     resetSettings();
+    await useAlerts.getState().reload();
   } finally {
     market.resume();
   }

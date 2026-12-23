@@ -130,6 +130,13 @@ interface SettingsState {
   newsDisabled: NewsSourceId[];
   /** Routine KAP filings (weekly reports, repo contracts) are listed too. */
   newsRoutine: boolean;
+  /** Ayarlar › Bildirimler: new KAP filings, and the day's summary at a time (minutes). */
+  notifyKap: boolean;
+  notifySummary: boolean;
+  notifySummaryAt: number;
+  setNotifyKap: (on: boolean) => void;
+  setNotifySummary: (on: boolean) => void;
+  setNotifySummaryAt: (minutes: number) => void;
 
   setThemePreference: (preference: ThemePreference) => void;
   setColorBlindSafe: (value: boolean) => void;
@@ -208,6 +215,10 @@ export const useSettings = create<SettingsState>()(
       newsEnabled: true,
       newsDisabled: [],
       newsRoutine: false,
+      notifyKap: false,
+      notifySummary: false,
+      // After BIST's close (18:00) and its closing auction.
+      notifySummaryAt: 18 * 60 + 15,
 
       setThemePreference: (themePreference) => set({ themePreference }),
       setColorBlindSafe: (colorBlindSafe) => set({ colorBlindSafe }),
@@ -272,6 +283,9 @@ export const useSettings = create<SettingsState>()(
             : [...s.newsDisabled, id],
         })),
       setNewsRoutine: (newsRoutine) => set({ newsRoutine }),
+      setNotifyKap: (notifyKap) => set({ notifyKap }),
+      setNotifySummary: (notifySummary) => set({ notifySummary }),
+      setNotifySummaryAt: (notifySummaryAt) => set({ notifySummaryAt }),
     }),
     {
       name: 'settings',
@@ -314,6 +328,9 @@ export const useSettings = create<SettingsState>()(
         newsEnabled: s.newsEnabled,
         newsDisabled: s.newsDisabled,
         newsRoutine: s.newsRoutine,
+        notifyKap: s.notifyKap,
+        notifySummary: s.notifySummary,
+        notifySummaryAt: s.notifySummaryAt,
       }),
     },
   ),

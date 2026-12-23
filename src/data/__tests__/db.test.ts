@@ -56,11 +56,13 @@ describe('migrations', () => {
       "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
     );
     expect(tables.map((t) => t.name)).toEqual([
+      'alert',
       'asset',
       'compare_asset',
       'corporate_action',
       'news',
       'news_asset',
+      'notify_state',
       'portfolio',
       'portfolio_snapshot',
       'price_daily',

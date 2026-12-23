@@ -343,7 +343,10 @@ Kullanıcıyla yapılan A'dan Z'ye değerlendirmeden çıkan sıra:
    **Değer · Maliyet** düğmesiyle, risk seviyesi Performans'a, yatırım planı ve yoğunlaşma
    Dağılım'a taşındı. Ayarlar'dan Tasarım vitrini, Hız testi, "Sonraki sürümler" ve risksiz
    faiz kalktı. Grafik olduğu gibi kaldı.
-2. [ ] Alarm ve bildirimler (fiyat seviyesi, günlük % hareket, KAP, kapanış özeti, grafikte alarm çizgisi)
+2. [x] **Alarm ve bildirimler:** fiyat seviyesi (varlık sayfasındaki zil, tam ekran grafikte
+   sürüklenebilir turuncu alarm çizgisi), günlük % hareket (varlık ve portföy), yeni KAP
+   bildirimleri, hafta içi günün özeti (saat seçimi). Uygulama kapalıyken Android yaklaşık 15
+   dakikada bir denetler; alarm yaklaşıktır, emir yerine geçmez. Ayarlar › Bildirimler. Şema 9.
 3. [ ] Otomatik yedek (Android yedeği + haftalık dosya + hatırlatma) ve veritabanı şifreleme
 4. [ ] Temettü önerisi ("kaydedilsin mi?") ve KAP kâr payı takvimi
 5. [ ] Yeni varlık türleri: vadeli mevduat, fiziki altın, tahvil/bono/eurobond, diğer varlık (toplam servet)

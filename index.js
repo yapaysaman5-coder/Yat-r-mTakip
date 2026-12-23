@@ -13,5 +13,7 @@ if (Platform.OS === 'web') {
     .catch((e) => console.error('Skia could not be loaded', e))
     .then(() => require('expo-router/entry'));
 } else {
+  // The alarm check is defined before anything else: Android may start the app only to run it.
+  require('./src/notify/notifier');
   require('expo-router/entry');
 }

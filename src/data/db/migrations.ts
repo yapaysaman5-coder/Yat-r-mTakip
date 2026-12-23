@@ -217,6 +217,32 @@ export const MIGRATIONS: readonly Migration[] = [
       DELETE FROM price_sync WHERE asset_id LIKE 'FACTOR:%';
     `,
   },
+  {
+    version: 9,
+    description:
+      'Alarms (a price level, a day’s move of an asset or a portfolio) and notifier state',
+    sql: `
+      CREATE TABLE alert (
+        id           TEXT PRIMARY KEY,
+        kind         TEXT NOT NULL,
+        asset_id     TEXT,
+        portfolio_id TEXT,
+        direction    TEXT NOT NULL,
+        value        REAL NOT NULL,
+        repeat       INTEGER NOT NULL DEFAULT 0,
+        enabled      INTEGER NOT NULL DEFAULT 1,
+        created_at   INTEGER NOT NULL,
+        fired_at     INTEGER,
+        fired_day    TEXT
+      ) WITHOUT ROWID;
+      CREATE INDEX alert_asset ON alert (asset_id);
+
+      CREATE TABLE notify_state (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      ) WITHOUT ROWID;
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

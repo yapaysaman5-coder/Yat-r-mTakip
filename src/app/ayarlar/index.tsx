@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import {
+  Bell,
   BookOpen,
   Calculator,
   ClipboardList,
@@ -116,6 +117,13 @@ export default function SettingsScreen() {
           leading={icon(Wifi, colors.accent2, colors.accent2Soft)}
           showChevron
           onPress={() => router.push('/ayarlar/kaynaklar')}
+        />
+        <ListRow
+          title="Bildirimler"
+          subtitle="Fiyat alarmları, portföy hareketi, KAP, günün özeti"
+          leading={icon(Bell, colors.warning, colors.warningSoft)}
+          showChevron
+          onPress={() => router.push('/ayarlar/bildirimler')}
         />
         <ListRow
           title="Haberler"

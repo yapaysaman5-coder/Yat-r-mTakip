@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  ALERT_PREFIX,
   anchorAt,
   channelOf,
   cleanDrawings,
@@ -372,5 +373,29 @@ describe('drawings: the watch mark (İzleme)', () => {
 
   it('is never kept with the drawings', () => {
     expect(cleanDrawings([mark])).toEqual([]);
+  });
+});
+
+describe('drawings: a price alarm line', () => {
+  const alarm: Drawing = {
+    id: `${ALERT_PREFIX}a1`,
+    kind: 'alert',
+    points: [{ t: 0, p: 150 }],
+    color: 1,
+    createdAt: 0,
+  };
+
+  it('is grabbed anywhere along its level and moves up and down only', () => {
+    const c = ctx();
+    expect(hitBody(alarm, 20, 155, c)).toBe(true);
+    expect(hitBody(alarm, 300, 150, c)).toBe(true);
+    expect(hitBody(alarm, 20, 180, c)).toBe(false);
+    expect(withHandle(alarm, HANDLE.level, { t: times[5], p: 170 }).points).toEqual([
+      { t: 0, p: 170 },
+    ]);
+  });
+
+  it('is never kept with the drawings', () => {
+    expect(cleanDrawings([alarm])).toEqual([]);
   });
 });

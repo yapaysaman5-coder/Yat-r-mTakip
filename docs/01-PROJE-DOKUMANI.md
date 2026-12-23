@@ -140,7 +140,7 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 | **Yatay tam ekran grafik** | Telefonu yan çevirince eksenli, detaylı grafik ve mum grafik (yapıldı: §6.17) | P1 |
 | **İzleme listesi** | Sahip olunmayan ama takip edilen varlıklar | P1 |
 | **Hedef dağılım ve dengeleme** | "BIST %50 / ABD %30 / Kripto %20" hedefi koyup sapmayı görme | P2 |
-| **Fiyat alarmları ve günlük özet bildirimi** | Uygulama arka plandayken sınırlı çalışır (bkz. 03-TEKNIK-MIMARI) | P2 |
+| **Fiyat alarmları ve günlük özet bildirimi** | Yapıldı (23 Aralık 2026, §6.20). Uygulama kapalıyken yaklaşık 15 dakikada bir denetlenir | ✓ |
 | **Ana ekran widget'ı** | iOS/Android widget | P2 |
 | **Temettü takvimi** | Beklenen temettüler ve yıllık temettü geliri | P2 |
 | **Ek varlık türleri** | Gram altın, döviz, TEFAS fonları, mevduat, manuel fiyatlı özel varlık | P2 |
@@ -642,7 +642,7 @@ kart), **ısı haritası** (kutu = ağırlık, renk = bugünkü veya toplam değ
 | **Veri ve Bağlantı** | Fiyat yenileme: Canlı / 15 sn / 30 sn / 1 dk / Elle. Mobil veride canlı akış. Gelişmiş: veri kaynağı ve API anahtarları (EVDS, CoinGecko vb.). Önbelleği temizle |
 | **Güvenlik ve Gizlilik** | Face ID / parmak izi kilidi. Otomatik kilit süresi (hemen / 1 dk / 5 dk). Uygulamayı tutarlar gizli aç. Ekran görüntüsünü engelle. Uygulama değiştiricide içeriği bulanıklaştır |
 | **Haberler** | Portföy haberleri açık/kapalı. Kaynak başına anahtar (KAP, KAP fon, Bloomberg HT, AA, Yahoo Finance, CoinDesk, Cointelegraph, Decrypt). Rutin KAP bildirimlerini göster (§6.18) |
-| **Bildirimler** | Fiyat alarmları. Günlük kapanış özeti (saat seçimi). Büyük hareket uyarısı (%X üzeri). *(sıradaki iş; Ayarlar'daki "Sonraki sürümler" satırları ve Tasarım vitrini 23 Aralık 2026'da kaldırıldı)* |
+| **Bildirimler** | Bildirim izni. Varlık alarmları listesi (aç/kapat, sil). Portföy hareketi alarmı (%X, yön). Yeni KAP bildirimleri. Günün özeti ve saati (18:15 / 18:45 / 20:00 / 22:00). Deneme bildirimi (§6.20) |
 | **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
 | **Sıfırlama** | **Her şeyi sıfırla:** uygulama ilk yüklendiği hale döner. Bütün portföyler ve kayıtlar, planlar ve hedefler, tüm ayarlar (tema, kilit, gizlilik, hesaplama), fiyat geçmişi ve izleme listesi silinir; hoş geldin ekranı açılır, boş Ana Portföy ve örnek portföy gelir. Önce yedek alma düğmesi, “SIFIRLA” yazarak onay, kilit açıksa parmak izi / ekran kilidi |
 | **Hakkında** | Sürüm. Veri kaynakları ve gecikme bilgileri. Yasal uyarı. Gizlilik politikası. Lisanslar |
@@ -923,7 +923,7 @@ Elindeki hisse, fon, coin, döviz ve altınla ilgili başlıklar uygulamaya kend
   - Rutin KAP bildirimleri (haftalık rapor, repo, portföy dağılım raporu vb.) varsayılan olarak
     gizlidir.
 - **Sınırlar:**
-  - Uygulama kapalıyken tarama ve bildirim yoktur; bu ileride bildirimlerle birlikte gelecek.
+  - Uygulama kapalıyken yalnız KAP taranır, o da "Yeni KAP bildirimleri" açıksa (§6.20).
   - Web önizlemesinde tarayıcı bu sitelere bağlanamaz (CORS). Orada "Örnek" etiketli örnek
     başlıklar görünür.
 - Önizleme: [onizleme/haberler](onizleme/haberler/). Teknik ayrıntı: [03 §6.10](03-TEKNIK-MIMARI.md#610-haber-kaynakları-21-aralık-2026).
@@ -985,6 +985,48 @@ yoksa ilk fiyat gelince doldurulur). Grafikte bu nokta **soluk bir artı (+)** v
 
 İzlenen sembollerin bir yıllık günlük geçmişi (işaret daha eskiyse ondan bir ay öncesinden
 başlayarak) indirilir.
+
+### 6.20 Alarm ve Bildirimler (23 Aralık 2026)
+
+Önizleme: `docs/onizleme/alarm/` (alarm kurma, grafikte alarm çizgisi, sürükleme, ayar ekranı).
+
+**Ne bildirir?**
+
+| Tür | Nerede kurulur | Ne zaman çalar |
+|---|---|---|
+| **Fiyat seviyesi** | Varlık sayfasındaki zil, tam ekran grafikteki "Alarm" düğmesi | Fiyat seviyeye gelince. Seviye şu anki fiyatın üstündeyse yükselişte, altındaysa düşüşte |
+| **Günlük hareket (varlık)** | Aynı yer, "Günlük hareket" sekmesi | Bugünkü değişim dünkü kapanışa göre %X'i geçince (yükseliş / düşüş / ikisi de) |
+| **Portföy hareketi** | Ayarlar › Bildirimler | Portföyün bugünkü değişimi %X'i geçince |
+| **Yeni KAP bildirimi** | Ayarlar › Bildirimler | Sahip olunan ya da izlenen hisse ve fonlar için yeni KAP bildirimi gelince (rutinler, Haberler ayarı açıksa) |
+| **Günün özeti** | Ayarlar › Bildirimler, saat seçimi | Hafta içi seçilen saatten sonraki ilk denetimde: portföyün günlük değişimi, en iyi ve en zayıf varlık |
+
+- Bir alarm bir günde en çok bir kez çalar. "Her gün tekrarla" kapalıysa çaldıktan sonra kapanır;
+  açıksa ertesi gün yeniden bekler. Günlük hareket alarmları her gün tekrarlar.
+- Bildirime dokununca ilgili ekran açılır (varlık, Portföy, Haberler).
+- Tutarları gizle açıksa bildirimlerde tutar yazmaz, yalnız yüzde yazar.
+- Örnek portföyün varlıklarına alarm kurulmaz (fiyatları gerçek değildir).
+
+**Grafikte alarm çizgisi**
+
+- Tam ekran grafikte her açık fiyat alarmı kesikli turuncu yatay çizgi olarak görünür; solda
+  "Alarm · %x" (şu anki fiyata uzaklık), fiyat ekseninde seviyesi yazar.
+- Çizgiye dokununca seçilir; altta "Fiyat alarmı · seviye", hangi yönde çalacağı ve uzaklık,
+  Sil düğmesi çıkar. Tutamaç yukarı aşağı sürüklenince seviye değişir ve kaydedilir; alarm
+  yeniden kurulur. Çizgi çizimlerden ayrı tutulur: "Tümünü sil" alarmları silmez.
+- Dolar görünümünde (TL / USD) alarm çizgileri gösterilmez; alarmlar varlığın kendi para
+  birimindedir.
+
+**Ne kadar sık denetlenir?**
+
+- Uygulama açıkken her dakika ve uygulamaya her dönüşte, eldeki son fiyatlarla.
+- Uygulama kapalıyken Android'in izin verdiği aralıklarla, yaklaşık **15 dakikada bir**: fiyatlar
+  yenilenir, sonra alarmlar denetlenir. Pil tasarrufu ve Android'in kendi kuralları bu süreyi
+  uzatabilir; bu yüzden alarm yaklaşıktır ve **emir yerine geçmez**. KAP en çok yarım saatte bir,
+  07:00–23:00 arasında taranır.
+- Arka plan görevi yalnız açık bir alarm, KAP ya da özet varken kayıtlıdır; hepsi kapanınca
+  kaldırılır.
+- Bildirim izni ilk alarm kurulurken istenir. İzin reddedildiyse Ayarlar › Bildirimler'de
+  "Telefon ayarlarını aç" düğmesi çıkar.
 
 ## 7. Grafik Tasarımı
 

@@ -26,6 +26,7 @@ import {
 import { dataStats, wipeAll, type DataStats } from '@/data/service/maintenance';
 import { csvFileName, transactionsCsv } from '@/data/view/csv';
 import { pickBackupFile, shareBackupFile } from '@/lib/backupFile';
+import { useAlerts } from '@/state/alerts';
 import { usePortfolioStore } from '@/state/portfolio';
 import { settingsForBackup, useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -166,6 +167,7 @@ export default function DataScreen() {
       useSettings.getState().setActivePortfolioId(null);
       setWipeStep(false);
       await reload();
+      await useAlerts.getState().reload();
       toast.show({ message: 'Kayıtlar silindi' });
     });
 

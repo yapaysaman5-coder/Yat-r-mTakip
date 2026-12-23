@@ -622,6 +622,56 @@ export function WatchMarkPanel({
   );
 }
 
+/** A price alarm picked on the chart: its level, how far it is, and removing it. */
+export function AlertMarkPanel({
+  price,
+  last,
+  currency,
+  onDelete,
+  onClose,
+}: {
+  price: number;
+  last: number | null;
+  currency: CurrencyCode;
+  onDelete: () => void;
+  onClose: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        marginHorizontal: GUTTER,
+        marginTop: space.xs,
+        paddingVertical: space.xs,
+        paddingHorizontal: space.sm,
+        borderRadius: radius.md,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+      }}
+      accessibilityLabel="Seçili: fiyat alarmı">
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="subhead" style={{ fontWeight: '600' }} numberOfLines={1}>
+          Fiyat alarmı · {formatPrice(price, currency)}
+        </Text>
+        <Fact>
+          {last
+            ? `${price >= last ? 'Yükselişte' : 'Düşüşte'} çalar · şu an ${formatPercent(price / last - 1, { sign: 'always' })} uzakta`
+            : 'Fiyat bu seviyeye gelince çalar'}
+        </Fact>
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+          Seviyeyi değiştirmek için çizgiyi sürükle.
+        </Text>
+      </View>
+      <IconButton icon={Trash2} accessibilityLabel="Alarmı sil" onPress={onDelete} />
+      <IconButton icon={X} accessibilityLabel="Seçimi kaldır" onPress={onClose} />
+    </View>
+  );
+}
+
 function Fact({ children }: { children: ReactNode }) {
   return (
     <Text variant="footnote" tone="secondary" numberOfLines={1}>

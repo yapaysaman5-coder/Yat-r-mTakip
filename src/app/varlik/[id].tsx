@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CircleAlert, Maximize2, Scissors, Star } from 'lucide-react-native';
+import { Bell, BellRing, CircleAlert, Maximize2, Scissors, Star } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { AlertSheet } from '@/components/alerts/AlertSheet';
 import { FundCard } from '@/components/FundCard';
 import { AssetNews } from '@/components/news/NewsList';
 import { changeRatio, formatInstrumentPrice, quoteStatus } from '@/components/marketFormat';
@@ -19,6 +20,7 @@ import { rangeStartIndex, type ChartRange, type HistoryItem } from '@/data/view/
 import { buildLedger, suggestMissingSplits, trDay, type SplitEvent } from '@/domain';
 import { tr } from '@/i18n/tr';
 import { useNow } from '@/lib/useNow';
+import { useAlerts } from '@/state/alerts';
 import { useMarketStore } from '@/state/market';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -78,6 +80,8 @@ export default function AssetScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [matching, setMatching] = useState(false);
   const refreshMarket = useMarketStore((s) => s.refreshNow);
+  const [alarmOpen, setAlarmOpen] = useState(false);
+  const alarms = useAlerts((s) => s.alerts.filter((a) => a.assetId === id && a.enabled).length);
   const reloadPortfolio = usePortfolioStore((s) => s.reload);
 
   const stored = view.data.assets.get(id);
@@ -176,17 +180,28 @@ export default function AssetScreen() {
           title={inst.symbol}
           right={
             view.isDemo ? undefined : (
-              <IconButton
-                icon={Star}
-                accessibilityLabel={watched ? 'İzleme listesinden çıkar' : 'İzleme listesine ekle'}
-                onPress={async () => {
-                  if (watched) await removeWatch(id);
-                  else await addWatch(id);
-                  toast.show({
-                    message: watched ? 'İzleme listesinden çıkarıldı' : 'İzleme listesine eklendi',
-                  });
-                }}
-              />
+              <View style={{ flexDirection: 'row' }}>
+                <IconButton
+                  icon={alarms ? BellRing : Bell}
+                  accessibilityLabel={alarms ? `Alarmlar, ${alarms} açık` : 'Alarm kur'}
+                  onPress={() => setAlarmOpen(true)}
+                />
+                <IconButton
+                  icon={Star}
+                  accessibilityLabel={
+                    watched ? 'İzleme listesinden çıkar' : 'İzleme listesine ekle'
+                  }
+                  onPress={async () => {
+                    if (watched) await removeWatch(id);
+                    else await addWatch(id);
+                    toast.show({
+                      message: watched
+                        ? 'İzleme listesinden çıkarıldı'
+                        : 'İzleme listesine eklendi',
+                    });
+                  }}
+                />
+              </View>
             )
           }
         />
@@ -504,6 +519,14 @@ export default function AssetScreen() {
           }}
         />
       ) : null}
+      <AlertSheet
+        visible={alarmOpen}
+        onClose={() => setAlarmOpen(false)}
+        assetId={id}
+        symbol={inst.symbol}
+        currency={ccy}
+        price={price}
+      />
       <TxnDetailSheet item={selected} onClose={() => setSelected(null)} />
     </Screen>
   );

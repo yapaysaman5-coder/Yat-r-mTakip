@@ -33,6 +33,8 @@ export async function wipeAll(db: SqlDriver, now = new Date()): Promise<void> {
     await tx.run('DELETE FROM news_asset');
     await tx.run('DELETE FROM news');
     await tx.run('DELETE FROM compare_asset');
+    await tx.run('DELETE FROM alert');
+    await tx.run('DELETE FROM notify_state');
     await insertPortfolio(tx, {
       id: MAIN_PORTFOLIO_ID,
       name: 'Ana Portföy',

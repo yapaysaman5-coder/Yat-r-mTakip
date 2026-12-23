@@ -152,6 +152,18 @@ function drawShape(
     canvas.drawLine(c.plot.x, y, c.plot.x + c.plot.width, y, stroke(color, width));
     return;
   }
+  if (d.kind === 'alert') {
+    // A price alarm: a dashed line in the alarm colour, solid while it is picked.
+    const y = yOfPrice(d.points[0].p, c);
+    canvas.drawLine(
+      c.plot.x,
+      y,
+      c.plot.x + c.plot.width,
+      y,
+      stroke(color, selected ? 2 : 1.4, selected ? undefined : [7, 5]),
+    );
+    return;
+  }
   if (d.kind === 'trend') {
     const [x1, y1, x2, y2] = segmentOf(d.points[0], d.points[1], !!d.extend, c);
     canvas.drawLine(x1, y1, x2, y2, stroke(color, width));
@@ -261,6 +273,16 @@ function drawLabels(
     const since = last === last && p > 0 ? ` · ${pct(last / p - 1)}` : '';
     tag(canvas, `İzlemeye alındı${since}`, x, y - 20, theme.pill, theme, bold, 'center', plot);
     axisPrice(canvas, p, y, theme.pill, theme, bold, format, axisX, width, plot);
+    return;
+  }
+  if (d.kind === 'alert') {
+    const p = d.points[0].p;
+    const y = yOfPrice(p, c);
+    axisPrice(canvas, p, y, color, theme, bold, format, axisX, width, plot);
+    if (y >= plot.y && y <= plot.y + plot.height) {
+      const away = last === last && last !== 0 ? ` · ${pct(p / last - 1)}` : '';
+      canvas.drawText(`Alarm${away}`, plot.x + 6, y - 5, fill(color), selected ? bold : font);
+    }
     return;
   }
   if (d.kind === 'hline') {
@@ -435,7 +457,7 @@ export function drawDrawings(
     const h = hs[frame.handle];
     const guide = stroke(theme.crosshair, 1, [3, 4]);
     canvas.drawLine(plot.x, h.y, plot.x + plot.width, h.y, guide);
-    if (sel.kind !== 'hline') {
+    if (sel.kind !== 'hline' && sel.kind !== 'alert') {
       canvas.drawLine(h.x, plot.y, h.x, plot.y + plot.height, guide);
       const i = Math.round(indexOfTime(model.times, timeAt(sel, frame.handle)));
       const label = i >= 0 && i < frame.crossLabels.length ? frame.crossLabels[i] : '';

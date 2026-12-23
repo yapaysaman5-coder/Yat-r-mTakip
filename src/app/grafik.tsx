@@ -12,6 +12,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import {
+  Bell,
+  BellRing,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
@@ -24,7 +26,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isIntradayPeriod, type CandlePeriod } from '@/chart/core/candles';
 import { crossPaint, DEFAULT_CROSSHAIR } from '@/chart/core/crosshair';
-import { WATCH_MARK_ID, type Drawing, type DrawingKind } from '@/chart/core/drawings';
+import { ALERT_PREFIX, WATCH_MARK_ID, type Drawing, type DrawingKind } from '@/chart/core/drawings';
 import type { ScaleMode, Viewport } from '@/chart/core/types';
 import {
   candlesAllowed,
@@ -46,6 +48,7 @@ import { markerId } from '@/chart/models/portfolio';
 import { ChartView, NO_SELECTION, type ChartSelection } from '@/chart/render/ChartView';
 import { pricesOf } from '@/chart/render/drawLayer';
 import { chartTheme } from '@/chart/render/theme';
+import { AlertSheet } from '@/components/alerts/AlertSheet';
 import { ChartDock } from '@/components/chart/ChartDock';
 import { ChartSettingsSheet } from '@/components/chart/ChartSettings';
 import {
@@ -54,6 +57,7 @@ import {
   QtySheet,
   toolOf,
   WatchMarkPanel,
+  AlertMarkPanel,
 } from '@/components/chart/DrawingBar';
 import {
   ChartLegend,
@@ -90,6 +94,7 @@ import {
 import { rangeStartIndex, type HistoryItem } from '@/data/view/portfolioView';
 import { trDay } from '@/domain';
 import { longDate } from '@/chart/core/timeAxis';
+import { useAlerts } from '@/state/alerts';
 import { useMarketStore } from '@/state/market';
 import { dollarsAvailable, useDisplayView, usePortfolioView } from '@/state/portfolio';
 import {
@@ -105,6 +110,7 @@ import { GUTTER, space } from '@/theme/tokens';
 import { INDICATORS } from '@/chart/core/indicators';
 import {
   AmountCurrency,
+  Button,
   ChangeBadge,
   IconButton,
   ListRow,
@@ -140,6 +146,12 @@ interface DrawSetup {
   last: number | null;
   /** On the watchlist: where its mark is, and saving a dragged one. */
   watch?: { t: number; p: number; move: (t: number, p: number) => void } | null;
+  /** Price alarms as lines: dragged to a new level, or removed. */
+  alarms?: {
+    levels: { id: string; p: number }[];
+    move: (id: string, p: number) => void;
+    remove: (id: string) => void;
+  };
 }
 
 const RANGES: HomeRange[] = ['1G', '1H', '1A', '3A', '6A', '1Y', 'YB', 'Tümü'];
@@ -567,6 +579,9 @@ function AssetFull({ id }: { id: string }) {
   const setDrawings = useSettings((s) => s.setDrawings);
   const watched = useMarketStore((s) => s.watchlist).find((w) => w.instrument.id === id);
   const setWatchMark = useMarketStore((s) => s.setWatchMark);
+  const allAlarms = useAlerts((s) => s.alerts);
+  const priceAlarms = allAlarms.filter((a) => a.assetId === id && a.kind === 'price' && a.enabled);
+  const [alarmOpen, setAlarmOpen] = useState(false);
   const [hourlyRange, setHourlyRange] = useState<HomeRange>('1H');
   const [bars, setBars] = useState<{ id: string; data: AssetBars | null } | null>(null);
   const hourly = prefs.type === 'candles' && isIntradayPeriod(prefs.period);
@@ -892,28 +907,48 @@ function AssetFull({ id }: { id: string }) {
         day={why?.day ?? null}
         name={stored?.name ?? inst?.name ?? symbol}
       />
+      <AlertSheet
+        visible={alarmOpen}
+        onClose={() => setAlarmOpen(false)}
+        assetId={id}
+        symbol={symbol}
+        currency={currency}
+        price={livePrice ?? own.at(-1)?.close ?? null}
+      />
       <FullLayout
         title={symbol}
         top={
-          dollarable ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <SegmentedControl
-                options={[
-                  { key: 'TRY', label: 'TL' },
-                  { key: 'USD', label: 'USD' },
-                ]}
-                value={inUsd ? 'USD' : 'TRY'}
-                onChange={(k) => set({ dollars: k === 'USD' || undefined })}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            {dollarable ? (
+              <>
+                <SegmentedControl
+                  options={[
+                    { key: 'TRY', label: 'TL' },
+                    { key: 'USD', label: 'USD' },
+                  ]}
+                  value={inUsd ? 'USD' : 'TRY'}
+                  onChange={(k) => set({ dollars: k === 'USD' || undefined })}
+                  size="sm"
+                  style={{ width: 128 }}
+                />
+                {inUsd ? (
+                  <Text variant="caption" tone="tertiary" style={{ flex: 1 }} numberOfLines={2}>
+                    Her gün o günün Dolar/TL kuruyla
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
+            {view.data.portfolio.kind === 'demo' ? null : (
+              <Button
+                label={priceAlarms.length ? `Alarm · ${priceAlarms.length}` : 'Alarm'}
+                icon={priceAlarms.length ? BellRing : Bell}
                 size="sm"
-                style={{ width: 128 }}
+                variant="secondary"
+                onPress={() => setAlarmOpen(true)}
+                style={{ marginLeft: 'auto' }}
               />
-              {inUsd ? (
-                <Text variant="caption" tone="tertiary" style={{ flex: 1 }} numberOfLines={2}>
-                  Her gün o günün Dolar/TL kuruyla
-                </Text>
-              ) : null}
-            </View>
-          ) : undefined
+            )}
+          </View>
         }
         full={full}
         indicatorPages={{ ucuzluk: (point) => setWhy({ day: dayOfPoint(point) }) }}
@@ -959,6 +994,18 @@ function AssetFull({ id }: { id: string }) {
                 holdingQty: holding && holding.quantity > 0 ? holding.quantity : null,
                 currency,
                 last: close.length ? close[close.length - 1] : null,
+                // The example portfolio's assets are not real: no alarms on them.
+                alarms:
+                  view.data.portfolio.kind === 'demo'
+                    ? undefined
+                    : {
+                        levels: priceAlarms.map((a) => ({ id: a.id, p: a.value })),
+                        move: (alarmId, p) =>
+                          void useAlerts
+                            .getState()
+                            .moveLevel(alarmId, p, close.length ? close[close.length - 1] : null),
+                        remove: (alarmId) => void useAlerts.getState().remove(alarmId),
+                      },
                 watch:
                   watched?.addedAt && watched.addedPrice
                     ? {
@@ -1101,7 +1148,17 @@ function FullLayout({
         createdAt: draw.watch.t,
       }
     : null;
-  const onChart = watchMark ? [...drawings, watchMark] : drawings;
+  const alarmLines: Drawing[] = (draw?.alarms?.levels ?? []).map((a) => ({
+    id: ALERT_PREFIX + a.id,
+    kind: 'alert',
+    points: [{ t: 0, p: a.p }],
+    // The amber of the drawing colours.
+    color: 1,
+    createdAt: 0,
+  }));
+  const withAlarms = alarmLines.length ? [...drawings, ...alarmLines] : drawings;
+  const onChart = watchMark ? [...withAlarms, watchMark] : withAlarms;
+  const pickedAlarm = alarmLines.find((d) => d.id === selected) ?? null;
   const picked = drawings.find((d) => d.id === selected) ?? null;
   const replace = (d: Drawing) =>
     draw?.setDrawings(
@@ -1113,6 +1170,10 @@ function FullLayout({
     if (!draw) return;
     if (d.id === WATCH_MARK_ID) {
       draw.watch?.move(Math.round(d.points[0].t), d.points[0].p);
+      return;
+    }
+    if (d.id.startsWith(ALERT_PREFIX)) {
+      draw.alarms?.move(d.id.slice(ALERT_PREFIX.length), d.points[0].p);
       return;
     }
     let next = d;
@@ -1398,6 +1459,17 @@ function FullLayout({
           onDelete={() => removeDrawings([picked.id])}
           onClose={() => setSelected(null)}
           onQty={() => setQtyFor(picked.id)}
+        />
+      ) : pickedAlarm && draw ? (
+        <AlertMarkPanel
+          price={pickedAlarm.points[0].p}
+          last={draw.last}
+          currency={draw.currency}
+          onDelete={() => {
+            draw.alarms?.remove(pickedAlarm.id.slice(ALERT_PREFIX.length));
+            setSelected(null);
+          }}
+          onClose={() => setSelected(null)}
         />
       ) : watchMark && selected === WATCH_MARK_ID && draw ? (
         <WatchMarkPanel

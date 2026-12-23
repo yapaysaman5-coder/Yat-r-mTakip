@@ -30,6 +30,7 @@
 18. [Ana Ekran Grafiği](#18-ana-ekran-grafiği-20-aralık-2026)
 19. [Döviz Varlığı](#19-döviz-varlığı-20-aralık-2026)
 20. [Dolar Bazında Gösterim](#20-dolar-bazında-gösterim-20-aralık-2026)
+21. [Alarm Kuralları](#21-alarm-kuralları-23-aralık-2026)
 
 ---
 
@@ -1166,4 +1167,30 @@ küçük bir fark olabilir.
 | AAPL açık K/Z | +15.000 ₺ | +100 $ |
 | Gerçekleşen | +2.000 ₺ | −11,11 $ |
 | Nakitte kur etkisi | — | 640 − 738,89 = −98,89 $ |
+
+## 21. Alarm Kuralları (23 Aralık 2026)
+
+Kod: `src/domain/alerts.ts` (saf kurallar), `src/data/service/alerts.ts` (denetim ve metinler).
+Gün, Türkiye günüdür (UTC+3).
+
+**Yön.** Fiyat seviyesi kurulurken şu anki fiyatla karşılaştırılır: `seviye ≥ fiyat` ise
+yükselişte çalar (`fiyat ≥ seviye`), değilse düşüşte (`fiyat ≤ seviye`). Fiyat bilinmiyorsa
+yükseliş varsayılır. Grafikte çizgi sürüklenince yön yeni seviyeye göre yeniden belirlenir.
+
+**Günlük hareket.** `değişim = fiyat ÷ önceki kapanış − 1`; yalnız fiyatın zamanı bugünse
+denetlenir (dünkü fiyatla bugün çalmaz). Yükseliş: `değişim ≥ %X`; düşüş: `değişim ≤ −%X`;
+ikisi de: `|değişim| ≥ %X`.
+
+**Portföy hareketi.** Portföyün bugünkü değişim oranı (§6 günlük K/Z ÷ önceki kapanış değeri,
+bugünkü para girişleri düşülmüş) aynı eşiklerle karşılaştırılır.
+
+**Bir günde bir kez.** Çalan alarmın günü kaydedilir; aynı gün yeniden çalmaz. Tekrarlamayan
+alarm çaldıktan sonra kapanır. Değeri 0 ya da negatif olan alarm hiç denetlenmez.
+
+**Günün özeti.** Hafta içi, seçilen saatten sonraki ilk denetimde, günde bir kez: portföyün
+bugünkü değişim yüzdesi ve tutarı, bugün en çok artan ve en çok düşen varlık (bugün fiyatı
+olanlar arasından).
+
+**Örnek.** THYAO 312,40; seviye 331,14 → yükselişte çalar, uzaklık `331,14 ÷ 312,40 − 1 =
++%6,00`. Fiyat 331,20 olunca çalar ve (tekrar kapalıysa) kapanır.
 

@@ -43,7 +43,16 @@
         {
           "faceIDPermission": "Uygulama kilidini açmak için Face ID kullanılır."
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#2F6FE0",
+          "defaultChannel": "alarm"
+        }
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,

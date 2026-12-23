@@ -6,7 +6,7 @@ import {
   Inter_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { DatabaseZap } from 'lucide-react-native';
 import { useEffect } from 'react';
@@ -17,6 +17,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLock } from '@/components/AppLock';
 import { FirstRun } from '@/components/FirstRun';
+import { onNoteTap, prepareNotifications } from '@/notify/notifier';
+import { useAlerts } from '@/state/alerts';
 import { useMarketStore } from '@/state/market';
 import { useNewsStore } from '@/state/news';
 import { usePortfolioStore } from '@/state/portfolio';
@@ -50,11 +52,16 @@ export default function RootLayout() {
   // Market data starts once the stored figures are on screen.
   const startMarket = useMarketStore((s) => s.start);
   const startNews = useNewsStore((s) => s.start);
+  const startAlerts = useAlerts((s) => s.start);
   useEffect(() => {
     if (dataStatus !== 'ready') return;
     startMarket();
     startNews();
-  }, [dataStatus, startMarket, startNews]);
+    prepareNotifications();
+    startAlerts();
+    // A tapped notification opens its asset, the news or the portfolio.
+    return onNoteTap((url) => router.push(url as never));
+  }, [dataStatus, startMarket, startNews, startAlerts]);
 
   if (!ready) return null;
 
