@@ -122,6 +122,7 @@ export function sectorOf(symbol: string, market: HoldingMarket): string {
   if (market === 'fund') return 'Fon';
   if (market === 'fx') return 'Döviz';
   if (market === 'gold') return 'Altın ve gümüş';
+  if (market === 'fixed') return 'Mevduat ve tahvil';
   if (market === 'bist') return BIST_SECTOR.get(symbol) ?? 'Diğer (BIST)';
   return US_SECTOR[symbol] ?? 'Diğer (ABD)';
 }
@@ -158,6 +159,8 @@ export function distribution(view: PortfolioView): Distribution {
     { key: 'crypto', label: 'Kripto', value: markets.get('crypto') ?? 0 },
     { key: 'fund', label: 'Fon', value: markets.get('fund') ?? 0 },
     { key: 'fx', label: 'Döviz', value: markets.get('fx') ?? 0 },
+    { key: 'gold', label: 'Altın', value: markets.get('gold') ?? 0 },
+    { key: 'fixed', label: 'Sabit getiri', value: markets.get('fixed') ?? 0 },
     { key: 'cash', label: 'Nakit', value: summary.cash },
   ].filter((s) => s.value > 0);
   // Döviz counts in the currency held: a dollar is a dollar whether in a share or in hand.

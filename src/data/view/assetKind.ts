@@ -6,7 +6,7 @@ import type { CurrencyCode } from '@/utils/format';
  * the trade form). Döviz (USD, EUR) is held like any asset: the quantity is the amount of
  * currency and its price is the rate in lira (docs/01-PROJE-DOKUMANI.md §6.15).
  */
-export type HoldingMarket = 'bist' | 'us' | 'crypto' | 'fund' | 'fx' | 'gold';
+export type HoldingMarket = 'bist' | 'us' | 'crypto' | 'fund' | 'fx' | 'gold' | 'fixed';
 
 export const HOLDING_MARKET_NAME: Record<HoldingMarket, string> = {
   bist: 'BIST',
@@ -15,6 +15,7 @@ export const HOLDING_MARKET_NAME: Record<HoldingMarket, string> = {
   fund: 'Fon',
   fx: 'Döviz',
   gold: 'Altın',
+  fixed: 'Sabit getiri',
 };
 
 const KEY: Partial<Record<string, HoldingMarket>> = {
@@ -24,9 +25,13 @@ const KEY: Partial<Record<string, HoldingMarket>> = {
   FUND: 'fund',
   FX: 'fx',
   COMMODITY: 'gold',
+  CUSTOM: 'fixed',
 };
 
-/** Gold, silver and the gold coins are Altın; indices (never held) fall under US. */
+/**
+ * Gold, silver and the gold coins are Altın; deposits, bills and bonds (CUSTOM) Sabit getiri;
+ * indices (never held) fall under US.
+ */
 export const holdingMarketOf = (m: Market | string): HoldingMarket => KEY[m] ?? 'us';
 
 /** Priced by the gram (the coins are counted in pieces). */
@@ -60,6 +65,8 @@ export function unitWord(asset: { market: Market | string; symbol: string }): st
   if (asset.market === 'CRYPTO') return asset.symbol;
   if (asset.market === 'FUND') return 'pay';
   if (asset.market === 'COMMODITY') return GRAM_PRICED.has(asset.symbol) ? 'gram' : 'adet';
+  // A deposit counts lira; a bill or bond counts nominal.
+  if (asset.market === 'CUSTOM') return asset.symbol === 'MEVDUAT' ? 'TL' : 'nominal';
   return fxBaseOf(asset) ?? 'adet';
 }
 
@@ -76,6 +83,7 @@ export function unitDecimals(m: Market | string): number {
     case 'FUND':
       return 6;
     case 'FX':
+    case 'CUSTOM':
       return 2;
     default:
       return 8;

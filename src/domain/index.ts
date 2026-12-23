@@ -3,6 +3,7 @@
  * Specification: docs/02-HESAPLAMA-MOTORU.md
  */
 export * from './autoRecords';
+export * from './customAssets';
 export * from './decimal';
 export * from './dividends';
 export * from './inflation';

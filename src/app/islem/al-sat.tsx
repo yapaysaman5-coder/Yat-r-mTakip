@@ -71,7 +71,13 @@ const num = (text: string) => {
 export default function TradeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ side?: string; assetId?: string; id?: string }>();
+  const params = useLocalSearchParams<{
+    side?: string;
+    assetId?: string;
+    id?: string;
+    /** Prefilled quantity (e.g. a matured deposit's whole principal). */
+    quantity?: string;
+  }>();
   const view = usePortfolioView();
   const save = usePortfolioStore((s) => s.save);
   const fees = useSettings((s) => s.fees);
@@ -97,7 +103,9 @@ export default function TradeScreen() {
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState<DateValue>(() => dateValueFor(editing?.ts, now));
   const [entry, setEntry] = useState<Entry>('quantity');
-  const [quantity, setQuantity] = useState(editing?.quantity?.replace('.', ',') ?? '');
+  const [quantity, setQuantity] = useState(
+    (editing?.quantity ?? params.quantity)?.replace('.', ',') ?? '',
+  );
   const [amount, setAmount] = useState('');
   const [price, setPrice] = useState(editing?.price?.replace('.', ',') ?? '');
   const [fx, setFx] = useState(

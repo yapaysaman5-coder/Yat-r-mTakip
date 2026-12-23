@@ -23,7 +23,7 @@ import { MarketTicker } from '@/components/MarketTicker';
 import { NewsCard } from '@/components/news/NewsList';
 import { PortfolioSheet } from '@/components/PortfolioSheet';
 import { PreviewNote } from '@/components/PreviewNote';
-import type { Holding, Summary } from '@/data/view/portfolioView';
+import type { Holding, HoldingMarket, Summary } from '@/data/view/portfolioView';
 import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
 import { useNewsStore } from '@/state/news';
@@ -59,7 +59,7 @@ import {
 } from '@/ui';
 import { formatPercent } from '@/utils/format';
 
-type MarketFilter = 'all' | 'bist' | 'us' | 'crypto' | 'fund' | 'fx';
+type MarketFilter = 'all' | HoldingMarket;
 
 const dailyRatio = (h: Holding) => (h.prevClose > 0 ? h.price / h.prevClose - 1 : 0);
 const totalRatio = (h: Holding) => (h.costTRY > 0 ? h.valueTRY / h.costTRY - 1 : 0);
@@ -255,6 +255,18 @@ export default function PortfolioScreen() {
                   color: colors.market.fx,
                 },
                 {
+                  key: 'gold',
+                  label: tr.markets.gold,
+                  value: summary.allocation.gold,
+                  color: colors.market.gold,
+                },
+                {
+                  key: 'fixed',
+                  label: tr.markets.fixed,
+                  value: summary.allocation.fixed,
+                  color: colors.market.fixed,
+                },
+                {
                   key: 'cash',
                   label: tr.markets.cash,
                   value: summary.cash,
@@ -321,14 +333,17 @@ export default function PortfolioScreen() {
                     onPress={() => setFilter('fund')}
                   />
                 ) : null}
-                {summary.allocation.fx > 0 || filter === 'fx' ? (
-                  <Chip
-                    label={tr.markets.fx}
-                    dotColor={colors.market.fx}
-                    selected={filter === 'fx'}
-                    onPress={() => setFilter('fx')}
-                  />
-                ) : null}
+                {(['fx', 'gold', 'fixed'] as const).map((k) =>
+                  summary.allocation[k] > 0 || filter === k ? (
+                    <Chip
+                      key={k}
+                      label={tr.markets[k]}
+                      dotColor={colors.market[k]}
+                      selected={filter === k}
+                      onPress={() => setFilter(k)}
+                    />
+                  ) : null,
+                )}
                 <Chip
                   icon={ArrowUpDown}
                   label={tr.home.sort[holdingSort]}

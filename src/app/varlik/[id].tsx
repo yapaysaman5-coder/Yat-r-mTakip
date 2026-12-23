@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { AlertSheet } from '@/components/alerts/AlertSheet';
 import { DividendSuggestionRow } from '@/components/dividends/DividendSuggestionRow';
+import { TermsCard } from '@/components/fixed/TermsCard';
 import { FundCard } from '@/components/FundCard';
 import { AssetNews } from '@/components/news/NewsList';
 import { changeRatio, formatInstrumentPrice, quoteStatus } from '@/components/marketFormat';
@@ -18,7 +19,13 @@ import { ensureAsset } from '@/data/service/trade';
 import type { StoredAsset } from '@/data/types';
 import { loadCloses } from '@/data/repo/prices';
 import { rangeStartIndex, type ChartRange, type HistoryItem } from '@/data/view/portfolioView';
-import { buildLedger, suggestMissingSplits, trDay, type SplitEvent } from '@/domain';
+import {
+  buildLedger,
+  suggestMissingSplits,
+  trDay,
+  type CustomTerms,
+  type SplitEvent,
+} from '@/domain';
 import { tr } from '@/i18n/tr';
 import { useNow } from '@/lib/useNow';
 import { useAlerts } from '@/state/alerts';
@@ -47,6 +54,7 @@ import { PriceChart } from '@/ui/charts/PriceChart';
 import {
   formatDate,
   formatMoney,
+  formatNumber,
   formatPercent,
   formatPrice,
   formatQuantity,
@@ -88,6 +96,8 @@ export default function AssetScreen() {
   const dividendSuggestions = useDividendSuggestions(id);
 
   const stored = view.data.assets.get(id);
+  // A deposit, bill or bond: priced by its terms, with no source, alarm or watch.
+  const custom = stored?.terms ? (stored as StoredAsset & { terms: CustomTerms }) : null;
   const inst: Instrument | null =
     instrumentFor(id, stored?.name) ??
     (stored
@@ -182,7 +192,7 @@ export default function AssetScreen() {
         <StackHeader
           title={inst.symbol}
           right={
-            view.isDemo ? undefined : (
+            view.isDemo || custom ? undefined : (
               <View style={{ flexDirection: 'row' }}>
                 <IconButton
                   icon={alarms ? BellRing : Bell}
@@ -211,15 +221,17 @@ export default function AssetScreen() {
       }
       footer={
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button
-            label="AL"
-            variant="buy"
-            onPress={() =>
-              router.push({ pathname: '/islem/al-sat', params: { side: 'BUY', assetId: id } })
-            }
-            style={{ flex: 1 }}
-            fullWidth
-          />
+          {custom ? null : (
+            <Button
+              label="AL"
+              variant="buy"
+              onPress={() =>
+                router.push({ pathname: '/islem/al-sat', params: { side: 'BUY', assetId: id } })
+              }
+              style={{ flex: 1 }}
+              fullWidth
+            />
+          )}
           <Button
             label="SAT"
             variant="sell"
@@ -237,11 +249,21 @@ export default function AssetScreen() {
         <Text variant="caption" tone="secondary">
           {view.isDemo
             ? 'Örnek varlık · kurgusal fiyat'
-            : quoteStatus(inst, loaded?.quote ?? null, now)}
+            : custom
+              ? CUSTOM_STATUS[custom.terms.kind]
+              : quoteStatus(inst, loaded?.quote ?? null, now)}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-        <Text variant="title1">{price !== null ? formatInstrumentPrice(inst, price) : '—'}</Text>
+        <Text variant="title1">
+          {custom?.terms.kind === 'deposit' && holding
+            ? formatMoney(holding.valueTRY)
+            : custom && price !== null
+              ? formatNumber(price * 100, { minDecimals: 2, maxDecimals: 2 })
+              : price !== null
+                ? formatInstrumentPrice(inst, price)
+                : '—'}
+        </Text>
         {ratio !== null ? <ChangeBadge value={ratio} size="md" /> : null}
       </View>
 
@@ -285,9 +307,11 @@ export default function AssetScreen() {
           />
         ) : (
           <Text variant="footnote" tone="tertiary" style={{ padding: space.lg }}>
-            {loaded
-              ? 'Bu varlığın fiyat geçmişi henüz yok; internet bağlantısıyla indirilir.'
-              : 'Yükleniyor…'}
+            {!loaded
+              ? 'Yükleniyor…'
+              : custom
+                ? 'Grafik, değer en az iki gün için bilindiğinde çizilir.'
+                : 'Bu varlığın fiyat geçmişi henüz yok; internet bağlantısıyla indirilir.'}
           </Text>
         )}
         <View
@@ -309,7 +333,7 @@ export default function AssetScreen() {
               />
             ))}
           </View>
-          {values.length > 1 ? (
+          {values.length > 1 && !custom ? (
             <IconButton
               icon={Maximize2}
               size={34}
@@ -369,6 +393,10 @@ export default function AssetScreen() {
 
       {inst.market === 'FUND' && !view.isDemo ? <FundCard code={inst.symbol} /> : null}
 
+      {custom ? (
+        <TermsCard asset={custom} quantity={holding?.quantity ?? 0} now={new Date(now)} />
+      ) : null}
+
       {holding ? (
         <Card>
           <SectionHeader title="POZİSYONUM" style={{ marginBottom: space.sm }} />
@@ -380,13 +408,25 @@ export default function AssetScreen() {
               />
               <Line label="Ort. alış kuru" value={formatRate(holding.avgCost)} />
             </>
+          ) : custom ? (
+            <Line
+              label={custom.terms.kind === 'deposit' ? 'Anapara' : 'Nominal'}
+              value={
+                custom.terms.kind === 'deposit'
+                  ? formatMoney(holding.quantity)
+                  : formatQuantity(holding.quantity, 2)
+              }
+            />
           ) : (
             <>
               <Line label="Adet" value={formatQuantity(holding.quantity)} />
               <Line label="Ort. maliyet" value={formatPrice(holding.avgCost, ccy)} />
             </>
           )}
-          <Line label="Piyasa değeri" value={formatMoney(holding.valueTRY)} />
+          <Line
+            label={custom ? 'Güncel değer' : 'Piyasa değeri'}
+            value={formatMoney(holding.valueTRY)}
+          />
           <Line label="Toplam maliyet" value={formatMoney(holding.costTRY)} />
           <Line
             label="Açık K/Z"
@@ -408,7 +448,7 @@ export default function AssetScreen() {
           <Line label="Portföy payı" value={formatPercent(holding.weight, { decimals: 1 })} />
           {holding.market === 'fx' ? (
             <Line label="Başa baş kur" value={formatRate(holding.avgCost)} />
-          ) : (
+          ) : custom ? null : (
             <Line label="Başa baş fiyat" value={formatPrice(holding.avgCost, ccy)} />
           )}
           {holding.fxSplit ? (
@@ -538,6 +578,12 @@ export default function AssetScreen() {
     </Screen>
   );
 }
+
+const CUSTOM_STATUS: Record<CustomTerms['kind'], string> = {
+  deposit: 'Vadeli mevduat · faiz günlük işler',
+  bill: 'Bono · sabit getiriyle vadeye yürür',
+  bond: 'Tahvil · değeri elle güncellenir',
+};
 
 function Line({ label, value, tone }: { label: string; value: string; tone?: 'up' | 'down' }) {
   return (

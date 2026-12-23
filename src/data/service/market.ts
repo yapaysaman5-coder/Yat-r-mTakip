@@ -138,7 +138,8 @@ function sourceDividends(
     .map((d) => ({ date: d.date, gross: String(Math.round(d.amount * 1e6) / 1e6), net: null }));
 }
 
-async function markDirty(tx: SqlExecutor, changed: Map<string, string>): Promise<void> {
+/** Redraws the value series of the portfolios holding these assets from the changed day on. */
+export async function markDirty(tx: SqlExecutor, changed: Map<string, string>): Promise<void> {
   if (changed.size === 0) return;
   const rows = await tx.all<{ portfolio_id: string; asset_id: string; currency: string | null }>(
     `SELECT DISTINCT t.portfolio_id, t.asset_id, a.currency

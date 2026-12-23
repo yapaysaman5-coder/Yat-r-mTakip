@@ -1,4 +1,4 @@
-import type { Currency, Market } from '@/domain';
+import { validCustomTerms, type CustomTerms, type Currency, type Market } from '@/domain';
 
 import { insertMany, placeholders, type SqlExecutor } from '../db/driver';
 import type { StoredAsset } from '../types';
@@ -10,6 +10,18 @@ interface AssetRow {
   provider_symbol: string | null;
   name: string | null;
   currency: Currency;
+  meta_json?: string | null;
+}
+
+/** A CUSTOM asset's terms, when stored and well formed. */
+function termsOf(r: AssetRow): CustomTerms | undefined {
+  if (r.market !== 'CUSTOM' || !r.meta_json) return undefined;
+  try {
+    const t: unknown = JSON.parse(r.meta_json);
+    return validCustomTerms(t) ? t : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const fromRow = (r: AssetRow): StoredAsset => ({
@@ -19,9 +31,13 @@ const fromRow = (r: AssetRow): StoredAsset => ({
   currency: r.currency,
   name: r.name ?? undefined,
   providerSymbol: r.provider_symbol ?? undefined,
+  ...(termsOf(r) ? { terms: termsOf(r) } : {}),
 });
 
-/** Inserts new assets and refreshes the name / symbols of existing ones. */
+/**
+ * Inserts new assets and refreshes the name / symbols of existing ones. A CUSTOM asset's terms
+ * are replaced only when given (a record saved without them keeps the stored ones).
+ */
 export async function upsertAssets(
   db: SqlExecutor,
   assets: readonly StoredAsset[],
@@ -30,7 +46,7 @@ export async function upsertAssets(
   await insertMany(
     db,
     'asset',
-    ['id', 'market', 'symbol', 'provider_symbol', 'name', 'currency', 'created_at'],
+    ['id', 'market', 'symbol', 'provider_symbol', 'name', 'currency', 'meta_json', 'created_at'],
     assets.map((a) => [
       a.id,
       a.market,
@@ -38,9 +54,18 @@ export async function upsertAssets(
       a.providerSymbol ?? null,
       a.name ?? null,
       a.currency,
+      a.terms ? JSON.stringify(a.terms) : null,
       now,
     ]),
-    { orReplace: true },
+    {
+      onConflict: `ON CONFLICT (id) DO UPDATE SET
+        market = excluded.market,
+        symbol = excluded.symbol,
+        provider_symbol = excluded.provider_symbol,
+        name = excluded.name,
+        currency = excluded.currency,
+        meta_json = COALESCE(excluded.meta_json, asset.meta_json)`,
+    },
   );
 }
 

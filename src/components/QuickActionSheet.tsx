@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   HandCoins,
+  Landmark,
   ShoppingCart,
   Split,
   TrendingDown,
@@ -28,7 +29,7 @@ export function QuickActionSheet({ visible, onClose }: { visible: boolean; onClo
     onClose();
     router.push({ pathname: '/islem/al-sat', params: { side } });
   };
-  const go = (pathname: '/islem/temettu' | '/islem/bolunme') => {
+  const go = (pathname: '/islem/temettu' | '/islem/bolunme' | '/islem/sabit') => {
     onClose();
     router.push(pathname);
   };
@@ -91,6 +92,17 @@ export function QuickActionSheet({ visible, onClose }: { visible: boolean; onClo
           }
           showChevron
           onPress={() => go('/islem/temettu')}
+        />
+        <ListRow
+          title="Mevduat / tahvil"
+          subtitle="Vadeli mevduat, bono, tahvil, eurobond"
+          leading={
+            <IconWell background={colors.neutralSoft}>
+              <Landmark size={18} color={colors.market.fixed} strokeWidth={2.4} />
+            </IconWell>
+          }
+          showChevron
+          onPress={() => go('/islem/sabit')}
         />
         <ListRow
           title="Bölünme / Bedelsiz"

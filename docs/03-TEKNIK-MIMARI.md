@@ -287,7 +287,7 @@ docs/                        dokümanlar ve önizleme görselleri
 | Tablo | Sütunlar | Not |
 |---|---|---|
 | `portfolio` ✅ | id, name, kind (`user`/`demo`), color, sort_order, meta_json, series_dirty_from, created_at | `series_dirty_from`: değer önbelleğinin yeniden hesaplanacağı ilk gün |
-| `asset` ✅ | id, market, symbol, provider_symbol, name, currency, meta_json, created_at | Döviz kurları da varlıktır (`FX:USDTRY`). Örnek portföyün varlıkları `demo:` ile başlar |
+| `asset` ✅ | id, market, symbol, provider_symbol, name, currency, meta_json, created_at | Döviz kurları da varlıktır (`FX:USDTRY`). Örnek portföyün varlıkları `demo:` ile başlar. `CUSTOM:` varlıklarda (mevduat, bono, tahvil) `meta_json` fiyatın türetildiği koşulları tutar (aşağıya bkz.) |
 | `txn` ✅ | id, portfolio_id, asset_id, type, ts, quantity, price, fee, fx_rate, amount, tax, split_ratio, withdraw_proceeds, note, created_at, updated_at | Yalnızca elle girilen kayıtlar. İndeks: (portfolio_id, ts), (asset_id, ts). Portföy silinince kayıtları da silinir |
 | `price_daily` ✅ | asset_id, date, close, open, high, low | Günlük kapanış (varlıklar, kurlar, ölçütler). Açılış, en yüksek ve en düşük kaynak verdiyse dolu, yoksa boş (şema 3; aşağıya bkz.) |
 | `portfolio_snapshot` ✅ | portfolio_id, date, value, cash, net_invested, flow | Günlük değer önbelleği. TWR'nin iç birim değerleri buradan anında hesaplanır, ayrıca saklanmaz |
@@ -323,6 +323,22 @@ docs/                        dokümanlar ve önizleme görselleri
   - Birbiriyle çelişen değerler (kapanışın altında bir en yüksek gibi) saklanmaz (`dayRange`).
   - Ölçeklenen enstrümanda (ons → gram) aralık da ölçeklenir; çarpımla bulunan enstrümanda
     (EUR/USDT × USD/TRY) gerçek aralık bilinmediği için yazılmaz.
+- **Mevduat, bono, tahvil (23 Aralık 2026, `domain/customAssets.ts`):** Fiyat kaynağı yoktur;
+  koşullar `asset.meta_json`'da durur (`CustomTerms`):
+  - `deposit`: başlangıç, vade sonu, yıllık brüt faiz, stopaj. Birim = 1 TL (adet = anapara,
+    alış fiyatı 1). Birim fiyat = 1 + faiz × gün / 36500 × (1 − stopaj), vadede sabitlenir.
+  - `bill`: başlangıç, vade, 100 nominal için alış fiyatı, stopaj. Birim = 1 nominal. Değer
+    P × (100/P)^(geçen/vade gün) ile vadede 100'e yürür; stopaj o ana kadarki kazançtan düşülür.
+  - `bond`: kullanıcının girdiği değerler `[gün, birim fiyat]` (isteğe bağlı vade). Döviz
+    cinsinden olabilir (eurobond); TL'ye günlük kurla çevrilir.
+  - `syncCustomPrices` her portföy okumasında (`loadPortfolioData`, ağ gerekmez) koşulların
+    verdiği kapanışları `price_daily`'ye yazar: yalnızca farklı olanları; koşulların artık
+    vermediği günleri siler; değer önbelleğini ilk değişen günden eskitir (`markDirty`).
+  - Fiyatlar koşullardan türediği için yedek dosyası koşulları (`assets[].terms`) taşır, fiyatı
+    taşımaz; geri yüklenince fiyatlar yeniden oluşur. Bozuk koşullu dosya reddedilir.
+  - `upsertAssets` artık `INSERT OR REPLACE` değil `ON CONFLICT DO UPDATE`: koşulsuz yazılan
+    bir kayıt (ör. satış) saklı koşulları silmez.
+  - Haber taraması ve fiyat kaynakları bu varlıkları atlar.
 - **Ayarlar:** Görünüm ayarları ve aktif portföy `kv-store`'da (küçük anahtar-değer deposu) kalır.
 - **Kayıt kontrolleri:** Her ekleme, düzenleme ve silme yazılmadan önce tüm geçmiş yeniden oynatılarak denetlenir: alan kuralları, fazla satış (geçmişe dönük dahil) ve nakdin eksiye düşmesi. Sorun varsa hiçbir şey yazılmaz ve Türkçe açıklama gösterilir.
 - **Değer önbelleği:** Bir değişiklik, önbelleği değişen ilk günden itibaren "eski" olarak işaretler. Bir sonraki okumada yalnızca o günden bugüne hesaplanır.

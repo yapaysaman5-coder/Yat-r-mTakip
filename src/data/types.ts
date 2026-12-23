@@ -1,4 +1,4 @@
-import type { Asset } from '@/domain';
+import type { Asset, CustomTerms } from '@/domain';
 
 /** 'user': the person's own records. 'demo': the example portfolio with fictional prices. */
 export type PortfolioKind = 'user' | 'demo';
@@ -44,6 +44,8 @@ export interface BesContract {
 export interface StoredAsset extends Asset {
   /** Symbol at the price source (e.g. THYAO.IS); empty for demo assets. */
   providerSymbol?: string;
+  /** How a CUSTOM holding (deposit, bill, bond) is priced (domain/customAssets.ts). */
+  terms?: CustomTerms;
 }
 
 /** Daily closes per asset: { assetId: { 'yyyy-mm-dd': close } }. */

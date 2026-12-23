@@ -18,7 +18,7 @@ import { useSettings } from '@/state/settings';
 import { useColors } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { AssetAvatar, ChangeBadge, Money, PressableScale, Sparkline, Text } from '@/ui';
-import { formatMoney, formatPrice, formatQuantity } from '@/utils/format';
+import { formatMoney, formatNumber, formatPrice, formatQuantity } from '@/utils/format';
 
 export interface HoldingActions {
   onDetail: () => void;
@@ -73,7 +73,14 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
           decimals: Number.isInteger(holding.quantity) ? 0 : 2,
         })
       : `${formatQuantity(holding.quantity, 6)}${unit}`;
-  const subtitle = `${amount} · ${formatPrice(holding.price, holding.currency)}`;
+  // A deposit reads as its principal; a bill or bond as nominal at its price per 100.
+  const fixed = holding.market === 'fixed';
+  const subtitle = !fixed
+    ? `${amount} · ${formatPrice(holding.price, holding.currency)}`
+    : holding.symbol === 'MEVDUAT'
+      ? `${formatMoney(holding.quantity, { decimals: 0 })} anapara`
+      : `${formatQuantity(holding.quantity, 2)} nominal · ${formatNumber(holding.price * 100, { minDecimals: 2, maxDecimals: 2 })}`;
+  const title = fixed ? holding.name : holding.symbol;
   const run = (fn: () => void) => () => {
     swipe.current?.close();
     fn();
@@ -160,7 +167,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
         <AssetAvatar symbol={holding.symbol} market={holding.market} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {holding.symbol}
+            {title}
           </Text>
           {holding.stale ? (
             <Text variant="caption" color={colors.warning} numberOfLines={1}>

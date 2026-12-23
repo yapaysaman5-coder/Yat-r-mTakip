@@ -1092,7 +1092,37 @@ Elde tutulan gram altın ve Darphane altınları portföye eklenebilir; yeni **A
   değildir. Kuyumcu sikkeyi bu değerin biraz altında alır, üstünde satar. Bu yüzden formda
   önerilen fiyat yalnızca bir başlangıçtır; kullanıcı ödediği ya da aldığı tutarı yazar.
 - **Sınıf:** Dağılımda, işlem filtresinde ve sektör kırılımında "Altın" (sektörde "Altın ve
-  gümüş"). Plan hedeflerine ayrı satır olarak eklenmez; ileride istenirse eklenir.
+  gümüş"). Yatırım planında da ayrı bir sınıftır (eski planlarda hedefi %0).
+
+### 6.24 Vadeli Mevduat, Bono, Tahvil ve Eurobond (23 Aralık 2026)
+
+"+" › **Mevduat / tahvil** ile eklenir; yeni **Sabit getiri** sınıfı (petrol rengi). Ödeme
+alıştaki gibi portföy nakdinden ya da dışarıdan yeni parayla.
+
+- **Vadeli mevduat:** ad, başlangıç günü, anapara, yıllık brüt faiz, vade (gün; 32/92/181/365
+  kısayolu) ve stopaj (dekonttaki oran; oranlar vadeye göre değişip dönem dönem güncellendiği için
+  uygulama oran uydurmaz). Faiz bankaların formülüyle her gün işler: anapara × faiz × gün / 36500,
+  stopaj faizden düşülür, kuruşa yuvarlanır. Örnek: 100.000 TL, %45, 32 gün, %17,5 stopaj →
+  brüt 3.945,21, stopaj 690,41, net 3.254,80. Günlük değişim bir günlük net faizdir.
+- **Bono (iskontolu):** nominal, 100 nominal için alış fiyatı, vade günü, stopaj. Değer alış
+  fiyatından vadede 100'e, alış fiyatının verdiği sabit getiriyle yürür:
+  P × (100/P)^(geçen gün / vade gün). Formda yıllık getiri bileşik ve basit olarak yazar
+  (82,15 ile 203 gün → %42,41 bileşik, %39,07 basit).
+- **Tahvil / eurobond:** TL, USD ya da EUR; nominal, ödenen toplam (işlemiş faiz dahil, dekonttaki
+  tutar), dövizliyse kur, isteğe bağlı vade. Fiyat kaynağı olmadığı için değer **elle
+  güncellenir**: varlık detayında **Değeri güncelle** › gün ve bankanın gösterdiği pozisyon
+  değeri. Kuponlar **Temettü / kupon** olarak kaydedilir (stopaj varsayılanı %0). Dövizlide
+  kur etkisi hisselerdeki gibi ayrı gösterilir.
+- **Varlık detayı:** sınıfa göre kart: mevduatta faiz, stopaj, dönem, bugüne kadar ve vadede net
+  faiz, vadede toplam; bonoda alış fiyatı, getiri, bugünkü değer; tahvilde son değer ve vade.
+  Vade dolunca **Nakde aktar** satış formunu tüm anaparayla açar (yeniden bağlanan mevduat yeni
+  kayıt olarak eklenir). Alarm, izleme ve tam ekran grafik bu varlıklarda yoktur.
+- **Listede** adıyla görünür: "₺100.000 anapara" ya da "2.000 nominal · 98,00".
+- **Dürüst sınırlar** (ekranda yazar): mevduatı vadeden önce bozmak faizi kaybettirebilir; bono
+  değeri vadeden önce satılırsa piyasa fiyatından farklı olabilir; tahvilin değeri kullanıcının
+  girdiği kadar günceldir.
+- Koşullar yedek dosyasına girer, fiyatlar onlardan yeniden hesaplanır.
+
 
 ## 7. Grafik Tasarımı
 
@@ -1228,8 +1258,10 @@ Varsayılan tema **Okyanus**'tur.
   mor, Döviz pembe, Altın antik altın, Nakit nane. Döviz rengi her temada diğer beş renge karşı
   renk körlüğü benzetimiyle ölçülerek seçildi (OKLab ΔE ≥ 11, normal görüşte ≥ 16). Altın rengi
   de aynı yolla diğer altı renge karşı seçildi: okyanus `#AB9A0A`, gece `#B09803`, gün
-  `#7F5D08`, kraliyet `#9E9F1E` (normal görüşte ΔE ≥ 15, renk körlüğünde ≥ 7; her yerde adıyla
-  birlikte yazıldığı için renk tek başına anlam taşımaz).
+  `#7F5D08`, kraliyet `#9E9F1E` (normal görüşte ΔE ≥ 15, renk körlüğünde ≥ 7). Sabit getiri
+  petrol: okyanus ve kraliyet `#2E8C9E`, gece `#2A8296`, gün `#2A6B88` (normal görüşte
+  ΔE ≥ 15,8, renk körlüğünde ≥ 6,5). Her yerde adıyla birlikte yazıldığı için renk tek başına
+  anlam taşımaz.
 - **Renk körü dostu mod** her temada çalışır: yükseliş mavi, düşüş turuncu olur.
 - **Kontrast:** Tüm metin/zemin çiftleri WCAG AA kontrast oranını (4,5:1) sağlar. Bu, her temada otomatik testle doğrulanır (`src/theme/__tests__/themes.test.ts`). Renk körü modu da teste dahildir. Bakiye kartı üzerindeki beyaz yazılar da bu teste girer.
 - **Tema geçişi** anında uygulanır. Ayarlar > Tema ekranında 4 temanın gerçek renkli mini önizlemesi gösterilir.

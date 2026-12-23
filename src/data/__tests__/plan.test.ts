@@ -47,7 +47,7 @@ describe('investment plan', () => {
     expect(c.outside).toHaveLength(4);
     expect(c.adherence).toBeCloseTo(0.8, 12);
     expect(c.rows.map((r) => r.toTarget)).toEqual(
-      [-10, 10, -10, 0, 0, 10].map((x) => expect.closeTo(x, 9)),
+      [-10, 10, -10, 0, 0, 0, 0, 10].map((x) => expect.closeTo(x, 9)),
     );
     expect(c.tradeVolume).toBeCloseTo(20, 9);
     expect(c.oversized.map((o) => o.symbol)).toEqual(['A', 'C']);

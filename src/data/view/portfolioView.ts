@@ -255,6 +255,7 @@ export function buildPortfolioView(data: PortfolioData): PortfolioView {
     fund: 0,
     fx: 0,
     gold: 0,
+    fixed: 0,
   };
   for (const h of holdings) allocation[h.market] += h.valueTRY;
 

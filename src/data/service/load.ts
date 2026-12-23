@@ -9,6 +9,7 @@ import { loadCompareAssets, loadQuotes } from '../repo/market';
 import { getPortfolio } from '../repo/portfolios';
 import { latestCloses, loadCloses } from '../repo/prices';
 import type { BenchmarkSeries, PortfolioData } from '../view/portfolioView';
+import { syncCustomPrices } from './customAssets';
 import { refreshSeries } from './series';
 
 /** Default yearly net deposit rate; the person sets their own in Analiz › Ya Olsaydı. */
@@ -50,6 +51,8 @@ export async function loadPortfolioData(
   const portfolio = await getPortfolio(db, portfolioId);
   if (!portfolio) return null;
   const today = trDay(now);
+  // Deposits, bills and bonds: their closes come from their terms, not from a source.
+  if (portfolio.kind === 'user') await syncCustomPrices(db, today);
   const { points, txns } = await refreshSeries(db, portfolioId, { today, engine });
 
   const assetIds = [...new Set(txns.flatMap((t) => (t.assetId ? [t.assetId] : [])))];

@@ -2,6 +2,7 @@ import {
   buildLedger,
   reconcileAutoRecords,
   validateTransaction,
+  validCustomTerms,
   type Currency,
   type Market,
   type Transaction,
@@ -313,7 +314,8 @@ export function parseBackup(text: string): ParsedBackup {
       !MARKETS.includes(a.market as Market) ||
       !CURRENCIES.includes(a.currency as Currency) ||
       !optStr(a.name) ||
-      !optStr(a.providerSymbol)
+      !optStr(a.providerSymbol) ||
+      (a.terms !== undefined && !(a.market === 'CUSTOM' && validCustomTerms(a.terms)))
     ) {
       return malformed('asset');
     }

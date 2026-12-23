@@ -9,7 +9,16 @@ import type { PortfolioView } from './portfolioView';
  * how much of that new money alone could do. Rules from Vanguard's rebalancing research:
  * check once or twice a year and act only when a class is a few points outside its band.
  */
-export const PLAN_CLASSES = ['bist', 'us', 'crypto', 'fund', 'fx', 'cash'] as const;
+export const PLAN_CLASSES = [
+  'bist',
+  'us',
+  'crypto',
+  'fund',
+  'fx',
+  'gold',
+  'fixed',
+  'cash',
+] as const;
 export type PlanClass = (typeof PLAN_CLASSES)[number];
 
 export const PLAN_CLASS_NAME: Record<PlanClass, string> = {
@@ -18,6 +27,8 @@ export const PLAN_CLASS_NAME: Record<PlanClass, string> = {
   crypto: 'Kripto',
   fund: 'Fon',
   fx: 'Döviz',
+  gold: 'Altın',
+  fixed: 'Sabit getiri',
   cash: 'Nakit',
 };
 
@@ -120,10 +131,12 @@ export function planCheck(
     crypto: view.summary.allocation.crypto,
     fund: view.summary.allocation.fund ?? 0,
     fx: view.summary.allocation.fx ?? 0,
+    gold: view.summary.allocation.gold ?? 0,
+    fixed: view.summary.allocation.fixed ?? 0,
     cash: Math.max(0, view.summary.cash),
   };
   const total = PLAN_CLASSES.reduce((s, k) => s + value[k], 0);
-  // Plans written before the fund and döviz classes have no target for them: 0.
+  // Plans written before a class existed (fund, döviz, altın, sabit getiri) give it 0.
   const raw = (k: PlanClass) => plan.targets[k] ?? 0;
   const sumT = PLAN_CLASSES.reduce((s, k) => s + raw(k), 0) || 1;
   const target = (k: PlanClass) => raw(k) / sumT;

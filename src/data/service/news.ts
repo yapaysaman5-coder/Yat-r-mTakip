@@ -43,7 +43,7 @@ export async function heldNewsAssets(
        WHERE (p.kind = 'user' OR ?) AND t.asset_id IS NOT NULL
        GROUP BY t.asset_id
      ) h ON h.asset_id = a.id
-     WHERE h.q > 1e-9 AND (a.id NOT LIKE 'demo:%' OR ?)`,
+     WHERE h.q > 1e-9 AND a.market <> 'CUSTOM' AND (a.id NOT LIKE 'demo:%' OR ?)`,
     [opts.includeDemo ? 1 : 0, opts.includeDemo ? 1 : 0],
   );
   return rows.map((r) => ({

@@ -64,6 +64,8 @@ const okyanus: ThemeColors = {
     fx: '#EC4899',
     // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
     gold: '#AB9A0A',
+    // Petrol: deposits, bills and bonds (CVD-checked like the others).
+    fixed: '#2E8C9E',
     cash: '#5FE3C1',
   },
 };
@@ -120,6 +122,8 @@ const gece: ThemeColors = {
     fx: '#DB3A86',
     // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
     gold: '#B09803',
+    // Petrol: deposits, bills and bonds (CVD-checked like the others).
+    fixed: '#2A8296',
     cash: '#3EE0A1',
   },
 };
@@ -176,6 +180,8 @@ const gun: ThemeColors = {
     fx: '#B0145E',
     // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
     gold: '#7F5D08',
+    // Petrol: deposits, bills and bonds (CVD-checked like the others).
+    fixed: '#2A6B88',
     cash: '#0F9F7E',
   },
 };
@@ -232,6 +238,8 @@ const kraliyet: ThemeColors = {
     fx: '#E0408A',
     // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
     gold: '#9E9F1E',
+    // Petrol: deposits, bills and bonds (CVD-checked like the others).
+    fixed: '#2E8C9E',
     cash: '#72D99C',
   },
 };

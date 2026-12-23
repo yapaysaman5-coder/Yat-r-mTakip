@@ -18,6 +18,7 @@ export const tr = {
     fund: 'Fon',
     fx: 'Döviz',
     gold: 'Altın',
+    fixed: 'Sabit getiri',
     cash: 'Nakit',
   },
   quick: {
@@ -31,8 +32,8 @@ export const tr = {
     depositHint: 'Portföye nakit ekle',
     withdraw: 'Para Çek',
     withdrawHint: 'Portföyden nakit çıkar',
-    dividend: 'Temettü',
-    dividendHint: 'Temettü gelirini kaydet',
+    dividend: 'Temettü / kupon',
+    dividendHint: 'Temettü ya da tahvil kuponunu kaydet',
   },
   home: {
     totalValue: 'TOPLAM DEĞER',
