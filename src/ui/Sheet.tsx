@@ -12,6 +12,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -49,6 +50,9 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll }: S
   const [height, setHeight] = useState(0);
   const progress = useSharedValue(0);
   const dragY = useSharedValue(0);
+  // The keyboard's height (negative while it is up): the sheet rides on it, so the field being
+  // typed into stays in sight. The sheet's own bottom room (the navigation bar) is under it.
+  const keyboard = useReanimatedKeyboardAnimation().height;
 
   if (visible && !mounted) setMounted(true);
 
@@ -84,6 +88,9 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll }: S
 
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.get(), [0, 1], [0, 1]),
+  }));
+  const liftStyle = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(0, -keyboard.get() - insets.bottom),
   }));
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - progress.get()) * (height || 700) + dragY.get() }],
@@ -153,14 +160,24 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll }: S
             accessibilityLabel="Kapat"
           />
         </Animated.View>
-        <View style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
+        <Animated.View
+          style={[
+            { flex: 1, justifyContent: 'flex-end', paddingTop: insets.top + space.lg },
+            liftStyle,
+          ]}
+          pointerEvents="box-none">
           {scroll ? (
             <Animated.View
               onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
               accessibilityViewIsModal
               style={[
                 frame,
-                { maxHeight: screen.height - insets.top - space.lg, paddingBottom: 0 },
+                // Below the status bar, and shorter while the keyboard is up.
+                {
+                  maxHeight: screen.height - insets.top - space.lg,
+                  paddingBottom: 0,
+                  flexShrink: 1,
+                },
                 sheetStyle,
               ]}>
               <GestureDetector gesture={pan}>
@@ -184,7 +201,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll }: S
               </Animated.View>
             </GestureDetector>
           )}
-        </View>
+        </Animated.View>
       </GestureHandlerRootView>
     </Modal>
   );

@@ -35,6 +35,8 @@ export interface FullChartPrefs {
   compare: string[];
   /** Değer mode: the first goal's target as a line. */
   goal: boolean;
+  /** An asset chart: Turkish shares, BIST 100 and BIST 30 drawn in dollars. */
+  dollars?: boolean;
 }
 
 export const DEFAULT_PORTFOLIO_CHART: FullChartPrefs = {

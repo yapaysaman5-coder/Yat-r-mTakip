@@ -110,7 +110,7 @@ export interface MarketSource {
    * The oldest day worth asking for (for an asset's whole history); the router asks from here
    * when asked for older days. Absent: no limit (the source answers from its first day).
    */
-  earliest?(today: string): string;
+  earliest?(today: string, ref?: string): string;
   /**
    * Bars from `from` (epoch ms) to now, ascending. Sources without intraday data leave it out.
    * A session that has not opened yet gives no bars (not an error).

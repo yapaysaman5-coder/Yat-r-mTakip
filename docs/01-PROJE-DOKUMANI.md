@@ -842,7 +842,18 @@ göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36�
   daha eskiye ulaşan kaynaktan tamamlanır; iki kaynağın fiyatı birleştikleri günde %8'den fazla
   ayrışırsa eski kısım eklenmez. Beklenen (kaynakların bilinen başlangıçları, canlı denenmedi):
   BTC Binance'ten Ağustos 2017'den, öncesi Yahoo'dan (Eylül 2014'ten); BIST hisseleri ve ABD hisseleri Yahoo'dan (borsadaki ilk günlerine kadar);
-  TEFAS fonları 5 yıl (TEFAS'ın verdiği kadar).
+  TEFAS fonları 5 yıl (TEFAS'ın verdiği kadar). **BIST 100 ve Dolar/TL (23 Aralık 2026):**
+  Yahoo daha geç başlıyorsa önceki günler İş Yatırım'dan **Ocak 1997'ye kadar** tamamlanır
+  (canlı denendi: 1997'de satır var, 1995'te yok). Yahoo bir TL endeksini 27 Temmuz 2020'deki
+  iki sıfır atılmasından önce eski puanla verirse o günler 100'e bölünür. Daha önce tüm geçmişi
+  indirilmiş varlıklar bir kez daha istenir; yalnızca eldekinden eski günler eklenir.
+- **TL / USD (23 Aralık 2026):** Türk hisseleri, BIST 100 ve BIST 30'un tam ekran grafiğinin
+  üstünde **TL · USD** seçimi. USD'de her günün fiyatları (açılış, yüksek, düşük, kapanış) o
+  günün Dolar/TL kapanışına (tatilde bir önceki güne) bölünür; bugün canlı kurla. Saatlik mumlar
+  kendi günlerinin kuruyla. Göstergeler dolar serisinden hesaplanır. Alış ve satış işaretleri
+  kendi günlerinin kuruyla dolara çevrilir; ortalama maliyet çizgisi (TL'dir) ve çizimler (TL
+  fiyatlarına bağlıdır) dolar görünümünde gösterilmez. Seçim hatırlanır. Ucuzluk her iki
+  görünümde de aynıdır (BIST'i zaten dolarla okur).
 - **Portföy:** Değer / K/Z / Getiri % ve ₺ / $ ana kartla aynı ayardır. Aralıklar 1G…Tümü;
   pencere seçilen aralıkta açılır, daha eskiye kaydırılabilir.
 - **Son fiyat:** Eksende renkli kutu ve grafik boyunca soluk, kısa kesik bir çizgi (nokta yok).
@@ -977,11 +988,16 @@ Elde tutulmayan ama takip edilen enstrümanlar. Alt barın ikinci sekmesidir, te
 ```
 
 | Özellik | Açıklama |
-|---|---|
+|---|**Klavye (23 Aralık 2026):** Yazı alanına dokununca açılan klavye alanı kapatmaz. Formlarda
+sayfa, odaktaki alan klavyenin üstünde kalacak kadar kayar ve alttaki kaydet düğmesi klavyeyle
+birlikte yükselir. Alt sayfalar (İzleme'de sembol arama, hızlı işlem vb.) klavye yüksekliği
+kadar yukarı itilir.
+
+---|
 | **Arama** | Sağ üstteki 🔍 ya da bir grubun **+** düğmesi: BIST, ABD hisseleri, kripto, fonlar, döviz, altın ve endeksler (internetsiz çalışan katalog). Gruptan açılınca sembol o gruba eklenir |
 | **Gruplar** | TradingView'deki bölümler gibi başlıklar: ekle, yeniden adlandır, yukarı/aşağı taşı, sil (içindekiler listenin başına geçer). Başlığa dokununca grup açılır/kapanır, kapalı durum saklanır. Grupsuz semboller listenin başında durur |
 | **Satır** | Ad, eklendiğinden beri değişim (ya da piyasa durumu), 30 günlük mini grafik, fiyat ve günün değişimi |
-| **Basılı tut ve sürükle** | Satır kalkar ve parmağı izler; diğerleri kayarak yer açar, her yer değişiminde hafif titreşim. Başka bir grubun başlığının altına bırakılınca o gruba geçer (boş gruba da). **Grup başlığı** sürüklenince grup, içindeki sembollerle birlikte taşınır; gruplar grupsuz sembollerin üstüne çıkmaz. Ekranın üst/alt kenarına doğru sürüklenince liste kendiliğinden kayar (yalnızca sürüklenen yöne; 23 Aralık 2026). Sürükleme sırasında listenin kendi kaydırması (parmak kalkarken Android'in başlattığı savrulma) geri alınır; satır parmağın olduğu yere yerleşir, en üste ya da en alta kaçmaz. Bırakınca yeni sıra hemen görünür ve kaydedilir |
+| **Basılı tut ve sürükle** | Satır kalkar ve parmağı izler; diğerleri kayarak yer açar, her yer değişiminde hafif titreşim. Başka bir grubun başlığının altına bırakılınca o gruba geçer (boş gruba da). **Grup başlığı** sürüklenince grup, içindeki sembollerle birlikte taşınır; gruplar grupsuz sembollerin üstüne çıkmaz. Ekranın üst/alt kenarına doğru sürüklenince liste kendiliğinden kayar (yalnızca sürüklenen yöne; 23 Aralık 2026). Sürükleme sırasında listenin kendi kaydırması (parmak kalkarken Android'in başlattığı savrulma) geri alınır; satır parmağın olduğu yere yerleşir, en üste ya da en alta kaçmaz. Satır başka bir satırın üstünden geçer geçmez o satır 0,14 saniyede kayıp aralık açar (23 Aralık 2026: önceden her parmak hareketinde animasyon baştan başladığından aralık ancak parmak durunca açılıyordu). Bırakınca yeni sıra hemen görünür ve kaydedilir |
 | **Basılı tut ve bırak** (oynatmadan) | Sembolde: grafiği aç, gruba taşı, yukarı/aşağı taşı, Al, listeden çıkar. Grup başlığında: yeniden adlandır, yukarı/aşağı taşı, sil |
 | **Dokun** | Varlık detayı açılır. Grafikte **izleme işareti** görünür |
 | **Haberler** | Listenin altında izlenen enstrümanlarla ilgili başlıklar (Portföy'deki haber kartının aynısı; [6.18](#618-portföy-haberleri-21-aralık-2026)). İzlenen semboller de günlük haber taramasına girer. Haberler ekranında **Portföy** ve **İzleme** süzgeçleri vardır |

@@ -3,13 +3,13 @@ import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import {
   RefreshControl,
-  ScrollView,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +18,9 @@ import { GUTTER, space, TAB_BAR_BOTTOM_GAP, TAB_BAR_HEIGHT } from '@/theme/token
 
 import { IconButton } from './IconButton';
 import { Text } from './Text';
+
+/** Room kept between the focused field and the keyboard when a footer rides on it. */
+const FOOTER_ROOM = 96;
 
 export interface ScreenProps {
   children?: ReactNode;
@@ -56,8 +59,12 @@ export function Screen({
 }: ScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  // The animated one only where a screen asks for it.
-  const Scroller = (scrollRef ? Animated.ScrollView : ScrollView) as typeof Animated.ScrollView;
+  // The animated one only where a screen asks for it. Elsewhere the scroll view keeps the
+  // focused field above the keyboard (the app draws edge to edge, so the window does not shrink).
+  const Scroller = (
+    scrollRef ? Animated.ScrollView : KeyboardAwareScrollView
+  ) as typeof Animated.ScrollView;
+  const aware = scrollRef ? {} : { bottomOffset: footer ? FOOTER_ROOM : space.xl };
   const bottom = footer
     ? space.lg
     : insets.bottom + (withTabBar ? TAB_BAR_HEIGHT + TAB_BAR_BOTTOM_GAP + space.xl : space.xxl);
@@ -70,6 +77,7 @@ export function Screen({
       {header}
       {scroll ? (
         <Scroller
+          {...aware}
           ref={scrollRef}
           scrollEnabled={scrollEnabled}
           contentContainerStyle={inner}
@@ -99,17 +107,20 @@ export function Screen({
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
       {footer ? (
-        <View
-          style={{
-            paddingHorizontal: GUTTER,
-            paddingTop: space.md,
-            paddingBottom: insets.bottom + space.md,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-            backgroundColor: colors.bg,
-          }}>
-          {footer}
-        </View>
+        // Rides up on the keyboard, so its buttons stay in reach while typing.
+        <KeyboardStickyView offset={{ opened: insets.bottom }}>
+          <View
+            style={{
+              paddingHorizontal: GUTTER,
+              paddingTop: space.md,
+              paddingBottom: insets.bottom + space.md,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              backgroundColor: colors.bg,
+            }}>
+            {footer}
+          </View>
+        </KeyboardStickyView>
       ) : null}
     </View>
   );

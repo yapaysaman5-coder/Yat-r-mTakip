@@ -172,13 +172,14 @@ export class MarketRouter {
       }
       try {
         const src = this.sources[ref.source]!;
-        const floor = src.earliest?.(to);
+        const floor = src.earliest?.(to, ref.ref);
         const a = floor && floor > from ? floor : from;
         if (a > to) continue;
         const h = await src.history(ref.ref, a, to, this.http);
         this.ok(ref.source);
         if (h.closes.length === 0) continue;
         let closes = h.closes.map((c) => scaleClose(c, ref.scale ?? 1));
+        if (inst.market === 'INDEX' && inst.currency === 'TRY') closes = redenominated(closes);
         if (ref.times) {
           const dep = instrumentFor(ref.times);
           if (!dep) continue;
@@ -195,7 +196,7 @@ export class MarketRouter {
           let best: DailyClose[] = [];
           for (const b of [...rest, ...(inst.olderSources ?? [])]) {
             // A source that cannot go back before the first close is not asked.
-            const reach = this.sources[b.source]?.earliest?.(first.date);
+            const reach = this.sources[b.source]?.earliest?.(first.date, b.ref);
             if (reach && reach >= first.date) continue;
             const o = await this.history(
               { ...inst, sources: [b], olderSources: undefined },
@@ -298,6 +299,21 @@ export function withTail(four: readonly Bar[], hourly: readonly Bar[]): Bar[] {
     } else out.push({ ...b, t });
   }
   return out;
+}
+
+/** The day Borsa İstanbul's indices lost two zeros (BIST 100: 119.267 → 1.192,67). */
+export const INDEX_REDENOMINATION = '2020-07-27';
+
+/**
+ * A lira index's days before 27 July 2020 written in the new points: a source that kept the
+ * old ones (a hundred times larger) jumps down a hundredfold across that day. Untouched when
+ * there is no such jump.
+ */
+export function redenominated(closes: DailyClose[]): DailyClose[] {
+  const k = closes.findIndex((c) => c.date >= INDEX_REDENOMINATION);
+  if (k <= 0) return closes;
+  if (!(closes[k - 1].close / closes[k].close > 30)) return closes;
+  return closes.map((c, i) => (i < k ? scaleClose(c, 0.01) : c));
 }
 
 function scaleClose(c: DailyClose, f: number): DailyClose {

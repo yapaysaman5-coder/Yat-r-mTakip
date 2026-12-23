@@ -19,6 +19,10 @@ import {
 const BASE =
   'https://www.isyatirim.com.tr/_layouts/15/Isyatirim.Website/Common/Data.aspx/HisseTekil';
 const CARRIER = 'THYAO';
+/** The carrier's first year with rows (BIST 100 and USD/TRY from January 1997 on). */
+const CARRIER_FROM = '1997-01-01';
+/** Years asked at once (the server takes ~16 s to answer each; kept gentle). */
+const AT_ONCE = 3;
 
 interface Row {
   HGDG_TARIH: string;
@@ -90,9 +94,10 @@ export function yearChunks(from: string, to: string): [string, string][] {
 
 export const isyatirim: MarketSource = {
   id: 'isyatirim',
-  // A request a year: the whole history is asked for 20 years back at most (Yahoo, ahead of it,
-  // goes further in one request).
-  earliest: (today) => `${Number(today.slice(0, 4)) - 20}-01-01`,
+  // A request a year: a share's whole history is asked for 20 years back at most (Yahoo, ahead
+  // of it, goes further in one request); BIST 100 and USD/TRY from the carrier's first year.
+  earliest: (today, ref) =>
+    ref?.startsWith('@') ? CARRIER_FROM : `${Number(today.slice(0, 4)) - 20}-01-01`,
 
   async quotes(refs, http) {
     // End-of-day only: the last close is "today's price" until the next day's close.
@@ -124,13 +129,25 @@ export const isyatirim: MarketSource = {
   async history(ref, from, to, http) {
     const code = ref.startsWith('@') ? CARRIER : ref;
     const result: SourceHistory = { closes: [], splits: [], dividends: [] };
-    for (const [a, b] of yearChunks(from, to)) {
-      const text = await http(
-        `${BASE}?hisse=${encodeURIComponent(code)}&startdate=${dmy(a)}&enddate=${dmy(b)}`,
+    const chunks = yearChunks(from, to);
+    // A few years at a time, kept in order.
+    for (let i = 0; i < chunks.length; i += AT_ONCE) {
+      const parts = await Promise.all(
+        chunks
+          .slice(i, i + AT_ONCE)
+          .map(async ([a, b]) =>
+            parseHisseTekil(
+              await http(
+                `${BASE}?hisse=${encodeURIComponent(code)}&startdate=${dmy(a)}&enddate=${dmy(b)}`,
+              ),
+              ref,
+            ),
+          ),
       );
-      const part = parseHisseTekil(text, ref);
-      result.closes.push(...part.closes);
-      result.splits.push(...part.splits);
+      for (const part of parts) {
+        result.closes.push(...part.closes);
+        result.splits.push(...part.splits);
+      }
     }
     if (result.closes.length === 0 && !ref.startsWith('@')) {
       throw new MarketError('not_found', `İş Yatırım: ${ref} bulunamadı`);

@@ -12,6 +12,7 @@ import { DatabaseZap } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLock } from '@/components/AppLock';
@@ -59,14 +60,17 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <ThemeProvider>
-          {dataStatus === 'error' ? <DataError /> : <RootStack />}
-          <ToastHost />
-          {dataStatus === 'ready' ? <FirstRun /> : null}
-          <AppLock />
-        </ThemeProvider>
-      </SafeAreaProvider>
+      {/* The keyboard's height on the UI thread, in screens and in sheets (their own windows). */}
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <ThemeProvider>
+            {dataStatus === 'error' ? <DataError /> : <RootStack />}
+            <ToastHost />
+            {dataStatus === 'ready' ? <FirstRun /> : null}
+            <AppLock />
+          </ThemeProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

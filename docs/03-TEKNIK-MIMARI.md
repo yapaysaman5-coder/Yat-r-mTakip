@@ -52,6 +52,7 @@ Sürümler 8 Kasım 2026'da npm'den kontrol edilmiştir. Yerel modüller `npx ex
 | Dokunma hareketleri, kaydırmalı satır ✅ | `react-native-gesture-handler` (v3 kanca API'si) | 3.3 |
 | Yüksek performanslı liste | `@shopify/flash-list` | 2.3 |
 | Alt sayfa (bottom sheet) ✅ | Kendi `Sheet` bileşenimiz (Reanimated + Gesture Handler v3) | — |
+| Klavye yazı alanını kapatmasın ✅ | `react-native-keyboard-controller`: `Screen` kaydırması odaktaki alanı klavyenin üstüne getirir, alt düğme klavyeyle birlikte yükselir; `Sheet` (kendi penceresi, edge-to-edge'de pencere yeniden boyutlanmaz) klavye yüksekliği kadar yukarı itilir | 1.22 |
 | Degrade ✅ | `expo-linear-gradient` | SDK 58 |
 | Yerel veritabanı ✅ | `expo-sqlite` (ayarlar için `kv-store`), ince SQL katmanı (bkz. §5) | SDK 58 |
 | Uygulama durumu ✅ | `zustand` (kalıcı ayarlar) | 5.1 |

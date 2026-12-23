@@ -8,7 +8,12 @@ import {
   providerSymbolOf,
   type Instrument,
 } from '../market/instruments';
-import type { MarketRouter, Quote, QuoteResult } from '../market/router';
+import {
+  INDEX_REDENOMINATION,
+  type MarketRouter,
+  type Quote,
+  type QuoteResult,
+} from '../market/router';
 import type { DailyClose } from '../market/types';
 import { getAssets, upsertAssets } from '../repo/assets';
 import {
@@ -22,7 +27,7 @@ import {
   type SyncState,
 } from '../repo/market';
 import { listPortfolios, markSeriesDirty } from '../repo/portfolios';
-import { upsertCloses, upsertDays } from '../repo/prices';
+import { loadDays, upsertCloses, upsertDays } from '../repo/prices';
 
 /**
  * Keeps the stored prices current (docs/03-TEKNIK-MIMARI.md §6–7):
@@ -253,7 +258,12 @@ export async function syncHistory(
 }
 
 /** The oldest day asked for when an asset's whole history is wanted (its chart). */
-export const WHOLE_FROM = '1971-01-01';
+export const WHOLE_FROM = '1970-01-01';
+/**
+ * The mark of a whole history fetched before İş Yatırım's BIST 100 and USD/TRY reached back to
+ * 1997 and old-point index days were rewritten: such an asset is fetched whole once more.
+ */
+const WHOLE_BEFORE = '1971-01-01';
 
 /**
  * Downloads an asset's whole history, as far back as its sources go (once: the stored range
@@ -274,9 +284,18 @@ export async function syncWholeHistory(
   const s = (await loadSyncStates(db)).get(id);
   if (s?.firstDate && s.firstDate <= WHOLE_FROM) return 0;
   const today = trDay(now);
-  const to = s?.firstDate ? addDays(s.firstDate, -1) : today;
+  // Once more over everything (the stored days are written again from the joined series).
+  const again = s?.firstDate === WHOLE_BEFORE;
+  const to = s?.firstDate && !again ? addDays(s.firstDate, -1) : today;
   const h = await router.history(inst, WHOLE_FROM, to, { whole: true });
-  const days = h.closes.filter((c) => c.date <= to);
+  let days = h.closes.filter((c) => c.date <= to);
+  if (again) {
+    // Asked again: the days before those stored, and a lira index's days before it lost two
+    // zeros (a source may have kept the old points). The rest stays as stored.
+    const first = (await loadDays(db, id))[0]?.date ?? to;
+    const rewrite = inst.market === 'INDEX' && inst.currency === 'TRY';
+    days = days.filter((c) => c.date < first || (rewrite && c.date < INDEX_REDENOMINATION));
+  }
   const known = (await getAssets(db, [id])).has(id);
   await db.transaction(async (tx) => {
     if (!known) await storeInstrument(tx, inst, now.toISOString());

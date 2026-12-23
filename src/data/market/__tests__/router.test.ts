@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { FIXED_INSTRUMENTS, instrumentFor } from '../instruments';
-import { joins, MarketRouter, multiply, withTail } from '../router';
+import { joins, MarketRouter, multiply, redenominated, withTail } from '../router';
+import { isyatirim as isyatirimSource } from '../providers/isyatirim';
 import { searchInstruments, catalogSize } from '../search';
 import {
   dayRange,
@@ -331,6 +332,45 @@ describe('router: the whole history (a chart asks for every day there is)', () =
     const x = { ...inst('BIST:THYAO'), sources: [{ source: 'isyatirim' as const, ref: 'X' }] };
     await r.history(x, '1971-01-01', '2026-12-22', { whole: true });
     expect(asked[0]).toEqual(['isyatirim', '2006-01-01', '2026-12-22']);
+  });
+
+  it('İş Yatırım: BIST 100 and USD/TRY from 1997, a share 20 years back', () => {
+    expect(isyatirimSource.earliest?.('2026-12-23', '@XU100')).toBe('1997-01-01');
+    expect(isyatirimSource.earliest?.('2026-12-23', '@USDTRY')).toBe('1997-01-01');
+    expect(isyatirimSource.earliest?.('2026-12-23', 'THYAO')).toBe('2006-01-01');
+  });
+
+  it('BIST 100: the older days come from İş Yatırım (from 1997) when the first source starts later', async () => {
+    asked.length = 0;
+    const yahoo = ranged('yahoo', { 'XU100.IS': [c('2015-01-02', 853), c('2015-01-05', 860)] });
+    const isy = ranged(
+      'isyatirim',
+      { '@XU100': [c('1997-01-02', 9.95), c('2014-12-31', 851.8), c('2015-01-02', 853.1)] },
+      (_t) => '1997-01-01',
+    );
+    const r = new MarketRouter({ yahoo, isyatirim: isy }, fakeHttp([]));
+    const h = await r.history(inst('INDEX:XU100'), '1970-01-01', '2015-01-05', { whole: true });
+    expect(h.closes.map((d) => d.date)).toEqual([
+      '1997-01-02',
+      '2014-12-31',
+      '2015-01-02',
+      '2015-01-05',
+    ]);
+    expect(asked.find(([id]) => id === 'isyatirim')?.[1]).toBe('1997-01-01');
+  });
+
+  it('a lira index kept in old points before 27 July 2020 is written in the new ones', () => {
+    const old = [c('2020-07-23', 119031), c('2020-07-24', 119202), c('2020-07-27', 1195.67)];
+    expect(redenominated(old).map((d) => d.close)).toEqual([1190.31, 1192.02, 1195.67]);
+    // Already in the new points: untouched.
+    const ok = [c('2020-07-24', 1192.02), c('2020-07-27', 1195.67)];
+    expect(redenominated(ok)).toBe(ok);
+    // Through the router, from a source that kept the old points.
+    const yahoo = ranged('yahoo', { 'XU030.IS': old });
+    const r = new MarketRouter({ yahoo }, fakeHttp([]));
+    return r
+      .history(inst('INDEX:XU030'), '2020-07-01', '2020-07-31')
+      .then((h) => expect(h.closes[0].close).toBeCloseTo(1190.31, 6));
   });
 });
 

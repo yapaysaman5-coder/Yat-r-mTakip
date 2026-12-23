@@ -18,7 +18,7 @@ import {
   RotateCw,
   SlidersHorizontal,
 } from 'lucide-react-native';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -67,10 +67,12 @@ import { useIntraday } from '@/components/home/useIntraday';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
 import { getDatabase } from '@/data/database';
 import { getMarketRouter, usesMockPrices } from '@/data/market';
+import { fxAssetId } from '@/data/engine';
 import { fxInstrumentId, instrumentFor } from '@/data/market/instruments';
 import { syncWholeHistory } from '@/data/service/market';
 import type { DailyClose } from '@/data/market/types';
 import { loadDays } from '@/data/repo/prices';
+import { amountInDollars, barsInDollars, daysInDollars } from '@/data/view/priceInDollars';
 import { dayNumber } from '@/science/ucuzluk/features';
 import { LevelSheet } from '@/components/chart/LevelEditor';
 import { UcuzlukSheet } from '@/components/chart/UcuzlukSheet';
@@ -559,6 +561,8 @@ function AssetFull({ id }: { id: string }) {
   const [showTrades, setShowTrades] = useState(false);
   const privacy = useSettings((s) => s.privacyMode);
   const [days, setDays] = useState<{ id: string; days: DailyClose[] } | null>(null);
+  // Dolar/TL days, for a lira asset drawn in dollars.
+  const [rates, setRates] = useState<{ id: string; days: DailyClose[] } | null>(null);
   const drawings = useSettings((s) => s.chartDrawings[id]) ?? NO_DRAWINGS;
   const setDrawings = useSettings((s) => s.setDrawings);
   const watched = useMarketStore((s) => s.watchlist).find((w) => w.instrument.id === id);
@@ -630,17 +634,57 @@ function AssetFull({ id }: { id: string }) {
   const inst = instrumentFor(id, stored?.name);
   const symbol = inst?.symbol ?? stored?.symbol ?? id;
   const holding = view.holdings.find((h) => h.assetId === id);
-  const currency = (inst?.currency ?? stored?.currency ?? 'TRY') as CurrencyCode;
-  const list = days?.id === id ? days.days : NO_DAYS;
+  const ownCurrency = (inst?.currency ?? stored?.currency ?? 'TRY') as CurrencyCode;
+  // Turkish shares, BIST 100 and BIST 30 can be drawn in dollars: each day at its own rate.
+  const dollarable =
+    ownCurrency === 'TRY' && (market === 'BIST' || id === 'INDEX:XU100' || id === 'INDEX:XU030');
+  const inUsd = dollarable && !!prefs.dollars;
+  const currency: CurrencyCode = inUsd ? 'USD' : ownCurrency;
+  const rateId = fxAssetId(view.portfolio.kind, 'USD');
+  useEffect(() => {
+    if (!inUsd) return;
+    let alive = true;
+    (async () => {
+      const db = await getDatabase();
+      let rows = await loadDays(db, rateId);
+      if (alive && rows.length) setRates({ id: rateId, days: rows });
+      if (!illustrative) {
+        const added = await syncWholeHistory(db, getMarketRouter(), rateId).catch(() => 0);
+        if (added > 0 || rows.length === 0) rows = await loadDays(db, rateId);
+      }
+      if (alive) setRates({ id: rateId, days: rows });
+    })().catch(() => {
+      if (alive) setRates({ id: rateId, days: [] });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [inUsd, rateId, illustrative]);
+  const rateQuote = view.data.quotes[rateId]?.price;
+  const liveRate = rateQuote !== undefined ? Number(rateQuote) : null;
+  const usdDays = rates?.id === rateId ? rates.days : null;
+  // Today's rate from the live quote, where it is newer than the stored days.
+  const rateDays = useMemo(() => {
+    if (!usdDays || liveRate === null || !(liveRate > 0)) return usdDays;
+    const today = trDay(new Date());
+    return [...usdDays.filter((d) => d.date < today), { date: today, close: liveRate }];
+  }, [usdDays, liveRate]);
+  const own = days?.id === id ? days.days : NO_DAYS;
+  const list = useMemo(
+    () => (!inUsd ? own : rateDays ? daysInDollars(own, rateDays) : NO_DAYS),
+    [inUsd, own, rateDays],
+  );
   const dates = list.map((d) => d.date);
-  // Ucuzluk: computed here (it reads a pool of past situations and the dollar rate).
+  // Ucuzluk: computed here, from the lira prices (it reads BIST in dollars on its own).
   const ucuzlukOn = prefs.indicators.some((c) => c.id === 'ucuzluk');
-  const ucuzluk = useUcuzluk(ucuzlukOn, id, market, list, { offline: illustrative });
+  const ucuzluk = useUcuzluk(ucuzlukOn, id, market, own, { offline: illustrative });
   const [why, setWhy] = useState<{ day: number | null } | null>(null);
   const index = new Map(dates.map((d, i) => [d, i]));
   const loaded = bars?.id === id ? bars : null;
   const fourBars = prefs.period === 'hour4' ? loaded?.data?.four : undefined;
-  const hourBars = hourly && loaded?.data ? (fourBars?.length ? fourBars : loaded.data.bars) : null;
+  const liraBars = hourly && loaded?.data ? (fourBars?.length ? fourBars : loaded.data.bars) : null;
+  const hourBars =
+    liraBars && inUsd ? (rateDays ? barsInDollars(liraBars, rateDays) : null) : liraBars;
   const onBars = drawsBars({ type: prefs.type, period: prefs.period, bars: hourBars });
   // A record's point: its day, or with hourly bars the bar it fell in.
   const pointOfRecord = (ts: string): number | undefined => {
@@ -677,9 +721,15 @@ function AssetFull({ id }: { id: string }) {
       const i = pointOfRecord(h.ts);
       if (i === undefined) continue;
       const word = h.type === 'BUY' ? 'A' : 'S';
+      const price = inUsd
+        ? rateDays
+          ? amountInDollars(h.price, trDay(h.ts), rateDays)
+          : null
+        : h.price;
+      if (price === null) continue;
       trades.push({
         index: i,
-        price: h.price,
+        price,
         side: h.type === 'BUY' ? 'buy' : 'sell',
         label: privacy ? word : `${word} ${formatQuantity(h.quantity, 4)}`,
       });
@@ -692,7 +742,8 @@ function AssetFull({ id }: { id: string }) {
     indicators: prefs.indicators,
     palette: fullPalette(colors, dark),
     symbol: CURRENCY_SYMBOL[currency],
-    cost: holding?.avgCost ?? null,
+    // The cost is in lira: no cost line in dollars.
+    cost: inUsd ? null : (holding?.avgCost ?? null),
     events,
     trades,
     bars: hourBars,
@@ -843,9 +894,30 @@ function AssetFull({ id }: { id: string }) {
       />
       <FullLayout
         title={symbol}
+        top={
+          dollarable ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <SegmentedControl
+                options={[
+                  { key: 'TRY', label: 'TL' },
+                  { key: 'USD', label: 'USD' },
+                ]}
+                value={inUsd ? 'USD' : 'TRY'}
+                onChange={(k) => set({ dollars: k === 'USD' || undefined })}
+                size="sm"
+                style={{ width: 128 }}
+              />
+              {inUsd ? (
+                <Text variant="caption" tone="tertiary" style={{ flex: 1 }} numberOfLines={2}>
+                  Her gün o günün Dolar/TL kuruyla
+                </Text>
+              ) : null}
+            </View>
+          ) : undefined
+        }
         full={full}
         indicatorPages={{ ucuzluk: (point) => setWhy({ day: dayOfPoint(point) }) }}
-        dataKey={`${id}|${shownRange}|${full.type}|${prefs.period}|${list.length > 0}|${onBars}`}
+        dataKey={`${id}|${currency}|${shownRange}|${full.type}|${prefs.period}|${list.length > 0}|${onBars}`}
         initialSpan={initialSpan}
         reading={reading}
         onMarkers={onMarkers}
@@ -877,25 +949,34 @@ function AssetFull({ id }: { id: string }) {
         candlesNote={null}
         scales={['linear', 'log', 'percent']}
         asset
-        draw={{
-          drawings,
-          setDrawings: (next) => setDrawings(id, next),
-          holdingQty: holding && holding.quantity > 0 ? holding.quantity : null,
-          currency,
-          last: close.length ? close[close.length - 1] : null,
-          watch:
-            watched?.addedAt && watched.addedPrice
-              ? {
-                  t: watched.addedAt,
-                  p: watched.addedPrice,
-                  move: (t, p) => void setWatchMark(id, t, p),
-                }
-              : null,
-        }}
+        // Drawings are placed at lira prices: drawn and edited in lira only.
+        draw={
+          inUsd
+            ? undefined
+            : {
+                drawings,
+                setDrawings: (next) => setDrawings(id, next),
+                holdingQty: holding && holding.quantity > 0 ? holding.quantity : null,
+                currency,
+                last: close.length ? close[close.length - 1] : null,
+                watch:
+                  watched?.addedAt && watched.addedPrice
+                    ? {
+                        t: watched.addedAt,
+                        p: watched.addedPrice,
+                        move: (t, p) => void setWatchMark(id, t, p),
+                      }
+                    : null,
+              }
+        }
         empty={
-          days && list.length < 2
-            ? 'Bu varlığın fiyat geçmişi henüz yok; internet bağlantısıyla indirilir.'
-            : null
+          inUsd && own.length >= 2 && list.length < 2
+            ? rateDays
+              ? 'Dolar/TL kuru alınamadı; TL’ye dönerek fiyatları görebilirsin.'
+              : 'Dolar/TL kuru yükleniyor…'
+            : days && list.length < 2
+              ? 'Bu varlığın fiyat geçmişi henüz yok; internet bağlantısıyla indirilir.'
+              : null
         }
         accessibilityLabel={`${symbol} tam ekran fiyat grafiği`}
       />

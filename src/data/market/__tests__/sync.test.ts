@@ -441,4 +441,43 @@ describe('the whole history of an asset (its chart)', () => {
     expect(await syncWholeHistory(db, router, 'CRYPTO:BTC', { now: NOW })).toBe(0);
     expect(requests).toEqual([]);
   });
+
+  it('an asset fetched whole before (the 1971 mark) is fetched once more, adding the older days only', async () => {
+    const db = openNodeDriver();
+    await migrate(db);
+    const source = (start: string, close: number): MarketSource => ({
+      id: 'binance',
+      async quotes() {
+        return new Map();
+      },
+      async history(_ref, from, to) {
+        const a = from < start ? start : from;
+        return {
+          closes: a > to ? [] : daysBetween(a, to).map((date) => ({ date, close })),
+          splits: [],
+          dividends: [],
+        };
+      },
+    });
+    // Stored before: from 2026-10-01, marked whole.
+    await syncWholeHistory(
+      db,
+      new MarketRouter({ binance: source('2026-10-01', 5) }, fakeHttp([])),
+      'CRYPTO:BTC',
+      { now: NOW, name: 'Bitcoin' },
+    );
+    await db.run(`UPDATE price_sync SET first_date = '1971-01-01' WHERE asset_id = 'CRYPTO:BTC'`);
+    // Now the source reaches further back (and would write other closes over the stored ones).
+    const added = await syncWholeHistory(
+      db,
+      new MarketRouter({ binance: source('2026-09-01', 7) }, fakeHttp([])),
+      'CRYPTO:BTC',
+      { now: NOW },
+    );
+    const days = await loadDays(db, 'CRYPTO:BTC');
+    expect(days[0].date).toBe('2026-09-01');
+    expect(added).toBe(30);
+    expect(days.find((d) => d.date === '2026-10-01')?.close).toBe(5);
+    expect((await loadSyncStates(db)).get('CRYPTO:BTC')?.firstDate).toBe(WHOLE_FROM);
+  });
 });

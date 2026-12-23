@@ -3,6 +3,7 @@ import { Platform, useWindowDimensions, type LayoutChangeEvent } from 'react-nat
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   scrollTo,
+  useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
   useFrameCallback,
@@ -35,6 +36,8 @@ const STILL_PX = 6;
 /** Near the screen's top or bottom edge the list scrolls by itself. */
 const EDGE_PX = 72;
 const EDGE_SPEED = 10;
+/** How long a row takes to move aside when the dragged row passes it. */
+const GAP_MS = 140;
 
 const IDLE = 0;
 const DRAGGING = 1;
@@ -213,33 +216,36 @@ export function useDragList({
     const center = baseY.get() + t + baseH.get() / 2;
     const list = boxes();
     let key = '';
+    // The rows move aside only when the landing place changes (not on every move of the finger).
     if (dragKind.get() === 'item') {
       const d = itemDrop(list, dragKey.get(), center);
       if (!d) return;
+      key = `${d.group}:${d.index}`;
+      if (key === slotKey.get()) return;
       offsets.set(d.offsets);
       slotT.set(d.slotY - baseY.get());
       target.set({ kind: 'item', key: dragKey.get(), group: d.group, index: d.index });
-      key = `${d.group}:${d.index}`;
     } else {
       const g = dragGroup.get();
       if (g === null) return;
       const d = groupDrop(list, g, center);
       if (!d) return;
+      key = d.order.join(',');
+      if (key === slotKey.get()) return;
       offsets.set(d.offsets);
       slotT.set(d.shift);
       target.set({ kind: 'group', group: g, order: d.order });
-      key = d.order.join(',');
     }
-    if (key !== slotKey.get()) {
-      if (slotKey.get() !== '') scheduleOnRN(tick);
-      slotKey.set(key);
-    }
+    if (slotKey.get() !== '') scheduleOnRN(tick);
+    slotKey.set(key);
   };
 
   const autoScroll = useFrameCallback(() => {
     'worklet';
     if (phase.get() !== DRAGGING) return;
     const v = speed.get();
+    // Nothing to do while the list is where it should be and not scrolling by itself.
+    if (v === 0 && Math.abs(scrollY.get() - wanted.get()) <= 0.5) return;
     if (v !== 0) {
       // At the list's end the view stops short of where it was asked to go: follow it.
       if (Math.abs(scrollY.get() - wanted.get()) > 2 * EDGE_SPEED) wanted.set(scrollY.get());
@@ -418,24 +424,42 @@ export function DragRow({
     },
   });
 
+  /**
+   * How far this row is moved aside, and how much it is lifted. Each animates only when its
+   * target changes: started again on every frame of a drag (as the finger moves), a timing
+   * would barely move and the gap would open only once the finger stopped.
+   */
+  const shift = useSharedValue(0);
+  const scale = useSharedValue(1);
+  useAnimatedReaction(
+    () => {
+      const p = phase.get();
+      if (p === IDLE) return 0;
+      if (moving.get().includes(rowKey)) return null;
+      return offsets.get()[rowKey] ?? 0;
+    },
+    (target, previous) => {
+      if (target === null || target === previous) return;
+      // Back to rest: at once, in the frame the new order is drawn.
+      if (phase.get() === IDLE) shift.set(0);
+      else shift.set(withTiming(target, { duration: GAP_MS }));
+    },
+  );
+  useAnimatedReaction(
+    () => phase.get() === DRAGGING && moving.get().length === 1 && moving.get().includes(rowKey),
+    (up, was) => {
+      if (up === was) return;
+      scale.set(withSpring(up ? 1.03 : 1, motion.springSnappy));
+    },
+  );
+
   const style = useAnimatedStyle(() => {
     const p = phase.get();
     if (p === IDLE) return { transform: [{ translateY: 0 }, { scale: 1 }] };
     if (moving.get().includes(rowKey)) {
-      const one = moving.get().length === 1;
-      return {
-        transform: [
-          { translateY: dragT.get() },
-          { scale: withSpring(one && p === DRAGGING ? 1.03 : 1, motion.springSnappy) },
-        ],
-      };
+      return { transform: [{ translateY: dragT.get() }, { scale: scale.get() }] };
     }
-    return {
-      transform: [
-        { translateY: withTiming(offsets.get()[rowKey] ?? 0, { duration: motion.fast }) },
-        { scale: 1 },
-      ],
-    };
+    return { transform: [{ translateY: shift.get() }, { scale: 1 }] };
   });
 
   return (
