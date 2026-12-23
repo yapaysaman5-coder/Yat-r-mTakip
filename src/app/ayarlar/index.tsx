@@ -114,7 +114,7 @@ export default function SettingsScreen() {
       <Group title="VERİ">
         <ListRow
           title="Veri ve Yedekleme"
-          subtitle="Yedekle, geri yükle, CSV, örnek portföy"
+          subtitle="Yedekle, geri yükle, Excel/CSV aktarımı, örnek portföy"
           leading={icon(Database, colors.accent, colors.accentSoft)}
           showChevron
           onPress={() => router.push('/ayarlar/veri')}

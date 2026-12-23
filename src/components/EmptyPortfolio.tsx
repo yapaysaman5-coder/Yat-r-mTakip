@@ -1,5 +1,11 @@
 import { useRouter } from 'expo-router';
-import { ArrowDownToLine, ShoppingCart, Sparkles, WalletCards } from 'lucide-react-native';
+import {
+  ArrowDownToLine,
+  FileInput,
+  ShoppingCart,
+  Sparkles,
+  WalletCards,
+} from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { usePortfolioStore } from '@/state/portfolio';
@@ -35,6 +41,13 @@ export function EmptyPortfolio({ message }: { message?: string }) {
         variant="secondary"
         fullWidth
         onPress={() => router.push({ pathname: '/islem/nakit', params: { type: 'DEPOSIT' } })}
+      />
+      <Button
+        label="Excel / CSV’den aktar"
+        icon={FileInput}
+        variant="ghost"
+        fullWidth
+        onPress={() => router.push('/ice-aktar')}
       />
       {demo ? (
         <Button

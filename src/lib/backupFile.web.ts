@@ -24,3 +24,16 @@ export function pickBackupFile(): Promise<{ name: string; text: string } | null>
     input.click();
   });
 }
+
+export function pickImportFile(): Promise<{ name: string; bytes: Uint8Array } | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv,.xlsx,.txt';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      resolve(file ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } : null);
+    };
+    input.click();
+  });
+}

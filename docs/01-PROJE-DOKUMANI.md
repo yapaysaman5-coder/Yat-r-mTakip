@@ -643,7 +643,7 @@ kart), **ısı haritası** (kutu = ağırlık, renk = bugünkü veya toplam değ
 | **Güvenlik ve Gizlilik** | Face ID / parmak izi kilidi. Otomatik kilit süresi (hemen / 1 dk / 5 dk). Uygulamayı tutarlar gizli aç. Ekran görüntüsünü engelle. Uygulama değiştiricide içeriği bulanıklaştır |
 | **Haberler** | Portföy haberleri açık/kapalı. Kaynak başına anahtar (KAP, KAP fon, Bloomberg HT, AA, Yahoo Finance, CoinDesk, Cointelegraph, Decrypt). Rutin KAP bildirimlerini göster (§6.18) |
 | **Bildirimler** | Bildirim izni. Varlık alarmları listesi (aç/kapat, sil). Portföy hareketi alarmı (%X, yön). Yeni KAP bildirimleri. Günün özeti ve saati (18:15 / 18:45 / 20:00 / 22:00). Deneme bildirimi (§6.20) |
-| **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Haftalık otomatik yedek (aç/kapat, şimdi yedekle, telefondaki yedekler: paylaş, geri yükle; §6.21). Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
+| **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. Excel/CSV'den içe aktar (§6.26). Haftalık otomatik yedek (aç/kapat, şimdi yedekle, telefondaki yedekler: paylaş, geri yükle; §6.21). Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
 | **Sıfırlama** | **Her şeyi sıfırla:** uygulama ilk yüklendiği hale döner. Bütün portföyler ve kayıtlar, planlar ve hedefler, tüm ayarlar (tema, kilit, gizlilik, hesaplama), fiyat geçmişi ve izleme listesi silinir; hoş geldin ekranı açılır, boş Ana Portföy ve örnek portföy gelir. Önce yedek alma düğmesi, “SIFIRLA” yazarak onay, kilit açıksa parmak izi / ekran kilidi |
 | **Hakkında** | Sürüm. Veri kaynakları ve gecikme bilgileri. Yasal uyarı. Gizlilik politikası. Lisanslar |
 
@@ -1141,6 +1141,32 @@ Portföyde izlenmeyen ama servete dahil olanlar için (ev, araba, borç verilen 
 - Kalemler yedek dosyasına girer (`wealth`).
 
 Önizleme: `docs/onizleme/servet/`.
+
+### 6.26 İşlemleri İçe Aktarma (23 Aralık 2026)
+
+Geçmişi elle tek tek girmemek için: **Ayarlar › Veri ve Yedekleme › İşlemleri içe aktar** (boş
+portföy ekranında da "Excel / CSV'den aktar").
+
+- **Dosya:** Excel (.xlsx) ya da CSV (`;`, `,` veya sekme; UTF-8, Türkçe Excel'in Windows-1254
+  kodlaması, UTF-16). Eski `.xls` okunmaz (ekran .xlsx/CSV kaydetmeyi söyler). En çok 5 MB.
+- **Sütunlar başlık adıyla bulunur**, sırası serbest; en az `Tarih` ve `İşlem`. Şablon
+  ("Şablonu kaydet"): Tarih, Saat, İşlem, Varlık, Piyasa, Adet, Fiyat, Para birimi, Kur (TL),
+  Komisyon, Tutar, Stopaj, Oran, Not. Örnek satırları içe alınmaz.
+- **İşlem:** Alış, Satış, Para Yatırma, Para Çekme, Temettü, Hesap Ücreti, Bedelsiz/Bölünme.
+  **Piyasa:** BIST, ABD, Kripto, Fon, Döviz, Altın; boşsa sembol tek bir piyasada bulunmalıdır.
+  Sabit getiri içe aktarılmaz.
+- **Kur:** dolar/euro varlıkta `Kur (TL)` boşsa o günün (en çok bir hafta önceki) kapanışı
+  indirilir; bulunamazsa satır eklenmez. Para birimi TL yazılırsa fiyat ve komisyon o kurla
+  varlığın parasına çevrilir. Komisyon boşsa 0 sayılır (oran uydurulmaz).
+- **Uygulamanın kendi CSV dışa aktarımı** aynen geri okunur (otomatik kayıtlar atlanır, "nakdi
+  çek" satışları korunur). Bunun için dışa aktarıma "Bölünme oranı" sütunu eklendi.
+- **Eklemeden önce önizleme:** kaç kayıt, tarih aralığı, her satır yazılacağı rakamlarla.
+  Okunamayan ya da defterle çelişen satırlar (eldekinden fazla satış, olmayan nakit) satır
+  numarası ve nedeniyle listelenir, **eklenmez**. Portföyde zaten olan kayıtlar varsayılan olarak
+  atlanır. Ekledikten sonra aynı ekrandan tümü **Geri al**ınabilir.
+- BES ve örnek portföye içe aktarılmaz.
+
+Önizleme: `docs/onizleme/ice-aktar/`.
 
 
 ## 7. Grafik Tasarımı

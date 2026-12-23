@@ -2,6 +2,7 @@ import {
   Archive,
   Database,
   Download,
+  FileInput,
   FileSpreadsheet,
   RefreshCw,
   Share2,
@@ -10,6 +11,7 @@ import {
   Upload,
   type LucideIcon,
 } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -66,6 +68,7 @@ const BACKUP_ERRORS: Record<BackupError, string> = {
 };
 
 export default function DataScreen() {
+  const router = useRouter();
   const { colors } = useTheme();
   const portfolios = usePortfolioStore((s) => s.portfolios);
   const view = usePortfolioStore((s) => s.view);
@@ -254,6 +257,13 @@ export default function DataScreen() {
           leading={icon(FileSpreadsheet, colors.up, colors.upSoft)}
           showChevron
           onPress={onCsv}
+        />
+        <ListRow
+          title="İşlemleri içe aktar"
+          subtitle="Excel (.xlsx) veya CSV dosyasından topluca ekle; hazır şablonla"
+          leading={icon(FileInput, colors.up, colors.upSoft)}
+          showChevron
+          onPress={() => router.push('/ice-aktar')}
         />
         <ListRow
           title="Yedekten geri yükle"

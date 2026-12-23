@@ -774,6 +774,13 @@ Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.
   kaydından 30 gün sonra) Portföy ekranında kart çıkar; "Bir ay sonra" 30 gün erteler.
 - Kayıtları silmek ya da her şeyi sıfırlamak telefondaki yedek dosyalarını silmez (geri dönüş yolu).
 
+**İçe aktarma** (`src/data/import`, `src/data/service/importTxns.ts`, `src/app/ice-aktar.tsx`):
+`table.ts` baytları hücre tablosuna çevirir (.xlsx: `fflate` ile zip açılır, yalnız çalışma
+kitabı, paylaşılan metinler ve sayfalar okunur; metin dosyası: kodlama ve ayraç tanınır),
+`rows.ts` başlıklara göre satırları kayıda hazırlar, `assets.ts` sembolü varlığa bağlar.
+`planImport` hiçbir kayıt yazmaz; `selectRows` defterin kabul etmeyeceği satırları ayıklar;
+`runImport` kalanları tek işlemde yazar (`restoreTransactions`: hep ya hiç).
+
 ## 10. Test Stratejisi
 
 | Katman | Araç | Hedef |

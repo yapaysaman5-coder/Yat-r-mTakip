@@ -33,6 +33,18 @@ export async function pickBackupFile(): Promise<{ name: string; text: string } |
   return { name: asset.name, text: await new File(asset.uri).text() };
 }
 
+/** Lets the person pick a spreadsheet to import; null when cancelled. */
+export async function pickImportFile(): Promise<{ name: string; bytes: Uint8Array } | null> {
+  const result = await DocumentPicker.getDocumentAsync({
+    // Android names CSV files several ways; what the file is, is checked when it is read.
+    type: '*/*',
+    copyToCacheDirectory: true,
+  });
+  if (result.canceled || !result.assets?.length) return null;
+  const asset = result.assets[0];
+  return { name: asset.name, bytes: await new File(asset.uri).bytes() };
+}
+
 /** The app's own backup folder (files/yedek/): the only thing Android's backup to Google carries. */
 function backupDir(): Directory {
   const dir = new Directory(Paths.document, 'yedek');

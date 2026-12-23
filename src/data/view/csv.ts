@@ -25,6 +25,7 @@ const HEADER = [
   'Gerçekleşen K/Z (TL)',
   'Otomatik',
   'Not',
+  'Bölünme oranı',
 ];
 
 const MARKET: Record<string, string> = HOLDING_MARKET_NAME;
@@ -64,6 +65,7 @@ export function transactionsCsv(view: PortfolioView): string {
       h.realized ? number(h.realized.pnlTRY, 2) : '',
       h.isAuto ? 'evet' : '',
       text(h.note),
+      h.type === 'SPLIT' && t?.splitRatio ? number(Number(t.splitRatio)) : '',
     ].join(';');
   });
   return `﻿${[HEADER.join(';'), ...rows].join('\r\n')}\r\n`;

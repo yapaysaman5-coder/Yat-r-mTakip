@@ -357,7 +357,8 @@ Kullanıcıyla yapılan A'dan Z'ye değerlendirmeden çıkan sıra:
    Yatırım'ın şirket tablosundan (tarihi kesinleşmiş olanlar; genel kurul teklifleri için KAP
    notu). ABD temettüleri Yahoo'dan, yalnız geçmiş.
 5. [x] Yeni varlık türleri: vadeli mevduat ✅ ve tahvil/bono/eurobond ✅ (§6.24), fiziki altın ✅ (§6.23), diğer varlıklar ve toplam servet ✅ (§6.25)
-6. [ ] İşlemleri içe aktarma (genel Excel/CSV şablonu)
+6. [x] İşlemleri içe aktarma (Excel .xlsx / CSV, şablon, önizleme; docs/01 §6.26). Ayrıca
+   araya alınan: kayıtlarda olmayan bedelsiz/bölünme ana ekranda tek dokunuşla (docs/02 §13)
 7. [ ] Yıllık vergi raporu (ABD hisse kazancı endeksleme ve kur kuralı, yabancı temettü)
 8. [ ] Android ana ekran widget'ı
 9. [ ] Davranış ve Bilim Rehberi'nin sadeleşmesi, ardından yeni toptan değerlendirme
