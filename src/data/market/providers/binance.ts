@@ -108,6 +108,9 @@ export async function binancePairPrice(pair: string, http: Http): Promise<number
   }
 }
 
+/** Requests one intraday call may page through (a year of hours is nine). */
+const MAX_BAR_PAGES = 40;
+
 export const binance: MarketSource = {
   id: 'binance',
 
@@ -153,13 +156,22 @@ export const binance: MarketSource = {
   },
 
   async bars(ref, span, from, http) {
-    const interval = span === 'day' ? '5m' : '1h';
-    // A full day is 288 five-minute bars and a week 168 hourly ones: one request each.
-    const limit = Math.min(1000, Math.ceil((Date.now() - from) / BAR_MS[span]) + 2);
-    const text = await get(
-      http,
-      `/api/v3/klines?symbol=${ref}&interval=${interval}&startTime=${from}&limit=${Math.max(1, limit)}`,
-    );
-    return parseKlineBars(text).filter((b) => b.t >= from);
+    const interval = span === 'day' ? '5m' : span === 'four' ? '4h' : '1h';
+    const step = BAR_MS[span];
+    const out: Bar[] = [];
+    let start = from;
+    // One request gives at most 1 000 candles (from `startTime` on): page until now.
+    for (let page = 0; page < MAX_BAR_PAGES && start <= Date.now(); page++) {
+      const limit = Math.max(1, Math.min(1000, Math.ceil((Date.now() - start) / step) + 2));
+      const text = await get(
+        http,
+        `/api/v3/klines?symbol=${ref}&interval=${interval}&startTime=${start}&limit=${limit}`,
+      );
+      const list = parseKlineBars(text);
+      out.push(...list.filter((b) => b.t >= start));
+      if (list.length < 1000) break;
+      start = list[list.length - 1].t + step;
+    }
+    return out;
   },
 };

@@ -63,6 +63,7 @@ import { timeMarks, type TimeMarks } from '../core/timeAxis';
 import type { ChartModel, Viewport } from '../core/types';
 import {
   clampViewport,
+  keepViewport,
   fitAll,
   lastPoints,
   nearestIndex,
@@ -322,6 +323,7 @@ export function ChartView({
       (m: ChartModel, mk: TimeMarks, lim: ViewportLimits, start: Viewport, reset: boolean) => {
         'worklet';
         const before = limitsSV.get();
+        const old = modelSV.get();
         modelSV.set(m);
         marksSV.set(mk);
         limitsSV.set(lim);
@@ -332,11 +334,7 @@ export function ChartView({
           zoomSV.set({});
           shiftSV.set({});
         } else if (inspect) vp.set(fitAll(lim));
-        else {
-          const v = vp.get();
-          const grow = v.to >= before.count - 1 ? lim.count - before.count : 0;
-          vp.set(clampViewport({ from: v.from + grow, to: v.to + grow }, lim));
-        }
+        else vp.set(keepViewport(vp.get(), old.times, m.times, before, lim));
       },
       model,
       marks,

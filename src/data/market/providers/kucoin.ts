@@ -15,7 +15,7 @@ import {
  * An unknown pair answers HTTP 200 with code "400100".
  */
 const BASE = 'https://api.kucoin.com';
-const TYPE: Record<Interval, string> = { '5m': '5min', '1h': '1hour', '1d': '1day' };
+const TYPE: Record<Interval, string> = { '5m': '5min', '1h': '1hour', '4h': '4hour', '1d': '1day' };
 
 interface Envelope<T> {
   code?: string;

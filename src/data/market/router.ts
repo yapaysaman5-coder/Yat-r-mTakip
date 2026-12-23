@@ -6,9 +6,9 @@ import { venueOf } from './session';
 import {
   MarketError,
   type Bar,
+  type BarSpan,
   type DailyClose,
   type Http,
-  type IntradaySpan,
   type MarketSource,
   type SourceHistory,
   type SourceId,
@@ -235,7 +235,7 @@ export class MarketRouter {
    */
   async bars(
     inst: Instrument,
-    span: IntradaySpan,
+    span: BarSpan,
     from: number,
   ): Promise<{ bars: Bar[]; source: SourceId | null; four?: Bar[] }> {
     if (venueOf(inst) === 'TEFAS') return { bars: [], source: null };
@@ -250,9 +250,12 @@ export class MarketRouter {
         answered ??= ref.source;
         if (bars.length === 0) continue;
         // Real 4-hour candles where the hourly bars are only prices (a failure keeps those).
+        // (Its source gives 30 days at most, however far back the bars go.)
         let four =
-          span === 'week' && src.candles4h
-            ? await src.candles4h(ref.ref, from, this.http).catch(() => undefined)
+          span !== 'day' && src.candles4h
+            ? await src
+                .candles4h(ref.ref, Math.max(from, Date.now() - 30 * 86_400_000), this.http)
+                .catch(() => undefined)
             : undefined;
         if (ref.scale) {
           bars = bars.map((b) => scaleBar(b, ref.scale!));

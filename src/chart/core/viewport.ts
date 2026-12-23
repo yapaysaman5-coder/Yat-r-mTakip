@@ -103,6 +103,40 @@ export function lastPoints(span: number, limits: ViewportLimits): Viewport {
   return clampViewport({ from: to - span, to }, limits);
 }
 
+/**
+ * The window after the same series' data changed. At the end it follows the end; elsewhere it
+ * keeps its left edge on the same moment, even when older points arrived in front (the hourly
+ * history loading) or the oldest ones dropped off.
+ */
+export function keepViewport(
+  vp: Viewport,
+  beforeTimes: readonly number[],
+  afterTimes: readonly number[],
+  before: ViewportLimits,
+  after: ViewportLimits,
+): Viewport {
+  'worklet';
+  let shift = 0;
+  if (vp.to >= before.count - 1) shift = after.count - before.count;
+  else if (beforeTimes.length > 0 && afterTimes.length > 0) {
+    const i = Math.max(0, Math.min(beforeTimes.length - 1, Math.round(vp.from)));
+    const t = beforeTimes[i];
+    // The last of the new points at or before that moment.
+    let lo = 0;
+    let hi = afterTimes.length - 1;
+    let k = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (afterTimes[mid] <= t) {
+        k = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    shift = k - i;
+  }
+  return clampViewport({ from: vp.from + shift, to: vp.to + shift }, after);
+}
+
 /** Indices of the points touched by a window (one beyond each edge, clamped). */
 export function visibleIndices(vp: Viewport, count: number): [number, number] {
   'worklet';

@@ -786,8 +786,15 @@ hatırlanır (portföy ve varlık için ayrı).
 
 Günlük noktalar döneme göre gruplanır. Hafta ISO haftasıdır (pazartesi başlar), ay takvim
 ayıdır. Varlıkta saatlik mumlar kaynakların saatlik çubuklarından gelir
-(`src/data/service/assetBars.ts`): son 30 gün, kriptoda Binance `1h`, hisse ve endekste Yahoo
-`60m` (`range` 7 güne kadar `7d`, 31 güne kadar `1mo`, üstü `3mo`). Bir saatlik mum bir
+(`src/data/service/assetBars.ts`). Grafik önce son 30 günü çizer, ardından **tüm geçmişi**
+arkadan ekler (ekrandaki pencere aynı anda kalır): 1 sa için **1 yıl**, 4 sa için **4 yıl**.
+Binance `1h` / `4h`, bir istekte 1 000 mum verdiğinden sayfa sayfa; hisse ve endekste Yahoo
+`60m` (`range` 7 güne kadar `7d`, 31 güne kadar `1mo`, 92 güne kadar `3mo`; daha uzunsa
+`period1`/`period2` ile en çok 2 yıl, kabul etmezse `3mo`). Kaynağın verebildiği kadar gider:
+Yahoo saatlikleri 2 yıl, CoinGecko 90 gün saklar. Beş dakikada bir yalnız son 30 gün yeniden
+okunur ve eldekine eklenir. Temsili (örnek portföy, web) veride geçmiş 90 / 180 gündür.
+Göstergeler elde ne kadar mum varsa onlardan hesaplanır: MA200 4 saatlikte 33 gün ister, bu
+yüzden geçmiş yüklenmeden görünmez. Bir saatlik mum bir
 çubuktur. **4 saatlik** mum, çubukları UTC'ye göre 4 saatlik dilimlere (`⌊t / 4 sa⌋`) toplar;
 borsalar da 4 saatlik mumu böyle keser. Saatlik veri okunamazsa (bağlantı yok, fon) günlük
 mumlar çizilir ve bu yazılır. Örnek portföy ve web önizlemesi temsili çubuk kullanır.

@@ -139,10 +139,32 @@ function windowed(x: Values, n: number, pick: (w: number[]) => number): number[]
   return out;
 }
 
+/**
+ * The most extreme value of the last n bars (NaN while one is missing). A plain loop: on years
+ * of hourly bars, copying each window cost more than the rest of the chart together.
+ */
+function extreme(x: Values, n: number, better: (a: number, b: number) => boolean): number[] {
+  const out = blank(x.length);
+  for (let i = n - 1; i < x.length; i++) {
+    let best = x[i];
+    let whole = true;
+    for (let k = i - n + 1; k <= i; k++) {
+      const v = x[k];
+      if (!isNum(v)) {
+        whole = false;
+        break;
+      }
+      if (better(v, best)) best = v;
+    }
+    if (whole) out[i] = best;
+  }
+  return out;
+}
+
 /** Highest value of the last n bars. */
-export const highest = (x: Values, n: number) => windowed(x, n, (w) => Math.max(...w));
+export const highest = (x: Values, n: number) => extreme(x, n, (a, b) => a > b);
 /** Lowest value of the last n bars. */
-export const lowest = (x: Values, n: number) => windowed(x, n, (w) => Math.min(...w));
+export const lowest = (x: Values, n: number) => extreme(x, n, (a, b) => a < b);
 
 /** Standard deviation of the last n bars (population, as Pine's `ta.stdev`). */
 export function stdev(x: Values, n: number): number[] {

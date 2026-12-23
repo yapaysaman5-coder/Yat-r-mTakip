@@ -71,6 +71,45 @@ describe('intraday bars from the sources', () => {
   });
 });
 
+describe('long intraday history', () => {
+  const kline = (t: number) => [t, '1', '1', '1', '1', '1', t + 3_599_999];
+
+  it('Binance: pages beyond 1 000 candles, and 4 sa is its own interval', async () => {
+    const now = Date.now();
+    const start = now - 2500 * 3_600_000;
+    const http = fakeHttp([
+      [
+        /klines/,
+        (url) => {
+          const u = new URL(url);
+          const from = Number(u.searchParams.get('startTime'));
+          const step = u.searchParams.get('interval') === '4h' ? 4 * 3_600_000 : 3_600_000;
+          const limit = Number(u.searchParams.get('limit'));
+          const rows = [];
+          for (let t = from; t <= now && rows.length < limit; t += step) rows.push(kline(t));
+          return JSON.stringify(rows);
+        },
+      ],
+    ]);
+    const hourly = await binance.bars!('BTCUSDT', 'week', start, http);
+    expect(hourly.length).toBeGreaterThanOrEqual(2500);
+    expect(http.calls).toHaveLength(3);
+    expect(hourly.every((b, i) => i === 0 || b.t > hourly[i - 1].t)).toBe(true);
+    await binance.bars!('BTCUSDT', 'four', start, http);
+    expect(http.calls.at(-1)).toMatch(/interval=4h/);
+  });
+
+  it('Yahoo: beyond three months it asks for two years, and falls back', async () => {
+    const chart = fixture('yahoo-chart-THYAO-5m.json');
+    const long = fakeHttp([[/interval=60m/, chart]]);
+    await yahoo.bars!('THYAO.IS', 'week', Date.now() - 365 * DAY_MS, long);
+    expect(long.calls[0]).toMatch(/period1=\d+&period2=\d+&interval=60m/);
+    const short = fakeHttp([[/range=3mo&interval=60m/, chart]]);
+    await yahoo.bars!('THYAO.IS', 'four', Date.now() - 1460 * DAY_MS, short);
+    expect(short.calls.at(-1)).toMatch(/range=3mo/);
+  });
+});
+
 describe('router', () => {
   const bars = (closes: number[], t0 = 0, step = 1000): Bar[] =>
     closes.map((c, i) => ({ t: t0 + i * step, open: c, high: c, low: c, close: c }));

@@ -17,7 +17,7 @@ import {
  * candles with no volume: such a range counts as no answer (see `candleRange`).
  */
 const BASE = 'https://api.mexc.com/api/v3';
-const INTERVAL: Record<Interval, string> = { '5m': '5m', '1h': '60m', '1d': '1d' };
+const INTERVAL: Record<Interval, string> = { '5m': '5m', '1h': '60m', '4h': '4h', '1d': '1d' };
 
 export function parseMexcKlines(text: string): Candle[] {
   const rows = parseJson<(string | number)[][]>(text, 'MEXC');

@@ -49,6 +49,7 @@ import {
   visibleIndices,
   xOf,
   zoomAt,
+  keepViewport,
 } from '../core/viewport';
 
 /** Records what a path builder would be told. */
@@ -152,6 +153,25 @@ describe('viewport', () => {
     expect(panBy({ from: 25, to: 75 }, -200, PLOT, limits)).toEqual({ from: 55, to: 105 });
     expect(lastPoints(30, limits)).toEqual({ from: 70, to: 100 });
     expect(clampViewport({ from: -10, to: 500 }, limits)).toEqual({ from: 0, to: 100 });
+  });
+
+  it('keeps the same moment in view when older points arrive in front', () => {
+    const t = (from: number, n: number) => Array.from({ length: n }, (_, i) => (from + i) * 10);
+    const lim = (count: number) => ({ count, minSpan: 10, rightRoom: 0, edge: 0 });
+    // 100 older points arrive in front: the window moves with them.
+    expect(keepViewport({ from: 20, to: 60 }, t(100, 101), t(0, 201), lim(101), lim(201))).toEqual({
+      from: 120,
+      to: 160,
+    });
+    // At the end it stays at the end, however many points arrive.
+    expect(keepViewport({ from: 60, to: 100 }, t(100, 101), t(0, 202), lim(101), lim(202))).toEqual(
+      { from: 161, to: 201 },
+    );
+    // The same series with one more point, looking back: nothing moves.
+    expect(keepViewport({ from: 20, to: 60 }, t(0, 101), t(0, 102), lim(101), lim(102))).toEqual({
+      from: 20,
+      to: 60,
+    });
   });
 });
 

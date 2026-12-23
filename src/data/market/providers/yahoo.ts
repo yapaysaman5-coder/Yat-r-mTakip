@@ -197,15 +197,24 @@ export const yahoo: MarketSource = {
   },
 
   async bars(ref, span, from, http) {
+    const path = `/v8/finance/chart/${encodeURIComponent(ref)}`;
+    const ask = async (query: string) =>
+      parseChartBars(await get(http, `${path}?${query}&includePrePost=false`), from);
+    if (span === 'day') return ask('range=2d&interval=5m');
     // Hourly bars: the shortest range that reaches `from` (a week for the home chart, a month
-    // or three for an asset's hourly candles).
+    // or three for an asset's hourly candles, and up to two years for its whole history).
     const days = (Date.now() - from) / 86_400_000;
-    const range = days <= 7 ? '7d' : days <= 31 ? '1mo' : '3mo';
-    const query = span === 'day' ? 'range=2d&interval=5m' : `range=${range}&interval=60m`;
-    const text = await get(
-      http,
-      `/v8/finance/chart/${encodeURIComponent(ref)}?${query}&includePrePost=false`,
-    );
-    return parseChartBars(text, from);
+    if (days <= 92) {
+      const range = days <= 7 ? '7d' : days <= 31 ? '1mo' : '3mo';
+      return ask(`range=${range}&interval=60m`);
+    }
+    // Hours are kept for the last 730 days only.
+    const p1 = Math.floor(Math.max(from, Date.now() - 729 * 86_400_000) / 1000);
+    const p2 = Math.floor(Date.now() / 1000);
+    try {
+      return await ask(`period1=${p1}&period2=${p2}&interval=60m`);
+    } catch {
+      return ask('range=3mo&interval=60m');
+    }
   },
 };

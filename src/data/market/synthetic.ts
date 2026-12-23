@@ -3,7 +3,7 @@ import { addDays } from '@/domain';
 import { bridge, mulberry32 } from '../demo/market';
 import { sessionAt, type Venue } from './session';
 import { trDay, trDayStart } from './time';
-import { BAR_MS, type Bar, type DailyClose, type IntradaySpan } from './types';
+import { BAR_MS, type Bar, type BarSpan, type DailyClose } from './types';
 
 /**
  * Illustrative intraday bars for the example portfolio and the web preview (which cannot
@@ -27,7 +27,7 @@ export function syntheticBars({
   /** Seeds the path (asset id or source code). */
   key: string;
   venue: Venue;
-  span: IntradaySpan;
+  span: BarSpan;
   from: number;
   now: number;
   /** Close of an Istanbul day (yyyy-mm-dd), if known. */

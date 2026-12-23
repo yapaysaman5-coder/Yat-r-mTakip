@@ -97,7 +97,14 @@ export interface Bar {
  */
 export type IntradaySpan = 'day' | 'week';
 
-export const BAR_MS: Record<IntradaySpan, number> = { day: 5 * 60_000, week: 60 * 60_000 };
+/** What an intraday request asks for; `four` is 4-hour candles where the source has them. */
+export type BarSpan = IntradaySpan | 'four';
+
+export const BAR_MS: Record<BarSpan, number> = {
+  day: 5 * 60_000,
+  week: 60 * 60_000,
+  four: 4 * 60 * 60_000,
+};
 
 /** One source's adapter. `ref` is the instrument's code at that source (THYAO.IS, BTCUSDT…). */
 export interface MarketSource {
@@ -115,7 +122,7 @@ export interface MarketSource {
    * Bars from `from` (epoch ms) to now, ascending. Sources without intraday data leave it out.
    * A session that has not opened yet gives no bars (not an error).
    */
-  bars?(ref: string, span: IntradaySpan, from: number, http: Http): Promise<Bar[]>;
+  bars?(ref: string, span: BarSpan, from: number, http: Http): Promise<Bar[]>;
   /**
    * Real 4-hour candles from `from` on (open time, UTC 4-hour boundaries), for a source whose
    * hourly bars are only hourly prices (CoinGecko): its 4-hour candles keep the true range.

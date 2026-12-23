@@ -22,11 +22,12 @@ import {
  *   the ones a refresh rewrites, match the Binance coins'. Older days keep the UTC cut.
  * - The previous close is the price 24 hours ago (the exchanges give no Istanbul-day open).
  */
-export type Interval = '5m' | '1h' | '1d';
+export type Interval = '5m' | '1h' | '4h' | '1d';
 
 export const INTERVAL_MS: Record<Interval, number> = {
   '5m': 5 * 60_000,
   '1h': 3_600_000,
+  '4h': 4 * 3_600_000,
   '1d': 86_400_000,
 };
 
@@ -57,7 +58,7 @@ export interface ExchangeApi {
 /** Days filled from hourly candles (960 hours: one request, two on MEXC). */
 export const HOURLY_DAYS = 40;
 /** Requests one call may make while paging (a long history at 1 000 days a request). */
-const MAX_PAGES = 8;
+const MAX_PAGES = 20;
 
 /** Candles over [start, end], in as many requests as the exchange's limit needs. */
 export async function candleRange(
@@ -171,7 +172,7 @@ export function exchangeSource(api: ExchangeApi): MarketSource {
     },
 
     async bars(ref, span, from, http) {
-      const interval: Interval = span === 'day' ? '5m' : '1h';
+      const interval: Interval = span === 'day' ? '5m' : span === 'four' ? '4h' : '1h';
       return (await candleRange(api, ref, interval, from, Date.now(), http)).map(bar);
     },
   };

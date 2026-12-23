@@ -583,7 +583,10 @@ function AssetFull({ id }: { id: string }) {
   const priceAlarms = allAlarms.filter((a) => a.assetId === id && a.kind === 'price' && a.enabled);
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [hourlyRange, setHourlyRange] = useState<HomeRange>('1H');
-  const [bars, setBars] = useState<{ id: string; data: AssetBars | null } | null>(null);
+  // Hourly bars and whether they are the whole history yet, per asset and candle period.
+  const [bars, setBars] = useState<{ key: string; data: AssetBars | null; full: boolean } | null>(
+    null,
+  );
   const hourly = prefs.type === 'candles' && isIntradayPeriod(prefs.period);
   const market = view.data.assets.get(id)?.market ?? instrumentFor(id)?.market ?? 'BIST';
   const quoted = view.data.quotes[id]?.price;
@@ -623,27 +626,39 @@ function AssetFull({ id }: { id: string }) {
     };
   }, [id, illustrative, assetName, assetCurrency]);
 
-  // Hourly bars, only while an hourly period is chosen.
+  // Hourly bars, only while an hourly period is chosen: the last 30 days first, then the whole
+  // history.
+  const barPeriod = prefs.period === 'hour4' ? 'hour4' : 'hour';
+  const barsKey = `${id}|${barPeriod}`;
   useEffect(() => {
     if (!hourly) return;
     let alive = true;
     (async () => {
       const own = days?.id === id ? days.days : [];
-      const data = await loadAssetBars(id, {
-        router: getMarketRouter(),
-        market,
-        illustrative,
-        closes: new Map(own.map((d) => [d.date, d.close])),
-        price: livePrice,
-      });
-      if (alive) setBars({ id, data });
-    })().catch(() => {
-      if (alive) setBars({ id, data: null });
-    });
+      const ask = (full: boolean) =>
+        loadAssetBars(id, {
+          router: getMarketRouter(),
+          market,
+          illustrative,
+          closes: new Map(own.map((d) => [d.date, d.close])),
+          price: livePrice,
+          period: barPeriod,
+          full,
+        });
+      const recent = await ask(false).catch(() => null);
+      // A whole history already drawn stays while the recent days are read again.
+      if (alive)
+        setBars((prev) =>
+          prev?.key === barsKey && prev.full ? prev : { key: barsKey, data: recent, full: false },
+        );
+      const all = await ask(true).catch(() => null);
+      if (alive && all && all.bars.length > 0) setBars({ key: barsKey, data: all, full: true });
+      else if (alive) setBars((prev) => (prev ? { ...prev, full: true } : prev));
+    })().catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [id, hourly, market, illustrative, livePrice, days]);
+  }, [id, hourly, barPeriod, barsKey, market, illustrative, livePrice, days]);
 
   const stored = view.data.assets.get(id);
   const inst = instrumentFor(id, stored?.name);
@@ -695,7 +710,7 @@ function AssetFull({ id }: { id: string }) {
   const ucuzluk = useUcuzluk(ucuzlukOn, id, market, own, { offline: illustrative });
   const [why, setWhy] = useState<{ day: number | null } | null>(null);
   const index = new Map(dates.map((d, i) => [d, i]));
-  const loaded = bars?.id === id ? bars : null;
+  const loaded = bars?.key === barsKey ? bars : null;
   const fourBars = prefs.period === 'hour4' ? loaded?.data?.four : undefined;
   const liraBars = hourly && loaded?.data ? (fourBars?.length ? fourBars : loaded.data.bars) : null;
   const hourBars =
@@ -798,9 +813,11 @@ function AssetFull({ id }: { id: string }) {
           : 'Saatlik veriler alınamadı; günlük mumlar gösteriliyor.'
         : loaded.data?.illustrative
           ? 'Örnek portföy: saatlik mumlar temsilidir.'
-          : loaded.data?.pricesOnly && prefs.period === 'hour'
-            ? 'Bu coinin kaynağı saatlik fiyat verir: 1 saatlik mumların fitili yok. 4 saatlik mumlar tam.'
-            : null;
+          : !loaded.full
+            ? 'Daha eski saatlik veriler yükleniyor…'
+            : loaded.data?.pricesOnly && prefs.period === 'hour'
+              ? 'Bu coinin kaynağı saatlik fiyat verir: 1 saatlik mumların fitili yok. 4 saatlik mumlar tam.'
+              : null;
 
   const onMarkers = (ids: string[]) => {
     const hit = eventsOn({ pointOf: (i) => pointOf(full, i) }, events).filter((e) =>
