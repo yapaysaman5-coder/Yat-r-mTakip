@@ -3,12 +3,11 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { getDatabase } from '@/data/database';
-import { backupFileName, exportBackup } from '@/data/service/backup';
 import { dataStats, type DataStats } from '@/data/service/maintenance';
-import { shareBackupFile } from '@/lib/backupFile';
 import { unlock } from '@/lib/security';
+import { shareBackup } from '@/state/backup';
 import { resetEverything } from '@/state/reset';
-import { settingsForBackup, useSettings } from '@/state/settings';
+import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button, Sheet, Text, TextField, toast } from '@/ui';
@@ -50,8 +49,7 @@ export function ResetSheet({ visible, onClose }: { visible: boolean; onClose: ()
   const backup = async () => {
     setBusy('backup');
     try {
-      const file = await exportBackup(await getDatabase(), { settings: settingsForBackup() });
-      await shareBackupFile(backupFileName(), JSON.stringify(file, null, 1));
+      await shareBackup();
       setBackedUp(true);
     } catch {
       toast.show({ message: 'Yedek oluşturulamadı' });

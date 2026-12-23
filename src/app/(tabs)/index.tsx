@@ -28,6 +28,7 @@ import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
 import { useNewsStore } from '@/state/news';
 import { BesCard } from '@/components/BesCard';
+import { BackupReminder } from '@/components/home/BackupReminder';
 import { CostList } from '@/components/home/CostList';
 import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
 import {
@@ -364,6 +365,7 @@ export default function PortfolioScreen() {
             </View>
           ) : null}
 
+          <BackupReminder />
           <NewsCard />
         </>
       )}

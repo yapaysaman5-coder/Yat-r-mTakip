@@ -643,7 +643,7 @@ kart), **ısı haritası** (kutu = ağırlık, renk = bugünkü veya toplam değ
 | **Güvenlik ve Gizlilik** | Face ID / parmak izi kilidi. Otomatik kilit süresi (hemen / 1 dk / 5 dk). Uygulamayı tutarlar gizli aç. Ekran görüntüsünü engelle. Uygulama değiştiricide içeriği bulanıklaştır |
 | **Haberler** | Portföy haberleri açık/kapalı. Kaynak başına anahtar (KAP, KAP fon, Bloomberg HT, AA, Yahoo Finance, CoinDesk, Cointelegraph, Decrypt). Rutin KAP bildirimlerini göster (§6.18) |
 | **Bildirimler** | Bildirim izni. Varlık alarmları listesi (aç/kapat, sil). Portföy hareketi alarmı (%X, yön). Yeni KAP bildirimleri. Günün özeti ve saati (18:15 / 18:45 / 20:00 / 22:00). Deneme bildirimi (§6.20) |
-| **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
+| **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Haftalık otomatik yedek (aç/kapat, şimdi yedekle, telefondaki yedekler: paylaş, geri yükle; §6.21). Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
 | **Sıfırlama** | **Her şeyi sıfırla:** uygulama ilk yüklendiği hale döner. Bütün portföyler ve kayıtlar, planlar ve hedefler, tüm ayarlar (tema, kilit, gizlilik, hesaplama), fiyat geçmişi ve izleme listesi silinir; hoş geldin ekranı açılır, boş Ana Portföy ve örnek portföy gelir. Önce yedek alma düğmesi, “SIFIRLA” yazarak onay, kilit açıksa parmak izi / ekran kilidi |
 | **Hakkında** | Sürüm. Veri kaynakları ve gecikme bilgileri. Yasal uyarı. Gizlilik politikası. Lisanslar |
 
@@ -1028,6 +1028,30 @@ başlayarak) indirilir.
 - Bildirim izni ilk alarm kurulurken istenir. İzin reddedildiyse Ayarlar › Bildirimler'de
   "Telefon ayarlarını aç" düğmesi çıkar.
 
+### 6.21 Otomatik Yedek ve Şifreli Veritabanı (23 Aralık 2026)
+
+Önizleme: `docs/onizleme/yedek/` (Veri ekranı, Portföy'deki hatırlatma, hoş geldin ekranında
+bulunan yedek).
+
+- **Şifreli kayıtlar:** Bütün kayıtlar AES-256 ile şifreli tutulur; anahtar telefonun güvenli
+  kasasındadır ve telefondan çıkmaz. Önceki sürümden gelen kayıtlar ilk açılışta bir kez,
+  satır satır doğrulanarak şifreli dosyaya taşınır. Ayarlar › Veri'nin üstündeki kart durumu yazar.
+- **Haftalık yedek:** Haftada bir, yedek dosyasının aynısı telefona kaydedilir; son 4 hafta kalır.
+  Ayarlar › Veri › Otomatik yedek: aç/kapat, "Şimdi telefona yedekle", telefondaki yedeklerin
+  listesi (tarih, kayıt sayısı; Paylaş, Geri yükle). Kendi kaydı olmayan (yalnız örnek portföy)
+  telefonda yedek yazılmaz.
+- **Google yedeği:** Telefonun Google yedeği açıksa bu dosyalar da yedeklenir; veritabanı ve
+  anahtarı yedeklenmez. Yeni telefonda uygulama kurulunca dosyalar geri gelirse hoş geldin ekranı
+  "Önceki yedeğin bulundu · tarih · N portföy, M kayıt" kartıyla **Yedekten devam et** önerir.
+- **Hatırlatma:** Telefon kaybolur ya da bozulursa telefondaki yedek de gider. Son 30 günde yedek
+  telefon dışına alınmadıysa Portföy ekranında "Yedeğini telefon dışına al" kartı çıkar:
+  **Yedekle** paylaşım menüsünü açar (Drive, e-posta), **Bir ay sonra** erteler.
+- **Yedekte ne var:** portföyler, kayıtlar, varlıklar, ayarlar (tema, planlar, hedefler, çizimler),
+  izleme listesi (grupları ve işaretleri), alarmlar ve Karşılaştır listesi. Fiyat geçmişi yok;
+  yeniden indirilir.
+- **Anahtar kaybolursa** (çok nadir): okunamayan dosya silinmez, kenara alınır; uygulama boş açılır
+  ve "Önceki kayıtlar okunamadı" uyarısıyla telefondaki yedeklere götürür.
+
 ## 7. Grafik Tasarımı
 
 Uygulamanın imza öğesi, bakiye grafiğidir. Hedef: Robinhood ve Revolut akıcılığında,
@@ -1240,7 +1264,8 @@ Renk tek başına anlam taşımaz. Yön her zaman ▲/▼ işaretiyle de göster
 - **Ağ trafiği:** Uygulama internete yalnızca **piyasa fiyatı** çekmek için çıkar. Portföy bilgileriniz (adet, tutar) hiçbir sunucuya gönderilmez. Fiyat isteklerinde yalnızca sembol adı gider.
 - **Kilit:** Face ID / parmak izi kilidi, otomatik kilit süresi.
 - **API anahtarları:** Varsa, cihazın güvenli anahtar deposunda (Keychain / Keystore) saklanır.
-- **Yedek dosyası:** Kullanıcının kontrolündedir. İsteğe bağlı şifreleme yapılabilir (P1).
+- **Veritabanı şifreli:** Kayıtlar AES-256 (SQLCipher) ile şifrelenir; anahtar telefonun güvenli kasasındadır (§6.21).
+- **Yedek dosyası:** Kullanıcının kontrolündedir. Haftalık otomatik yedek telefonda kalır; Google yedeğine yalnız bu dosyalar girer (§6.21).
 - **Tüm verileri silme:** Çift onay ister ve geri alınamaz.
 
 ---

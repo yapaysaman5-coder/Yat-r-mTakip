@@ -12,7 +12,16 @@ import type { SqlDriver } from '../db/driver';
 import { SCHEMA_VERSION } from '../db/migrations';
 import { writeDemoPrices } from '../demo/seed';
 import { DEFAULT_ENGINE } from '../engine';
+import { loadAlerts, saveAlert, type Alert } from '../repo/alerts';
 import { listAssets, upsertAssets } from '../repo/assets';
+import {
+  loadCompareAssets,
+  loadWatchEntries,
+  loadWatchGroups,
+  saveWatchGroup,
+  type WatchEntry,
+  type WatchGroup,
+} from '../repo/market';
 import { deletePortfolio, insertPortfolio, listPortfolios } from '../repo/portfolios';
 import { pinSources } from '../market/instruments';
 import { deleteCloses } from '../repo/prices';
@@ -24,6 +33,10 @@ import type { BesContract, Portfolio, PortfolioKind, StoredAsset } from '../type
  * record, plus the app settings. Price history is not included: it is downloaded again (and
  * the example portfolio's fictional prices are regenerated exactly from its end day).
  * Automatic records are not included either: they are derived from the manual ones.
+ *
+ * Since 23 December 2026 the file also carries the watchlist (with its groups and marks), the
+ * alarms and the instruments added to Karşılaştır. An older file has none of them; restoring
+ * it leaves those as they are.
  */
 
 export const BACKUP_FORMAT = 'yatirim-takip-yedek';
@@ -48,6 +61,10 @@ export interface BackupFile {
   assets: StoredAsset[];
   transactions: (Transaction & { portfolioId: string })[];
   settings?: Record<string, unknown>;
+  watchGroups?: WatchGroup[];
+  watchlist?: WatchEntry[];
+  alerts?: Alert[];
+  compare?: string[];
 }
 
 export interface BackupSummary {
@@ -67,7 +84,16 @@ export async function exportBackup(
     for (const t of await listTransactions(db, p.id))
       transactions.push({ portfolioId: p.id, ...t });
   }
-  const used = new Set(transactions.flatMap((t) => (t.assetId ? [t.assetId] : [])));
+  const watchGroups = await loadWatchGroups(db);
+  const watchlist = await loadWatchEntries(db);
+  const alerts = await loadAlerts(db);
+  const compare = await loadCompareAssets(db);
+  const used = new Set([
+    ...transactions.flatMap((t) => (t.assetId ? [t.assetId] : [])),
+    ...watchlist.map((w) => w.assetId),
+    ...alerts.flatMap((a) => (a.assetId ? [a.assetId] : [])),
+    ...compare,
+  ]);
   const assets = (await listAssets(db)).filter((a) => used.has(a.id));
   return {
     format: BACKUP_FORMAT,
@@ -89,6 +115,10 @@ export async function exportBackup(
     assets,
     transactions,
     ...(settings ? { settings } : {}),
+    watchGroups,
+    watchlist,
+    alerts,
+    compare,
   };
 }
 
@@ -175,6 +205,75 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 const optStr = (v: unknown) => v === undefined || typeof v === 'string';
 
+const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v);
+const optNum = (v: unknown) => v === null || isNum(v);
+const optId = (v: unknown) => v === null || isStr(v);
+const ALERT_KINDS = ['price', 'move', 'portfolio'];
+const ALERT_DIRECTIONS = ['up', 'down', 'both'];
+
+/** The watchlist, groups, alarms and comparisons, when the file has them: which part is wrong. */
+function validExtras(raw: Record<string, unknown>, portfolioIds: Set<string>): string | null {
+  const { watchGroups, watchlist, alerts, compare } = raw;
+  const groupIds = new Set<string>();
+  if (watchGroups !== undefined) {
+    if (!Array.isArray(watchGroups)) return 'watchGroups';
+    for (const g of watchGroups) {
+      if (!isObj(g) || !isStr(g.id) || typeof g.name !== 'string' || !isInt(g.sortOrder)) {
+        return 'watchGroups';
+      }
+      if (typeof g.collapsed !== 'boolean' || groupIds.has(g.id)) return 'watchGroups';
+      groupIds.add(g.id);
+    }
+  }
+  if (watchlist !== undefined) {
+    if (!Array.isArray(watchlist)) return 'watchlist';
+    const seen = new Set<string>();
+    for (const w of watchlist) {
+      if (!isObj(w) || !isStr(w.assetId) || seen.has(w.assetId) || !isInt(w.sortOrder)) {
+        return 'watchlist';
+      }
+      if (!(w.groupId === null || (isStr(w.groupId) && groupIds.has(w.groupId)))) {
+        return 'watchlist';
+      }
+      if (!optNum(w.addedAt) || !optNum(w.addedPrice)) return 'watchlist';
+      seen.add(w.assetId);
+    }
+  }
+  if (alerts !== undefined) {
+    if (!Array.isArray(alerts)) return 'alerts';
+    const seen = new Set<string>();
+    for (const a of alerts) {
+      if (
+        !isObj(a) ||
+        !isStr(a.id) ||
+        seen.has(a.id) ||
+        !ALERT_KINDS.includes(a.kind as string) ||
+        !ALERT_DIRECTIONS.includes(a.direction as string) ||
+        !(isNum(a.value) && a.value > 0) ||
+        typeof a.repeat !== 'boolean' ||
+        typeof a.enabled !== 'boolean' ||
+        !isNum(a.createdAt) ||
+        !optNum(a.firedAt) ||
+        !(a.firedDay === null || (typeof a.firedDay === 'string' && DAY.test(a.firedDay))) ||
+        !optId(a.assetId) ||
+        !optId(a.portfolioId)
+      ) {
+        return 'alerts';
+      }
+      // A price or move alarm is on an asset; a portfolio alarm on one of the file's portfolios.
+      if (a.kind === 'portfolio' ? !portfolioIds.has(a.portfolioId as string) : !a.assetId) {
+        return 'alerts';
+      }
+      seen.add(a.id);
+    }
+  }
+  if (compare !== undefined) {
+    if (!Array.isArray(compare) || !compare.every(isStr)) return 'compare';
+    if (new Set(compare).size !== compare.length) return 'compare';
+  }
+  return null;
+}
+
 /** Checks a backup file thoroughly before anything is replaced. */
 export function parseBackup(text: string): ParsedBackup {
   let raw: unknown;
@@ -245,6 +344,9 @@ export function parseBackup(text: string): ParsedBackup {
     byPortfolio.set(t.portfolioId, list);
   }
 
+  const extra = validExtras(raw, portfolioIds);
+  if (extra) return malformed(extra);
+
   // Field rules (dates from a phone with a fast clock are tolerated) and a consistent ledger.
   for (const list of byPortfolio.values()) {
     for (const t of list) {
@@ -306,6 +408,32 @@ export async function importBackup(
         .filter((t) => t.portfolioId === p.id)
         .map(({ portfolioId: _, ...t }) => t);
       await insertTransactions(tx, p.id, records, stamp);
+    }
+    // An older file has no watchlist, alarms or comparisons: those stay as they are.
+    if (backup.watchlist) {
+      await tx.run('DELETE FROM watchlist');
+      await tx.run('DELETE FROM watch_group');
+      for (const g of backup.watchGroups ?? []) await saveWatchGroup(tx, g);
+      for (const w of backup.watchlist) {
+        await tx.run(
+          `INSERT INTO watchlist (asset_id, sort_order, group_id, added_at, added_price)
+           VALUES (?, ?, ?, ?, ?)`,
+          [w.assetId, w.sortOrder, w.groupId, w.addedAt, w.addedPrice],
+        );
+      }
+    }
+    if (backup.alerts) {
+      await tx.run('DELETE FROM alert');
+      for (const a of backup.alerts) await saveAlert(tx, a);
+    }
+    if (backup.compare) {
+      await tx.run('DELETE FROM compare_asset');
+      for (let i = 0; i < backup.compare.length; i++) {
+        await tx.run('INSERT INTO compare_asset (asset_id, sort_order) VALUES (?, ?)', [
+          backup.compare[i],
+          i,
+        ]);
+      }
     }
   });
   pinSources(backup.assets);

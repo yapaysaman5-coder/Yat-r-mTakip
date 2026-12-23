@@ -1,8 +1,10 @@
 import {
+  Archive,
   Database,
   Download,
   FileSpreadsheet,
   RefreshCw,
+  Share2,
   Sparkles,
   Trash2,
   Upload,
@@ -11,13 +13,12 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { cleanDrawings, type Drawing } from '@/chart/core/drawings';
 import { getDatabase } from '@/data/database';
+import { lastOpenReport } from '@/data/db/openReport';
 import { removeDemo, seedDemo } from '@/data/demo/seed';
+import { usesMockPrices } from '@/data/market';
+import { AUTO_KEEP, AUTO_PREFIX, type StoredBackup } from '@/data/service/autoBackup';
 import {
-  backupFileName,
-  exportBackup,
-  importBackup,
   parseBackup,
   type BackupError,
   type BackupFile,
@@ -25,15 +26,23 @@ import {
 } from '@/data/service/backup';
 import { dataStats, wipeAll, type DataStats } from '@/data/service/maintenance';
 import { csvFileName, transactionsCsv } from '@/data/view/csv';
-import { pickBackupFile, shareBackupFile } from '@/lib/backupFile';
+import { phoneBackupStore, pickBackupFile, shareBackupFile } from '@/lib/backupFile';
 import { useAlerts } from '@/state/alerts';
+import {
+  autoBackupNow,
+  readStoredBackup,
+  restoreBackup,
+  shareBackup,
+  storedBackups,
+} from '@/state/backup';
 import { usePortfolioStore } from '@/state/portfolio';
-import { settingsForBackup, useSettings } from '@/state/settings';
+import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import {
   Button,
   Card,
+  IconButton,
   IconWell,
   ListRow,
   Screen,
@@ -42,8 +51,9 @@ import {
   StackHeader,
   Text,
   toast,
+  Toggle,
 } from '@/ui';
-import { formatDateTime, formatNumber } from '@/utils/format';
+import { formatDate, formatDateTime, formatNumber } from '@/utils/format';
 
 const BACKUP_ERRORS: Record<BackupError, string> = {
   NOT_JSON: 'Bu dosya bir yedek dosyası değil (okunamadı).',
@@ -54,8 +64,6 @@ const BACKUP_ERRORS: Record<BackupError, string> = {
   INCONSISTENT:
     'Yedekteki kayıtlar tutarsız (eldekinden fazla satış gibi); hiçbir şey değiştirilmedi.',
 };
-
-/** Settings kept in a backup (appearance and preferences; not the active portfolio). */
 
 export default function DataScreen() {
   const { colors } = useTheme();
@@ -69,7 +77,28 @@ export default function DataScreen() {
     null,
   );
   const [wipeStep, setWipeStep] = useState(false);
+  const [stored, setStored] = useState<StoredBackup[] | null>(null);
+  const autoBackup = useSettings((s) => s.autoBackup);
+  const autoBackupAt = useSettings((s) => s.autoBackupAt);
+  const externalBackupAt = useSettings((s) => s.externalBackupAt);
   const demo = portfolios.find((p) => p.kind === 'demo');
+  const opened = lastOpenReport();
+  const onPhone = !usesMockPrices();
+
+  // The files on the phone, read again after each backup.
+  useEffect(() => {
+    let alive = true;
+    storedBackups()
+      .then((list) => {
+        if (alive) setStored(list);
+      })
+      .catch(() => {
+        if (alive) setStored([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [autoBackupAt, portfolios]);
 
   // Counts refresh whenever the portfolio list changes (restore, example, wipe).
   useEffect(() => {
@@ -96,10 +125,31 @@ export default function DataScreen() {
     }
   };
 
-  const onExport = () =>
-    run('export', async () => {
-      const file = await exportBackup(await getDatabase(), { settings: settingsForBackup() });
-      await shareBackupFile(backupFileName(), JSON.stringify(file, null, 1));
+  const onExport = () => run('export', shareBackup);
+
+  const onAutoNow = () =>
+    run('auto', async () => {
+      const written = await autoBackupNow({ force: true });
+      toast.show(
+        written
+          ? { message: 'Yedek telefona kaydedildi', tone: 'success' }
+          : { message: 'Henüz yedeklenecek kendi kaydın yok' },
+      );
+    });
+
+  const onStored = (b: StoredBackup, action: 'restore' | 'share') =>
+    run(`stored-${b.name}`, async () => {
+      if (action === 'share') {
+        await shareBackupFile(b.name, await phoneBackupStore.read(b.name));
+        useSettings.getState().setExternalBackupAt(new Date().toISOString());
+        return;
+      }
+      const parsed = await readStoredBackup(b.name);
+      if (!parsed.ok) {
+        toast.show({ message: BACKUP_ERRORS[parsed.error], tone: 'danger' });
+        return;
+      }
+      setRestore({ backup: parsed.backup, summary: parsed.summary });
     });
 
   const onCsv = () =>
@@ -127,22 +177,8 @@ export default function DataScreen() {
   const onRestore = () =>
     run('restore', async () => {
       if (!restore) return;
-      await importBackup(await getDatabase(), restore.backup);
-      const s = restore.backup.settings;
-      if (s) {
-        // Drawings come back checked, one asset at a time (a file is outside data).
-        const raw = s.chartDrawings;
-        const chartDrawings: Record<string, Drawing[]> = {};
-        if (raw && typeof raw === 'object') {
-          for (const [id, list] of Object.entries(raw)) {
-            const clean = cleanDrawings(list);
-            if (clean.length) chartDrawings[id] = clean;
-          }
-        }
-        useSettings.setState({ ...s, chartDrawings, activePortfolioId: null });
-      }
+      await restoreBackup(restore.backup);
       setRestore(null);
-      await reload();
       toast.show({ message: 'Yedek geri yüklendi', tone: 'success' });
     });
 
@@ -185,7 +221,7 @@ export default function DataScreen() {
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">Veriler bu telefonda</Text>
             <Text variant="caption" tone="secondary">
-              Hesap ya da sunucu yok. Kayıtlar telefonun kendi şifrelemesiyle korunur.
+              {encryptionText(opened)}
             </Text>
           </View>
         </View>
@@ -205,7 +241,9 @@ export default function DataScreen() {
       <Group title="YEDEKLEME">
         <ListRow
           title="Yedeği dışa aktar"
-          subtitle="Tek dosya (JSON): Drive’a, e-postaya veya dosyalara kaydet"
+          subtitle={`Tek dosya (JSON): Drive’a, e-postaya veya dosyalara kaydet${
+            externalBackupAt ? ` · son: ${formatDate(externalBackupAt)}` : ''
+          }`}
           leading={icon(Upload, colors.accent, colors.accentSoft)}
           showChevron
           onPress={onExport}
@@ -225,6 +263,70 @@ export default function DataScreen() {
           onPress={onPick}
         />
       </Group>
+
+      {onPhone ? (
+        <Group title="OTOMATİK YEDEK">
+          <ListRow
+            title="Haftada bir telefona yedekle"
+            subtitle={
+              autoBackupAt
+                ? `Son: ${formatDate(autoBackupAt)} · son ${AUTO_KEEP} hafta saklanır`
+                : `Son ${AUTO_KEEP} hafta saklanır`
+            }
+            leading={icon(Archive, colors.accent, colors.accentSoft)}
+            trailing={
+              <Toggle
+                value={autoBackup}
+                onValueChange={(v) => useSettings.getState().setAutoBackup(v)}
+                accessibilityLabel="Haftalık otomatik yedek"
+              />
+            }
+          />
+          <ListRow
+            title="Şimdi telefona yedekle"
+            subtitle="Haftayı beklemeden telefona bir kopya kaydet"
+            leading={icon(Download, colors.accent2, colors.accent2Soft)}
+            showChevron
+            onPress={onAutoNow}
+          />
+          {(stored ?? []).map((b) => (
+            <ListRow
+              key={b.name}
+              title={storedTitle(b)}
+              subtitle={
+                (b.name.startsWith(AUTO_PREFIX) ? 'Otomatik · ' : '') +
+                (b.summary
+                  ? `${formatNumber(b.summary.transactions)} kayıt`
+                  : 'okunamadı, geri yüklenemez')
+              }
+              leading={icon(Database, colors.textSecondary, colors.neutralSoft)}
+              trailing={
+                <View style={{ flexDirection: 'row', gap: space.xs }}>
+                  <IconButton
+                    icon={Share2}
+                    accessibilityLabel="Yedek dosyasını paylaş"
+                    onPress={() => onStored(b, 'share')}
+                  />
+                  {b.summary ? (
+                    <Button
+                      label="Geri yükle"
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => onStored(b, 'restore')}
+                    />
+                  ) : null}
+                </View>
+              }
+            />
+          ))}
+          <Text variant="caption" tone="tertiary" style={{ paddingVertical: space.md }}>
+            Telefonun Google yedeği açıksa (Android Ayarlar › Google › Yedekleme) bu dosyalar da
+            yedeklenir; yeni telefonda uygulamayı kurunca geri gelir ve hoş geldin ekranında
+            sunulur. Şifreli veritabanı ve anahtarı Google yedeğine girmez. Yine de ayda bir yedeği
+            telefon dışına (Drive, e-posta) almak en sağlamıdır.
+          </Text>
+        </Group>
+      ) : null}
 
       <Group title="ÖRNEK PORTFÖY">
         {demo ? (
@@ -291,7 +393,7 @@ export default function DataScreen() {
             </View>
             <Text variant="footnote" tone="secondary">
               Dosya kontrol edildi: biçimi doğru, kayıtları tutarlı. Fiyat geçmişi yedekte tutulmaz;
-              piyasa verisi geldiğinde (Faz 4) yeniden indirilir.
+              internet bağlantısıyla yeniden indirilir.
             </Text>
             <Button
               label="Geri Yükle"
@@ -321,6 +423,27 @@ export default function DataScreen() {
       </Sheet>
     </Screen>
   );
+}
+
+function encryptionText(r: ReturnType<typeof lastOpenReport>): string {
+  switch (r?.state) {
+    case 'encrypted':
+    case 'new':
+    case 'migrated':
+      return 'Hesap ya da sunucu yok. Kayıtlar AES-256 ile şifreli; anahtarı telefonun güvenli kasasında.';
+    case 'plain':
+      return 'Hesap ya da sunucu yok. Şifrelemeye geçiş bu açılışta olmadı; bir sonraki açılışta yeniden denenecek.';
+    case 'unreadable':
+      return 'Önceki kayıtlar okunamadı (şifre anahtarı yok); dosyası silinmedi. Aşağıdaki yedeklerden geri yükleyebilirsin.';
+    default:
+      return 'Hesap ya da sunucu yok. Bu önizlemede kayıtlar tarayıcıda tutulur.';
+  }
+}
+
+function storedTitle(b: StoredBackup): string {
+  const day = /(\d{4}-\d{2}-\d{2})/.exec(b.name)?.[1];
+  if (b.summary?.exportedAt) return formatDateTime(b.summary.exportedAt);
+  return day ? formatDate(day) : b.name;
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {

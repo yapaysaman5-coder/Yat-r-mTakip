@@ -5,6 +5,15 @@ import { buildLedger, identityGap, valuePortfolio } from '@/domain';
 import { migrate } from '../db/migrations';
 import { openNodeDriver } from '../db/nodeDriver';
 import { DEMO_PORTFOLIO_ID, removeDemo, seedDemo } from '../demo/seed';
+import { loadAlerts, saveAlert, type Alert } from '../repo/alerts';
+import {
+  addCompareAsset,
+  addToWatchlist,
+  loadCompareAssets,
+  loadWatchEntries,
+  loadWatchGroups,
+  saveWatchGroup,
+} from '../repo/market';
 import { countCloses } from '../repo/prices';
 import { insertPortfolio, listPortfolios } from '../repo/portfolios';
 import { countTransactions } from '../repo/transactions';
@@ -209,8 +218,47 @@ describe('backup', () => {
       { id: '', type: 'WITHDRAW', ts: '2026-11-02T07:00:00Z', amount: '1000' },
       { now: NOW },
     );
+    // The watchlist (a group, a mark), an alarm on each kind and a comparison.
+    await saveWatchGroup(db, { id: 'g1', name: 'Bankalar', sortOrder: 0, collapsed: true });
+    await addToWatchlist(db, 'BIST:AKBNK', {
+      groupId: 'g1',
+      addedAt: Date.parse('2026-10-01T07:00:00Z'),
+      addedPrice: 61.2,
+    });
+    for (const a of ALARMS) await saveAlert(db, a);
+    await addCompareAsset(db, 'US:AAPL');
     return db;
   }
+
+  const alarm = (over: Partial<Alert>): Alert => ({
+    id: 'a',
+    kind: 'price',
+    assetId: 'demo:THYAO',
+    portfolioId: null,
+    direction: 'up',
+    value: 400,
+    repeat: false,
+    enabled: true,
+    createdAt: NOW.getTime(),
+    firedAt: null,
+    firedDay: null,
+    ...over,
+  });
+  const ALARMS = [
+    alarm({ id: 'a1' }),
+    alarm({ id: 'a2', kind: 'move', value: 0.05, direction: 'both', repeat: true }),
+    alarm({
+      id: 'a3',
+      kind: 'portfolio',
+      assetId: null,
+      portfolioId: 'main',
+      value: 0.03,
+      direction: 'down',
+      enabled: false,
+      firedAt: NOW.getTime() - 86_400_000,
+      firedDay: '2026-11-08',
+    }),
+  ];
 
   it('restoring a backup gives exactly the same figures', async () => {
     const a = await filled();
@@ -238,6 +286,27 @@ describe('backup', () => {
     expect(await exportBackup(b, { now: NOW, settings: { themePreference: 'gece' } })).toEqual(
       file,
     );
+    expect(await loadWatchGroups(b)).toEqual(await loadWatchGroups(a));
+    expect(await loadWatchEntries(b)).toEqual(await loadWatchEntries(a));
+    expect(await loadAlerts(b)).toEqual(ALARMS);
+    expect(await loadCompareAssets(b)).toEqual(['US:AAPL']);
+  });
+
+  it('an older file without the watchlist or alarms leaves them as they are', async () => {
+    const a = await filled();
+    const file = await exportBackup(a, { now: NOW });
+    const old = JSON.parse(JSON.stringify(file)) as Partial<BackupFile>;
+    for (const k of ['watchGroups', 'watchlist', 'alerts', 'compare'] as const) delete old[k];
+    const parsed = parseBackup(JSON.stringify(old));
+    expect(parsed.ok).toBe(true);
+
+    const b = await openDb();
+    await addToWatchlist(b, 'CRYPTO:SOL');
+    await saveAlert(b, alarm({ id: 'kept', assetId: 'CRYPTO:SOL' }));
+    const before = await loadWatchEntries(b);
+    if (parsed.ok) await importBackup(b, parsed.backup, { now: NOW });
+    expect(await loadWatchEntries(b)).toEqual(before);
+    expect((await loadAlerts(b)).map((x) => x.id)).toEqual(['kept']);
   });
 
   it('rejects files that are not a usable backup, changing nothing', async () => {
@@ -277,6 +346,16 @@ describe('backup', () => {
     expect(variant((f) => ((f.transactions[0] as { amount: unknown }).amount = 5))).toMatchObject({
       error: 'MALFORMED',
     });
+    expect(variant((f) => (f.watchlist![0].groupId = 'nope'))).toMatchObject({
+      error: 'MALFORMED',
+      detail: 'watchlist',
+    });
+    expect(variant((f) => (f.alerts![0].value = -1))).toMatchObject({ detail: 'alerts' });
+    expect(variant((f) => (f.alerts![2].portfolioId = 'nope'))).toMatchObject({
+      detail: 'alerts',
+    });
+    expect(variant((f) => (f.alerts![1].kind = 'x' as never))).toMatchObject({ detail: 'alerts' });
+    expect(variant((f) => f.compare!.push('US:AAPL'))).toMatchObject({ detail: 'compare' });
     expect(variant((f) => (f.transactions[0].amount = 'abc'))).toMatchObject({
       error: 'INVALID_RECORDS',
     });

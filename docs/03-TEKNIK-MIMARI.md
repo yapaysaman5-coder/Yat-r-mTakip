@@ -61,7 +61,8 @@ Sürümler 8 Kasım 2026'da npm'den kontrol edilmiştir. Yerel modüller `npx ex
 | Tarih | `date-fns` (tr yerel ayarı) | 4.4 |
 | Titreşim ✅ | `expo-haptics` | SDK 58 |
 | Face ID / parmak izi | `expo-local-authentication` | SDK 58 |
-| Güvenli anahtar deposu | `expo-secure-store` | SDK 58 |
+| Güvenli anahtar deposu ✅ | `expo-secure-store` (veritabanı anahtarı); rastgele anahtar `expo-crypto` | 58.0 |
+| Şifreli veritabanı ✅ | `expo-sqlite` SQLCipher derlemesi (`useSQLCipher`, Android) | SDK 58 |
 | Ekran görüntüsü engeli | `expo-screen-capture` | SDK 58 |
 | Bulanıklaştırma | `expo-blur` | SDK 58 |
 | Bildirimler ✅ | `expo-notifications` (kanallar: alarm, özet, KAP; bildirim simgesi `assets/images/notification-icon.png`) | 58.1 |
@@ -326,7 +327,10 @@ docs/                        dokümanlar ve önizleme görselleri
 - **Kayıt kontrolleri:** Her ekleme, düzenleme ve silme yazılmadan önce tüm geçmiş yeniden oynatılarak denetlenir: alan kuralları, fazla satış (geçmişe dönük dahil) ve nakdin eksiye düşmesi. Sorun varsa hiçbir şey yazılmaz ve Türkçe açıklama gösterilir.
 - **Değer önbelleği:** Bir değişiklik, önbelleği değişen ilk günden itibaren "eski" olarak işaretler. Bir sonraki okumada yalnızca o günden bugüne hesaplanır.
 - **Örnek portföy:** Kendi kurgusal fiyatlarıyla (`demo:` varlıkları) veritabanına yazılır, gerçek piyasa verisiyle karışmaz. Geçmişi oluşturulduğu gün biter; Ayarlar › Veri'den bugüne taşınabilir veya kaldırılabilir.
-- **Yedek dosyası:** `{ format, schemaVersion, exportedAt, portfolios, assets, transactions, settings }` biçiminde tek JSON dosyası.
+- **Yedek dosyası:** `{ format, schemaVersion, exportedAt, portfolios, assets, transactions, settings, watchGroups, watchlist, alerts, compare }` biçiminde tek JSON dosyası.
+  - 23 Aralık 2026'dan beri izleme listesi (grupları ve işaretleriyle), alarmlar ve Karşılaştır'a
+    eklenen enstrümanlar da yedektedir; bunların varlık bilgisi de dosyaya girer. Eski bir dosyada
+    bu alanlar yoktur; geri yüklenince telefondakiler olduğu gibi kalır.
   - Fiyat geçmişi yedeğe girmez, yeniden indirilir. Örnek portföyün fiyatları, bitiş gününden birebir aynı üretilir.
   - Geri yüklemeden önce dosya baştan sona denetlenir (biçim, sürüm, alanlar, kayıt tutarlılığı). Sorun varsa hiçbir şey değişmez.
   - Geri yükleme tek işlemde yapılır: ya tamamı ya hiçbiri.
@@ -685,8 +689,47 @@ Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.
 - **Uygulama değiştirici:** Uygulama arka plana geçerken içerik bulanıklaştırılır.
 - **Ekran görüntüsü:** İsteğe bağlı olarak engellenir (`expo-screen-capture`).
 - **API anahtarları:** Keychain/Keystore'da saklanır (`expo-secure-store`), yedek dosyasına girmez.
-- **Veritabanı şifrelemesi:** Şifreli SQLite (SQLCipher) yayın hazırlığı fazında, geliştirme derlemesine geçince açılır. O zamana kadar veri, iOS ve Android'in yerleşik dosya şifrelemesiyle korunur.
+- **Veritabanı şifrelemesi (23 Aralık 2026):** §9.1.
 - **Telemetri yok:** Hiçbir kullanım verisi veya portföy bilgisi dışarı gönderilmez.
+
+### 9.1 Şifreli Veritabanı ve Otomatik Yedek (23 Aralık 2026)
+
+**Şifreleme** (`src/data/db/secureOpen.ts`, yalnız telefonda; web önizlemesi düz kalır):
+
+- `expo-sqlite`, SQLCipher 4.17 ile derlenir (`app.json`: `useSQLCipher`). Bütün dosya AES-256 ile
+  şifrelenir.
+- Anahtar 32 rastgele bayttır (`expo-crypto`). Telefonun güvenli kasasında (`expo-secure-store`,
+  Android Keystore) tutulur; telefondan çıkmaz, Google yedeğine girmez. Bağlantı açılınca ilk komut
+  `PRAGMA key = "x'…'"` olur.
+- **Eski (düz) veritabanı** ilk açılışta bir kez şifrelenir: WAL dosyası ana dosyaya yazılır,
+  `ATTACH … KEY` ile şifreli kopya açılır, `sqlcipher_export` her tabloyu taşır, şema sürümü
+  (`user_version`) elle aktarılır. Kopya yalnız anahtarla açılıp tablo tablo satır sayıları ve şema
+  sürümü tutunca düz dosyanın yerine geçer. Bir şey tutmazsa düz dosya yerinde kalır, uygulama onunla
+  açılır ve bir sonraki açılışta yeniden dener. Bu adımlar expo-sqlite'ın gömdüğü SQLCipher
+  kaynağından derlenen bir kabukla denendi; karar yolları `secureOpen.test.ts`'de.
+- Güvenli kasa okunamazsa hata verilir; kayıp bir anahtarın üzerine asla yenisi yazılmaz.
+- Anahtarla da anahtarsız da açılmayan dosya (anahtarı yok) silinmez,
+  `yatirim.db.okunamadi-<tarih>` adıyla bırakılır; boş bir veritabanı açılır ve uygulama
+  telefondaki yedekleri önerir.
+- Ayarlar (`kv-store`: tema, planlar, çizimler) ayrı ve şifresiz küçük bir dosyadır; işlem ve
+  tutar içermez.
+
+**Otomatik yedek** (`src/data/service/autoBackup.ts`, `src/state/backup.ts`):
+
+- Haftada bir, uygulama açılınca ya da öne gelince, dışa aktarımla aynı JSON dosyası uygulamanın
+  kendi klasörüne (`files/yedek/otomatik-YYYY-AA-GG.json`) yazılır; son 4 tanesi kalır. Kendi
+  portföylerinde kayıt yoksa hiçbir şey yazılmaz (boş bir veritabanı gerçek yedekleri itmesin).
+- **Android Auto Backup** (`plugins/withBackupRules.js`): `fullBackupContent` (Android 11 ve
+  öncesi) ve `dataExtractionRules` (12 ve sonrası) yalnız `files/yedek/` klasörünü içerir.
+  Veritabanı, ayarlar ve güvenli kasa Google yedeğine girmez: şifreli veritabanı başka telefonda
+  anahtarsız açılamazdı. Google yedeği telefonun ekran kilidiyle şifrelenir; Android günde en
+  çok bir kez, telefon boştayken, şarjda ve Wi-Fi'deyken yedekler.
+- Yeni telefonda dosyalar uygulamayla birlikte gelir; hoş geldin ekranı en yenisini önerir.
+  Uygulama Play Store dışından kurulduğu için bu geri gelişin her durumda olacağı garanti
+  değildir: bu yüzden ayda bir telefon dışına yedek hatırlatması vardır.
+- **Hatırlatma:** Kendi kaydı olan biri son 30 günde yedeği paylaşmadıysa (hiç paylaşmadıysa ilk
+  kaydından 30 gün sonra) Portföy ekranında kart çıkar; "Bir ay sonra" 30 gün erteler.
+- Kayıtları silmek ya da her şeyi sıfırlamak telefondaki yedek dosyalarını silmez (geri dönüş yolu).
 
 ## 10. Test Stratejisi
 

@@ -1,20 +1,24 @@
 import { useRouter } from 'expo-router';
-import { Globe, LineChart, ShieldCheck, Sparkles } from 'lucide-react-native';
-import { useState } from 'react';
+import { Archive, Globe, LineChart, ShieldCheck, Sparkles } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { getDatabase, MAIN_PORTFOLIO_ID } from '@/data/database';
+import type { StoredBackup } from '@/data/service/autoBackup';
 import { PORTFOLIO_REASON, renameOwnPortfolio } from '@/data/service/portfolios';
+import { readStoredBackup, restoreBackup, storedBackups } from '@/state/backup';
 import { usePortfolioStore } from '@/state/portfolio';
 import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { THEME_ORDER, THEMES } from '@/theme/themes';
 import { radius, space } from '@/theme/tokens';
-import { Button, Card, IconWell, PressableScale, Screen, Text, TextField } from '@/ui';
+import { Button, Card, IconWell, PressableScale, Screen, Text, TextField, toast } from '@/ui';
+import { formatDateTime, formatNumber } from '@/utils/format';
 
 /**
  * İlk açılış (docs/01-PROJE-DOKUMANI.md §6.10): welcome, theme with a live preview, the first
- * portfolio's name; then the first record or the example portfolio.
+ * portfolio's name; then the first record or the example portfolio. On a new phone where
+ * Android brought the backup files back (§6.21), the newest one is offered first.
  */
 export default function WelcomeScreen() {
   const { colors } = useTheme();
@@ -30,6 +34,38 @@ export default function WelcomeScreen() {
   const demo = portfolios.find((p) => p.kind === 'demo');
   const [name, setName] = useState(main?.name ?? 'Ana Portföy');
   const [error, setError] = useState<string | null>(null);
+  const [found, setFound] = useState<StoredBackup | null>(null);
+  const [restoring, setRestoring] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    storedBackups()
+      .then((list) => {
+        const usable = list.find((b) => b.summary && b.summary.transactions > 0);
+        if (alive && usable) setFound(usable);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const restoreFound = async () => {
+    if (!found || restoring) return;
+    setRestoring(true);
+    try {
+      const parsed = await readStoredBackup(found.name);
+      if (!parsed.ok) throw new Error('Yedek dosyası okunamadı.');
+      await restoreBackup(parsed.backup);
+      setOnboarded(true);
+      router.replace('/');
+      toast.show({ message: 'Yedek geri yüklendi', tone: 'success' });
+    } catch (e) {
+      toast.show({ message: e instanceof Error ? e.message : String(e), tone: 'danger' });
+    } finally {
+      setRestoring(false);
+    }
+  };
 
   const finish = async (next: 'record' | 'demo') => {
     if (main && name.trim() !== main.name) {
@@ -107,7 +143,34 @@ export default function WelcomeScreen() {
                 </View>
               ))}
             </Card>
-            <Button label="Başla" fullWidth onPress={() => setStep(1)} />
+            {found?.summary ? (
+              <Card style={{ gap: space.md }}>
+                <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+                  <IconWell background={colors.accent2Soft} size={40}>
+                    <Archive size={19} color={colors.accent2} strokeWidth={2.4} />
+                  </IconWell>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="callout">Önceki yedeğin bulundu</Text>
+                    <Text variant="caption" tone="secondary">
+                      {formatDateTime(found.summary.exportedAt)} · {found.summary.portfolios}{' '}
+                      portföy, {formatNumber(found.summary.transactions)} kayıt
+                    </Text>
+                  </View>
+                </View>
+                <Button
+                  label="Yedekten devam et"
+                  fullWidth
+                  onPress={restoreFound}
+                  disabled={restoring}
+                />
+              </Card>
+            ) : null}
+            <Button
+              label={found ? 'Yeni başla' : 'Başla'}
+              variant={found ? 'secondary' : 'primary'}
+              fullWidth
+              onPress={() => setStep(1)}
+            />
           </>
         ) : null}
 

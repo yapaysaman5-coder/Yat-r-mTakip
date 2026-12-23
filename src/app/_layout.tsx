@@ -10,21 +10,23 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { DatabaseZap } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLock } from '@/components/AppLock';
 import { FirstRun } from '@/components/FirstRun';
+import { lastOpenReport } from '@/data/db/openReport';
 import { onNoteTap, prepareNotifications } from '@/notify/notifier';
 import { useAlerts } from '@/state/alerts';
+import { autoBackupNow } from '@/state/backup';
 import { useMarketStore } from '@/state/market';
 import { useNewsStore } from '@/state/news';
 import { usePortfolioStore } from '@/state/portfolio';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
-import { Button, EmptyState, ToastHost } from '@/ui';
+import { Button, EmptyState, toast, ToastHost } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -59,8 +61,26 @@ export default function RootLayout() {
     startNews();
     prepareNotifications();
     startAlerts();
+    // The weekly backup file on the phone, when due: now and whenever the app comes back.
+    const backup = () => void autoBackupNow().catch(() => undefined);
+    backup();
+    const appState = AppState.addEventListener('change', (s) => {
+      if (s === 'active') backup();
+    });
+    if (lastOpenReport()?.state === 'unreadable') {
+      toast.show({
+        message: 'Önceki kayıtlar okunamadı. Telefondaki yedekten geri yükleyebilirsin.',
+        tone: 'danger',
+        actionLabel: 'YEDEKLER',
+        onAction: () => router.push('/ayarlar/veri'),
+      });
+    }
     // A tapped notification opens its asset, the news or the portfolio.
-    return onNoteTap((url) => router.push(url as never));
+    const offTap = onNoteTap((url) => router.push(url as never));
+    return () => {
+      appState.remove();
+      offTap();
+    };
   }, [dataStatus, startMarket, startNews, startAlerts]);
 
   if (!ready) return null;

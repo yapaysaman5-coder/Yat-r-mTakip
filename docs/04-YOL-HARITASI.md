@@ -347,7 +347,11 @@ Kullanıcıyla yapılan A'dan Z'ye değerlendirmeden çıkan sıra:
    sürüklenebilir turuncu alarm çizgisi), günlük % hareket (varlık ve portföy), yeni KAP
    bildirimleri, hafta içi günün özeti (saat seçimi). Uygulama kapalıyken Android yaklaşık 15
    dakikada bir denetler; alarm yaklaşıktır, emir yerine geçmez. Ayarlar › Bildirimler. Şema 9.
-3. [ ] Otomatik yedek (Android yedeği + haftalık dosya + hatırlatma) ve veritabanı şifreleme
+3. [x] **Otomatik yedek ve şifreleme:** veritabanı SQLCipher (AES-256) ile şifreli, anahtar
+   Android Keystore'da; eski düz veritabanı ilk açılışta doğrulanarak taşınır. Haftalık yedek
+   dosyası telefonda (son 4), Google yedeğine yalnız bu dosyalar girer; yeni telefonda hoş geldin
+   ekranı yedeği önerir; ayda bir "telefon dışına al" hatırlatması. Yedeğe izleme listesi,
+   alarmlar ve Karşılaştır listesi de eklendi.
 4. [ ] Temettü önerisi ("kaydedilsin mi?") ve KAP kâr payı takvimi
 5. [ ] Yeni varlık türleri: vadeli mevduat, fiziki altın, tahvil/bono/eurobond, diğer varlık (toplam servet)
 6. [ ] İşlemleri içe aktarma (genel Excel/CSV şablonu)
@@ -358,7 +362,7 @@ Kullanıcıyla yapılan A'dan Z'ye değerlendirmeden çıkan sıra:
 ## Faz 11: Yayına Hazırlık
 
 - [ ] Uygulama adı, ikon, açılış ekranı
-- [ ] Geliştirme derlemesine geçiş, veritabanı şifrelemesi (SQLCipher)
+- [ ] Geliştirme derlemesine geçiş *(veritabanı şifrelemesi 23 Aralık 2026'da yapıldı)*
 - [x] Android APK derleme hattı (GitHub Actions) *(Faz 1.1'de yapıldı)*
 - [ ] Play Store için gizli anahtarla imzalama
 - [ ] Son kontrol listesi: veri doğruluğu, çevrimdışı, yedek/geri yükleme, tema kontrastları

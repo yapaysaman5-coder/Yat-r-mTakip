@@ -16,7 +16,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "allowBackup": true
     },
     "ios": {
       "supportsTablet": false,
@@ -28,7 +29,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite",
+      [
+        "expo-sqlite",
+        {
+          "android": {
+            "useSQLCipher": true
+          }
+        }
+      ],
       "expo-font",
       [
         "expo-splash-screen",
@@ -52,7 +60,14 @@
           "defaultChannel": "alarm"
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
+      "./plugins/withBackupRules"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -137,6 +137,17 @@ interface SettingsState {
   setNotifyKap: (on: boolean) => void;
   setNotifySummary: (on: boolean) => void;
   setNotifySummaryAt: (minutes: number) => void;
+  /** Ayarlar › Veri: the weekly backup file on the phone (docs/01 §6.21). */
+  autoBackup: boolean;
+  /** When the last weekly file was written; when a backup was last shared out of the phone. */
+  autoBackupAt: string | null;
+  externalBackupAt: string | null;
+  /** The reminder to keep a copy outside the phone was put off until then. */
+  backupRemindAfter: string | null;
+  setAutoBackup: (on: boolean) => void;
+  setAutoBackupAt: (at: string | null) => void;
+  setExternalBackupAt: (at: string | null) => void;
+  setBackupRemindAfter: (at: string | null) => void;
 
   setThemePreference: (preference: ThemePreference) => void;
   setColorBlindSafe: (value: boolean) => void;
@@ -219,6 +230,10 @@ export const useSettings = create<SettingsState>()(
       notifySummary: false,
       // After BIST's close (18:00) and its closing auction.
       notifySummaryAt: 18 * 60 + 15,
+      autoBackup: true,
+      autoBackupAt: null,
+      externalBackupAt: null,
+      backupRemindAfter: null,
 
       setThemePreference: (themePreference) => set({ themePreference }),
       setColorBlindSafe: (colorBlindSafe) => set({ colorBlindSafe }),
@@ -286,6 +301,10 @@ export const useSettings = create<SettingsState>()(
       setNotifyKap: (notifyKap) => set({ notifyKap }),
       setNotifySummary: (notifySummary) => set({ notifySummary }),
       setNotifySummaryAt: (notifySummaryAt) => set({ notifySummaryAt }),
+      setAutoBackup: (autoBackup) => set({ autoBackup }),
+      setAutoBackupAt: (autoBackupAt) => set({ autoBackupAt }),
+      setExternalBackupAt: (externalBackupAt) => set({ externalBackupAt }),
+      setBackupRemindAfter: (backupRemindAfter) => set({ backupRemindAfter }),
     }),
     {
       name: 'settings',
@@ -331,6 +350,10 @@ export const useSettings = create<SettingsState>()(
         notifyKap: s.notifyKap,
         notifySummary: s.notifySummary,
         notifySummaryAt: s.notifySummaryAt,
+        autoBackup: s.autoBackup,
+        autoBackupAt: s.autoBackupAt,
+        externalBackupAt: s.externalBackupAt,
+        backupRemindAfter: s.backupRemindAfter,
       }),
     },
   ),
