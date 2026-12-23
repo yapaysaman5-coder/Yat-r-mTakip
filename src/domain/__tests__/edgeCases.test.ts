@@ -2,16 +2,13 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   annualize,
-  beta,
   buildDailySeries,
   buildLedger,
   compareTransactions,
   convertSeries,
-  correlation,
   dailyChange,
   maxDrawdown,
   simulateWhatIf,
-  sortino,
   sortTransactions,
   stdev,
   unitize,
@@ -52,11 +49,6 @@ describe('statistics edge cases', () => {
   it('handle flat and too-short series', () => {
     expect(stdev([1])).toBe(0);
     expect(volatility([], 365)).toBe(0);
-    expect(beta([0.01, 0.02], [0.01, 0.01])).toBe(0); // benchmark never moved
-    expect(correlation([0.01, 0.01], [0.02, 0.01])).toBe(0);
-    expect(beta([0.01], [0.02])).toBe(0);
-    expect(sortino([0.01, 0.02], 0.1, 0, 252)).toBe(0); // no down days
-    expect(sortino([0.01, -0.02], 0.1, 0, 252)).toBeGreaterThan(0);
     expect(annualize(0.5, 0)).toBe(0);
     expect(maxDrawdown([0, 0, 0])).toBe(0);
   });

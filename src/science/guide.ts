@@ -215,7 +215,7 @@ export const GUIDE: GuideEntry[] = [
       'Aktif yönetilen hisse fonlarının büyük çoğunluğu, uzun vadede kendi endeksinin gerisinde kalıyor.',
     body: 'S&P’nin SPIVA raporlarına göre ABD büyük şirket fonlarının yaklaşık %90’ı, 2024 sonuna kadarki 15 yılda S&P 500’ün gerisinde kaldı. Sharpe’ın aritmetiği nedenini açıklar: tüm aktif yatırımcılar toplamda piyasanın kendisidir; maliyetlerden önce ortalama piyasa getirisini, maliyetlerden sonra daha azını alırlar.',
     meaning:
-      'Bir portföyün başarısı, aynı riskteki basit bir endeks alternatifiyle karşılaştırılarak ölçülür. “Ya Olsaydı?” bunu senin para giriş-çıkışlarınla yapar.',
+      'Bir portföyün başarısı, aynı riskteki basit bir endeks alternatifiyle karşılaştırılarak ölçülür. Analiz › Karşılaştır bunu senin para giriş-çıkışlarınla yapar.',
     evidence: 'güçlü',
     sources: [
       {
@@ -227,7 +227,7 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.2469/faj.v47.n1.7',
       },
     ],
-    link: { label: 'Analiz › Ya Olsaydı?', href: ANALIZ('whatif') },
+    link: { label: 'Analiz › Karşılaştır', href: ANALIZ('whatif') },
   },
   {
     id: 'az-hisse',
@@ -245,7 +245,6 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1016/j.jfineco.2018.06.004',
       },
     ],
-    link: { label: 'Dağılım › Portföy sağlığı', href: ANALIZ('allocation') },
   },
   {
     id: 'uzun-vade',
@@ -281,7 +280,6 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://ssrn.com/abstract=1821643',
       },
     ],
-    link: { label: 'Performans › Beceri mi şans mı?', href: ANALIZ('performance') },
   },
   {
     id: 'faktorler',
@@ -311,7 +309,6 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html',
       },
     ],
-    link: { label: 'Dağılım › Faktör analizi', href: ANALIZ('allocation') },
   },
   {
     id: 'momentum',
@@ -329,7 +326,6 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1111/j.1540-6261.1993.tb04702.x',
       },
     ],
-    link: { label: 'Dağılım › Faktör analizi', href: ANALIZ('allocation') },
   },
 
   // ── Risk ─────────────────────────────────────────────────────────────────
@@ -349,7 +345,6 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1111/j.1540-6261.1952.tb01525.x',
       },
     ],
-    link: { label: 'Dağılım › Portföy sağlığı', href: ANALIZ('allocation') },
   },
   {
     id: 'korelasyon-krizde',
@@ -367,7 +362,6 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1111/0022-1082.00340',
       },
     ],
-    link: { label: 'Dağılım › Korelasyon', href: ANALIZ('allocation') },
   },
   {
     id: 'piyango',
@@ -411,10 +405,10 @@ export const GUIDE: GuideEntry[] = [
       'Yüksek enflasyonda bir yatırımın TL olarak artması, alım gücünün arttığı anlamına gelmez.',
     body: 'Fisher’in ayrımına göre reel getiri, nominal getiriden enflasyonun etkisi çıkarılarak bulunur: (1 + nominal) ÷ (1 + enflasyon) − 1. Yıllık %50 enflasyonda %40 nominal getiri, yaklaşık %7 reel kayıptır. Türkiye gibi yüksek enflasyonlu ekonomilerde portföyleri TÜFE ve mevduatla karşılaştırmak bu yüzden temeldir.',
     meaning:
-      '“Ya Olsaydı?” bölümünde TÜFE ve mevduat seçenekleri, aynı parayı enflasyona ve faize yatırmış olsaydın ne olacağını gösterir.',
+      'Analiz › Karşılaştır’da TÜFE ve mevduat seçenekleri, aynı parayı enflasyona ve faize yatırmış olsaydın ne olacağını gösterir.',
     evidence: 'güçlü',
     sources: [{ text: 'Fisher, I. (1930). The Theory of Interest. Macmillan.' }],
-    link: { label: 'Analiz › Ya Olsaydı?', href: ANALIZ('whatif') },
+    link: { label: 'Analiz › Karşılaştır', href: ANALIZ('whatif') },
   },
 
   // ── Maliyet ──────────────────────────────────────────────────────────────

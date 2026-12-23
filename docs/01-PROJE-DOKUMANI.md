@@ -173,7 +173,7 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 | **Portföy** | Canlı bakiye, grafik, canlı bütçe, varlık listesi |
 | **İzleme** | İzleme listesi: gruplar, sembol arama, canlı fiyatlar, izlenenlerin haberleri ([6.19](#619-izleme-listesi-22-aralık-2026)) |
 | **＋ (orta tuş)** | Hızlı işlem: Al, Sat, Para Yatır, Para Çek, Temettü |
-| **Analiz** | İki sayfa, en üstteki büyük **Analiz · Fon** düğme çiftiyle geçilir (seçili olan ＋ düğmesinin renginde dolu, kayarak geçer). **Analiz:** Ya Olsaydı? karşılaştırması, performans, dağılım, davranış. **Fon:** Hesabım (toplam varlık, maliyet, K/Z, **Varlık** ve **Maliyet** tuşları) |
+| **Analiz** | Performans Karnesi ve dört bölüm: **Karşılaştır**, **Performans**, **Dağılım**, **Davranış** (23 Aralık 2026 sadeleştirmesi, §6.7) |
 | **Geçmiş** | İşlemler, Gerçekleşen K/Z, Nakit Hareketleri, Aylık Ekstre |
 
 > 22 Aralık 2026: Fon alt bardan Analiz'in ikinci sayfasına taşındı; Analiz onun yerine,
@@ -216,14 +216,10 @@ Kilit Ekranı (Face ID)
     │   ├── Para Yatır / Çek Formu
     │   └── Temettü Formu
     ├── Analiz
-    │   ├── [Analiz] sayfası
-    │   │   ├── Ya Olsaydı? → Ölçüt Detayı, Lig Tablosu, Karşılaştırmaya Ekle
-    │   │   ├── Performans (karşılaştırmalı trend grafiği)
-    │   │   ├── Dağılım
-    │   │   └── Davranış
-    │   └── [Fon] sayfası (Hesabım)
-    │       ├── [Varlık] görünümü
-    │       └── [Maliyet] görünümü
+    │   ├── Karşılaştır → Ölçüt Detayı, Lig Tablosu, Enstrüman Ekle
+    │   ├── Performans (risk, düşüş, kazandıran/kaybettiren, aylık harita)
+    │   ├── Dağılım (yatırım planı, ısı haritası, piyasa, para birimi, sektör, yoğunlaşma)
+    │   └── Davranış
     └── Geçmiş
         ├── İşlemler → İşlem Detay / Düzenle
         ├── Gerçekleşen K/Z
@@ -486,85 +482,57 @@ Geçmiş sekmesi dört alt sekmeden oluşur:
 
    Bir aya dokununca o ayın detayı açılır. Ekstre PDF olarak paylaşılabilir (P2).
 
-### 6.6 Fon Sekmesi (Hesabım)
+### 6.6 Varlıklar: Değer · Maliyet (eski Fon / Hesabım)
 
-> 22 Aralık 2026: Fon artık alt barda değil; Analiz sekmesinin başlığındaki büyük **Fon**
-> düğmesiyle açılan ikinci sayfadır (Analiz · Fon). İçerik aynıdır.
+> 23 Aralık 2026: Ayrı **Fon (Hesabım)** sayfası kaldırıldı; içeriği zaten başka yerlerde
+> tekrarlanıyordu. Analiz başlığındaki **Analiz · Fon** düğmesi de kalktı. Taşınanlar:
+>
+> | Eski yeri | Yeni yeri |
+> |---|---|
+> | Maliyet görünümü | Portföy › Varlıklarım başlığının yanındaki **Değer · Maliyet** düğmesi |
+> | Risk seviyesi (1–7) | Analiz › Performans › Risk ve getiri |
+> | Yatırım planı kartı | Analiz › Dağılım'ın en üstü |
+> | Yoğunlaşma | Analiz › Dağılım'ın en altı |
+> | Dönemsel getiri | Analiz › Karşılaştır (dönem düğmeleri ve % Getiri) |
 
-Bu ekran **kişisel portföyünüzün hesap özetidir**, bir yatırım fonu değildir. Pay değeri ve
-pay sayısı gibi fon kavramları **gösterilmez**. Fon raporlarından yalnızca işe yarayan
-özellikler alınır: dönemsel getiri tablosu, risk seviyesi, yoğunlaşma ölçüsü.
+Portföy ekranındaki varlık listesi iki biçimde okunur:
 
-```
-┌──────────────────────────────────────┐
-│ ANA PORTFÖY                          │
-│ Hesabım                              │
-│                                      │
-│ TOPLAM VARLIK             ● CANLI    │
-│ ₺1.284.562,40                        │
-│ ┌──────────┬──────────┬──────────┐   │
-│ │ Maliyet  │ Kâr/Zarar│ Bugün    │   │
-│ │₺1.017.759│+₺266.803 │+₺10.119  │   │
-│ │poz.+nakit│ ▲%26,2   │ ▲%0,79   │   │
-│ └──────────┴──────────┴──────────┘   │
-│ Risk Seviyesi  ■■■■■■□  6 / 7        │
-│                                      │
-│ ┌─────────────────┬────────────────┐ │
-│ │  [  VARLIK  ]   │    MALİYET     │ │
-│ └─────────────────┴────────────────┘ │
-│                                      │
-│        ╭─────────╮   ● BIST   %48    │
-│      ╱   ₺1,26   ╲   ● ABD    %34    │
-│      ╲    Mn     ╱   ● Kripto %18    │
-│        ╰─────────╯                   │
-│                                      │
-│ Varlık      Değer       Pay    K/Z   │
-│ THYAO    ₺312.400   %24,8  ▲%8,8     │
-│ NVDA     ₺224.655   %17,8  ▲%52,7    │
-│ ...                                  │
-│                                      │
-│ DÖNEMSEL GETİRİ (TWR)                │
-│ 1A    3A    6A    YB    1Y    Tümü   │
-│ %3,4  %2,3  %21,4 %26,8 %28,3 %18,5  │
-│                                      │
-│ EN BÜYÜK 5 POZİSYONUN PAYI  %86,1    │
-└──────────────────────────────────────┘
-```
-
-**İki ayrı tuş:**
-
-| | **VARLIK** görünümü | **MALİYET** görünümü |
+| | **Değer** (varsayılan) | **Maliyet** |
 |---|---|---|
-| Halka grafik | Güncel piyasa değerine göre dağılım | Ödenen maliyete göre dağılım |
-| Liste sütunları | Değer, portföy payı %, K/Z % | Ort. maliyet, toplam maliyet, maliyet payı %, başa baş fiyatı |
-| Özet | Toplam varlık | Toplam maliyet, değer farkı (₺ ve %) |
-| Ek | Dönemsel getiri, en büyük 5 pozisyon, risk seviyesi | Maliyet ve değer karşılaştırma çubukları (her varlık için yan yana) |
+| Satır | Güncel değer, bugünkü ve toplam değişim | Toplam maliyet, maliyet payı %, ortalama maliyet ve **başa baş fiyatı** |
+| Özet | Portföy kartı | Toplam maliyet ve maliyete göre değer farkı (₺ ve %) |
+| Çubuk | — | Her varlık için maliyet (gri) ve bugünkü değer (kârda yeşil, zararda kırmızı) yan yana, aynı ölçekte |
 
-Ek detaylar:
-
-- Tuşlar arasında geçiş yaparken halka grafik dilimleri yeni oranlara **animasyonla** akar.
-- Halkanın bir dilimine dokununca ilgili piyasa (BIST, ABD, Kripto) vurgulanır ve liste o piyasaya filtrelenir.
-- **Dönemsel getiri:** Zaman ağırlıklı (TWR) hesaplanır, yani para yatırıp çekmeniz yüzdeyi bozmaz. Hesap yöntemi [02-HESAPLAMA-MOTORU §8](02-HESAPLAMA-MOTORU.md)'de.
-- **Risk seviyesi (1-7):** Portföyün yıllık dalgalanmasından (volatilite) hesaplanır. Avrupa fon standardındaki (UCITS SRRI) bantlar kullanılır.
+- **Başa baş fiyatı** = maliyet ÷ (adet × bugünkü kur). ABD hissesinde dolar cinsinden,
+  bugünkü Dolar/TL kuruyla hesaplanır; kur yükseldikçe başa baş fiyatı düşer.
+- Satıra dokununca varlık detayı açılır. Tutarları gizle açıkken tutarlar ••••• olur, yüzdeler görünür.
 
 ### 6.7 Analiz Sekmesi
 
-Analiz sekmesi üç bölümden oluşur. En üstte her zaman görünen bir **Performans Karnesi**
-bulunur, altında üç alt sekme yer alır: **Ya Olsaydı?**, **Performans** ve **Dağılım**.
+> 23 Aralık 2026 sadeleştirmesi: Ya Olsaydı? ile Performans'taki karşılaştırma grafiği tek
+> bölümde birleşti (**Karşılaştır**). Alpha, Beta, Sharpe, Sortino, fazla getiri, "Beceri mi
+> şans mı?", portföy sağlığı, korelasyon ve faktör analizi **kaldırıldı** (gelişmiş bölüme de
+> taşınmadı): kişisel portföyde güvenilir okunmaları için gereken yıllarca veri çoğu kişide yok,
+> okunuşları da karar vermeye yardım etmiyordu. Ayarlar › Hesaplama'daki risksiz faiz alanı da
+> bu yüzden kalktı.
+
+En üstte her zaman görünen bir **Performans Karnesi**, altında dört bölüm vardır:
+**Karşılaştır**, **Performans**, **Dağılım** ve **Davranış**.
 
 #### Performans Karnesi
 
-Profesyonel yatırım uygulamalarındaki dört temel ölçü tek bakışta görünür. Her birine
-dokununca sade Türkçe bir açıklama, güncel değer ve hesap formülü açılır.
+Üç temel ölçü tek bakışta görünür. Her birine dokununca sade Türkçe bir açıklama, güncel
+değer ve hesap formülü açılır.
 
 | Ölçü | Ne anlatır |
 |---|---|
 | **Bugün** | Dünkü kapanışa göre bugünkü değişim (₺ ve %) |
 | **TWR** (zaman ağırlıklı getiri) | Para yatırıp çekmenin etkisi çıkarılmış getiri. Seçimlerinizin başarısını ölçer, fon ve endekslerle adil karşılaştırma sağlar |
 | **XIRR** (yıllık para ağırlıklı getiri) | Paranızın ne zaman girip çıktığını hesaba katan, cebinize giren gerçek yıllık getiri. Excel XIRR ile aynı |
-| **Alpha** (yıllık, Jensen alfası) | Aldığınız piyasa riskine (beta) göre ölçütün (varsayılan BIST 100) ne kadar üstünde getiri sağladığınız. Pozitif = ölçütü yendiniz |
 
-#### Ya Olsaydı?
+BIST 100 gibi ölçütlerle karşılaştırma karnede değil, Karşılaştır bölümündedir.
+
+#### Karşılaştır (eski Ya Olsaydı? + Performans karşılaştırması)
 
 Cevapladığı soru: **"Portföyüme yatırdığım her parayı, aynı tarihlerde ve aynı tutarlarda
 başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
@@ -572,40 +540,42 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 ```
 ┌──────────────────────────────────────┐
 │ PERFORMANS KARNESİ                   │
-│ Bugün +%0,79   TWR +%18,5            │
-│ XIRR +%13,1    Alpha +%7,5           │
+│ Bugün +%0,87  TWR +%28,2  XIRR +%16,8│
 │                                      │
-│ [Ya Olsaydı?]  Performans  Dağılım   │
+│ [Karşılaştır] Performans Dağılım Dav.│
 │                                      │
-│ 1A 3A 6A YB 1Y [Tümü]                │
+│ Aynı parayı başka yere yatırsaydın?  │
+│ Para birimi  [₺ TL]  $ Dolar         │
+│ Karşılaştır  [Giriş/çıkış] Alım/satım│
+│ Mevduat      yıllık net %40          │
+│                                      │
+│ GRAFİKTE ●●● 3 seçili   12 seçenek ▾ │
+│ 1H 1A 3A 6A YB 1Y [Tümü] 📅          │
 │ [₺ Değer]  % Getiri                  │
 │ ╭──────────────────────────╮         │
-│ │   ┊08.12.2025┊           │ 1,5 Mn  │
-│ │   ┊Altın ₺1,15 Mn       ╱│         │
-│ │  ╱┊Portföy ₺1,05 Mn ╱‾‾╯ │ 1 Mn    │
-│ │ ╱ ┊ ...         ╱‾‾╯     │         │
-│ │╱─ ┊─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ │ 500 B   │
+│ │  ╱‾‾╲   ╱‾‾ Portföy      │ 1,5 Mn  │
+│ │ ╱    ╲_╱  ‾ Altın        │ 1 Mn    │
+│ │╱─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ │ 500 B   │
 │ ╰──────────────────────────╯         │
-│ Oca '25   Ağu '25   Nis '26  Kas '26 │
 │ - - Net yatırılan · dokun ve kaydır  │
 │                                      │
-│ GRAFİKTE GÖSTER                      │
-│ [●Portföyüm] [●BIST 100] [●Altın]    │
-│ [●S&P 500] [●Dolar/TL] ○Bitcoin ...  │
-│                                      │
-│ LİG TABLOSU          Bugünkü Değer   │
-│ 🥇 Gram Altın   ₺1.412.300 ▲₺127.738 │
-│ 🥈 Bitcoin      ₺1.398.120 ▲₺113.558 │
-│ 🥉 Mevduat      ₺1.358.500  ▲₺73.938 │
-│ 4  TÜFE         ₺1.315.700  ▲₺31.138 │
-│ 5  PORTFÖYÜM    ₺1.284.562     SEN   │
+│ ▾ LİG TABLOSU  Başlangıçtan beri ·   │
+│                bugünkü değer         │
+│ 🥇 Bitcoin      ₺1.588.709 ▲₺153.424 │
+│ 🥈 Gram Altın   ₺1.519.078  ▲₺83.793 │
 │ ...                                  │
-│                                      │
-│ ✦ 12 seçenekten 8'ini geride bıraktın│
-│ ✦ En iyi seçenek Gram Altın olurdu   │
-│ ✦ Enflasyona göre reel getirin -%2,4 │
+│ ✦ 12 seçenekten 9'unu geride bıraktın│
 └──────────────────────────────────────┘
 ```
+
+- **Tek dönem:** Dönem düğmeleri (1H, 1A, 3A, 6A, YB, 1Y, Tümü ve takvimle tarih seç) grafiği,
+  lig tablosunu ve özeti birlikte değiştirir.
+- **₺ Değer:** aynı para akışlarıyla her seçeneğin değeri ve net yatırılan para çizgisi.
+- **% Getiri:** aynı başlangıçtan yüzde trend. Portföy zaman ağırlıklı getiriyle (TWR, para
+  giriş-çıkışlarından arındırılmış), ölçütler fiyat değişimiyle çizilir. Altında dönemin
+  getirisi ve portföye göre **fark** (puan) tablosu, büyükten küçüğe.
+- **Grafikte** paneli açılır kapanır; en fazla 6 seri seçilir, seçim saklanır.
+  **Enstrüman ekle** ile herhangi bir hisse, coin, fon veya döviz eklenir.
 
 **Grafik (profesyonel karşılaştırma grafiği):**
 
@@ -635,12 +605,12 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 | Özellik | Açıklama |
 |---|---|
 | **Aç / kapat** | Başlığa dokununca kart kapanır; kapalıyken tek satırda dönem ve sıran görünür ("Son 1 ay · 13 seçenekte 4. sıradasın · 🥇 Gram Altın") |
-| **Dönem** | Eski "Bugünkü değer" yazısının yerinde **Dönem** satırı. Açılınca şablonlar: Gün, Hafta, Ay, 3 Ay, 6 Ay, Yılbaşı, Yıl, Tümü ve **Tarih seç** (takvim; uzak tarih için GG.AA.YYYY yazılabilir). Seçilen tarih ilk kayıttan önceyse ilk kayıt kullanılır |
+| **Dönem** | 23 Aralık 2026'dan beri kartın kendi dönem seçicisi yok; Karşılaştır'ın dönem düğmelerini izler (tarih seç dahil). Seçilen tarih ilk kayıttan önceyse ilk kayıt kullanılır |
 | **Sıralama** | Tümü (ve ilk kayıttan önceki tarih) için bugünkü değer; diğer dönemlerde dönem içinde kazanılan tutar (dönemdeki para giriş-çıkışları çıkarılarak) |
-| **Karşılaştırmaya ekle (🔍)** | Herhangi bir hisse, coin, fon veya döviz aranıp eklenir. Eklenen enstrüman 12 ölçüt gibi işler: aynı tarihlerde aynı tutarlar ona yatırılmış sayılır, dövizli olanlar her günün kuruyla TL'ye çevrilir. Grafik seçiminde, lig tablosunda ve Performans karşılaştırmasında görünür; aynı sayfadan çıkarılır. Geçmiş fiyatı ilk kayıt gününden indirilir |
+| **Enstrüman ekle (＋)** | Herhangi bir hisse, coin, fon veya döviz aranıp eklenir. Eklenen enstrüman 12 ölçüt gibi işler: aynı tarihlerde aynı tutarlar ona yatırılmış sayılır, dövizli olanlar her günün kuruyla TL'ye çevrilir. Grafik seçiminde ve lig tablosunda görünür; aynı panelden çıkarılır. Geçmiş fiyatı ilk kayıt gününden indirilir |
 | **Özet** | Özet cümleleri lig tablosunun dönemini izler |
 
-**Ayarlar (Faz 9):**
+**Ayarlar (Karşılaştır kartının başında):**
 
 - **Para birimi:** TL veya USD. USD seçilince tüm akışlar dolar bazında simüle edilir.
 - **Karşılaştırma bazı:** *Para giriş/çıkışları* (varsayılan) veya *alım/satım tutarları*.
@@ -650,15 +620,16 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 
 | Bölüm | İçerik |
 |---|---|
-| **Risk ve getiri kutuları** | Beta, volatilite (yıllık) ve risk seviyesi, Sharpe, Sortino, maksimum düşüş, en iyi ay, en kötü ay. Hepsi dokununca açıklanır |
-| **Performans karşılaştırması** (22 Aralık 2026, eski dönemsel getiri tablosunun yerine) | En üstte açılır kapanır **Karşılaştır** paneli: 12 ölçüt (altın, BIST 100, Russell 2000, …) ve kullanıcının eklediği enstrümanlar; en fazla 6 seçilir, seçim saklanır. Altında dönem düğmeleri (1H, 1A, 3A, 6A, YB, 1Y, Tümü ve takvimle **tarih seç**). Altında aynı başlangıçtan çizilen yüzde trend grafiği: portföy zaman ağırlıklı getiri (TWR, para giriş-çıkışlarından arındırılmış), ölçütler fiyat değişimi (TL). Grafiğin altında dönemin getirisi ve portföye göre fark (puan), büyükten küçüğe |
-| **Aylık getiri haritası** | Yıl × ay ızgarası. Yeşil kazanç, kırmızı kayıp, renk koyuluğu hareketin büyüklüğü |
-| *Sonra (Faz 9)* | Düşüş grafiği, en çok kazandıran ve kaybettiren varlıklar, gerçekleşen/gerçekleşmemiş K/Z dağılımı, yoğunlaşma uyarısı |
+| **Risk ve getiri** | Volatilite (yıllık), maksimum düşüş, en iyi ay, en kötü ay ve **risk seviyesi 1–7** (renkli ölçek; UCITS SRRI bantları). Hepsi dokununca açıklanır |
+| **Düşüş grafiği** | Zirveden uzaklık (%) zaman içinde |
+| **En çok kazandıran ve kaybettiren** | Varlık başına toplam K/Z (gerçekleşmemiş + gerçekleşen + net temettü) ve net K/Z'nin nereden geldiği |
+| **Aylık getiri haritası** | Yıl × ay ızgarası. Yeşil kazanç, kırmızı kayıp, renk koyuluğu hareketin büyüklüğü; aya dokununca o ayın dökümü |
 
-#### Dağılım (Faz 9)
+#### Dağılım
 
-- Piyasa, para birimi, sektör ve varlık bazında dağılım.
-- **Isı haritası:** Kutu büyüklüğü = ağırlık, renk = günlük veya toplam değişim.
+Sırasıyla: **Yatırım planı** kartı (planına göre dağılım ve sapma; plan yoksa plana giden
+kart), **ısı haritası** (kutu = ağırlık, renk = bugünkü veya toplam değişim), **piyasa**,
+**para birimi**, **sektör** ve **yoğunlaşma** (en büyük, ilk 3, ilk 5, etkin pozisyon sayısı).
 
 ### 6.8 Ayarlar
 
@@ -667,11 +638,11 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 | **Görünüm** | Tema: Okyanus, Gece, Gün, Kraliyet veya Sistem (otomatik açık/koyu). Yükseliş/düşüş renkleri: yeşil/kırmızı veya renk körü dostu mavi/turuncu. Sparkline göster. Kompakt liste. Varsayılan grafik aralığı |
 | **Para Birimi ve Biçim** | Ana para birimi (₺ veya $; yapıldı: Görünüm › Para birimi, §6.16). İkincil para birimini satırlarda göster. Kripto fiyat birimi ($ veya ₺). Büyük sayıları kısalt (₺1,28 Mn) |
 | **Portföyler** | Ekle, yeniden adlandır, renk ve simge seç, sırala, arşivle, sil. Varsayılan portföy |
-| **Hesaplama** | Maliyet yöntemi: Ağırlıklı Ortalama / FIFO. Varsayılan komisyonlar (BIST ‰, ABD $ veya %, Kripto %). Otomatik para yatırma kaydı (açık/kapalı). Ana getiri göstergesi: Basit / TWR / XIRR. Risksiz faiz oranı (Sharpe için). Ya Olsaydı ölçüt listesi (seç ve sırala). Mevduat faizi oranı |
+| **Hesaplama** | Maliyet yöntemi: Ağırlıklı Ortalama / FIFO. Varsayılan komisyonlar (BIST ‰, ABD $ veya %, Kripto %). Otomatik para yatırma kaydı (açık/kapalı). Ana getiri göstergesi: Basit / TWR / XIRR. Mevduat faizi oranı (Analiz › Karşılaştır'daki Mevduat seçeneği). Risksiz faiz alanı 23 Aralık 2026'da kalktı |
 | **Veri ve Bağlantı** | Fiyat yenileme: Canlı / 15 sn / 30 sn / 1 dk / Elle. Mobil veride canlı akış. Gelişmiş: veri kaynağı ve API anahtarları (EVDS, CoinGecko vb.). Önbelleği temizle |
 | **Güvenlik ve Gizlilik** | Face ID / parmak izi kilidi. Otomatik kilit süresi (hemen / 1 dk / 5 dk). Uygulamayı tutarlar gizli aç. Ekran görüntüsünü engelle. Uygulama değiştiricide içeriği bulanıklaştır |
 | **Haberler** | Portföy haberleri açık/kapalı. Kaynak başına anahtar (KAP, KAP fon, Bloomberg HT, AA, Yahoo Finance, CoinDesk, Cointelegraph, Decrypt). Rutin KAP bildirimlerini göster (§6.18) |
-| **Bildirimler** | Fiyat alarmları. Günlük kapanış özeti (saat seçimi). Büyük hareket uyarısı (%X üzeri). *(P2)* |
+| **Bildirimler** | Fiyat alarmları. Günlük kapanış özeti (saat seçimi). Büyük hareket uyarısı (%X üzeri). *(sıradaki iş; Ayarlar'daki "Sonraki sürümler" satırları ve Tasarım vitrini 23 Aralık 2026'da kaldırıldı)* |
 | **Yedekleme** | Yedeği dışa aktar (JSON). Yedekten geri yükle. İşlemleri CSV olarak dışa aktar. CSV'den içe aktar *(P2)*. Kayıtları sil (çift onaylı; ayarlar ve planlar kalır) |
 | **Sıfırlama** | **Her şeyi sıfırla:** uygulama ilk yüklendiği hale döner. Bütün portföyler ve kayıtlar, planlar ve hedefler, tüm ayarlar (tema, kilit, gizlilik, hesaplama), fiyat geçmişi ve izleme listesi silinir; hoş geldin ekranı açılır, boş Ana Portföy ve örnek portföy gelir. Önce yedek alma düğmesi, “SIFIRLA” yazarak onay, kilit açıksa parmak izi / ekran kilidi |
 | **Hakkında** | Sürüm. Veri kaynakları ve gecikme bilgileri. Yasal uyarı. Gizlilik politikası. Lisanslar |
@@ -708,35 +679,33 @@ başka bir yatırım aracına yatırsaydım bugün ne kadarım olurdu?"**
 - Uygulama logosu, Face ID / parmak izi istemi ve yedek olarak cihaz şifresi.
 - Arka plana alındığında uygulama içeriği bulanıklaştırılır. Bu sayede uygulama değiştiricide tutarlar görünmez.
 
-### 6.12 Bilim Paketi: Davranış Aynası, Beceri, Portföy Sağlığı, Faktörler, Bilim Rehberi
+### 6.12 Bilim Paketi: Davranış Aynası ve Bilim Rehberi
 
 Amaç: dünyada bilimsel olarak test edilmiş yatırım bilgisini, kişinin **kendi portföyü üzerinde
 ölçerek** göstermek. Her ölçümün altında okunuşu (renkli kutu) ve dayandığı araştırmaya giden
 “Bilim: …” bağlantısı vardır. Hiçbir yerde al/sat önerisi yoktur. Formüller:
 [02-HESAPLAMA-MOTORU.md §16](02-HESAPLAMA-MOTORU.md#16-bilim-paketi-11-kasım-2026).
 
-- **Analiz › Davranış** (yeni dördüncü bölüm):
+> 23 Aralık 2026: "Beceri mi şans mı?" (PSR, MinTRL, alpha t), portföy sağlığı (risk katkısı,
+> çeşitlendirme oranı), korelasyon matrisi ve Fama–French faktör analizi kaldırıldı; faktör
+> verisi artık indirilmiyor, telefonda saklanan eski faktör satırları şema 8 ile silinir.
+> Davranış ve Bilim Rehberi bir sonraki turda sadeleşecek.
+
+- **Analiz › Davranış:**
   - *Yatkınlık etkisi:* kârdakileri ve zarardakileri satma oranı (PGR / PLR), fark ve t istatistiği.
   - *Aldıkların ve sattıkların:* işlemlerden 1 ay, 3 ay, 6 ay ve 1 yıl sonra fiyat değişimi.
   - *Sattıktan sonra ne oldu?:* satılan adetlerin bugünkü değeri ve son satışların 3 ay sonrası.
   - *Zamanlama farkı:* para ağırlıklı ve zaman ağırlıklı getiri farkı.
   - *İşlem sıklığı ve maliyet:* aylık işlem, devir hızı, yıllık maliyet oranı, 20 yıllık maliyet payı.
-- **Analiz › Performans › Beceri mi, şans mı?:** Olasılıksal Sharpe (PSR), %95 güven için gereken
-  kayıt süresi (MinTRL), BIST 100'e göre alpha, t istatistiği ve kanıt için gereken süre.
-- **Analiz › Dağılım:**
-  - *Portföy sağlığı:* yıllık oynaklık, çeşitlendirme oranı, etkin pozisyon sayısı ve her varlığın
-    riske katkısı (çubuk) ile ağırlığı (çizgi).
-  - *Korelasyon matrisi:* en büyük 8 pozisyon.
-  - *Faktör analizi:* ABD hisseleri için Fama–French 5 faktör ve momentum yüklemeleri, t, R², alpha.
 - **Bilim Rehberi** (`/rehber`; Analiz başlığındaki kitap simgesi ve Ayarlar › Yatırım Bilimi):
   - 24 bulgu, 5 konu: Davranış, Getiri, Risk, Maliyet, Plan.
   - Her kartta bulgu, “Ne anlama geliyor?”, kanıt düzeyi (güçlü / orta / tartışmalı) ve tam kaynakça
     (DOI bağlantılı).
-  - “Portföyünde ölç” düğmesi ilgili ölçüme gider.
+  - Uygulamada ölçülen bulgularda “Portföyünde ölç” düğmesi ilgili ölçüme gider.
 
 ### 6.13 Yatırım Planı ve Hedefler
 
-- **Plan** (`/plan`; Fon sekmesindeki “Yatırım planı” kartı ve Ayarlar):
+- **Plan** (`/plan`; Analiz › Dağılım'daki “Yatırım planı” kartı ve Ayarlar):
   - Kişinin kendi yazdığı hedef dağılım (BIST / ABD / Kripto / Nakit), sapma bandı, tek pozisyon
     sınırı, risk profili, vade ve gözden geçirme takvimi.
   - Ekran şunları gösterir: plana uyum yüzdesi, bant dışı sınıflar, sınıf başına “plana göre fark”,

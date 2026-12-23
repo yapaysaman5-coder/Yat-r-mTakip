@@ -10,7 +10,6 @@ import { addDays, trDay } from '@/domain';
 import { createHttp } from '../http';
 import { clearPinnedSources, instrumentFor, pinSources } from '../instruments';
 import { binance } from '../providers/binance';
-import { fetchBytes, frenchFactors } from '../providers/french';
 import { tefas, tefasFunds } from '../providers/tefas';
 import { coingecko } from '../providers/coingecko';
 import { gate } from '../providers/gate';
@@ -243,7 +242,7 @@ live('real sources', () => {
       ),
       `toplam ₺${view.summary.totalValue.toFixed(2)} · net K/Z ₺${view.summary.netPnl.toFixed(2)} · bugün ₺${view.summary.dailyChange.toFixed(2)}`,
       `seri: ${view.series.dates.length} gün, son değer ₺${view.series.values.at(-1)?.toFixed(2)}`,
-      `TWR ${(analysis.metrics!.twr * 100).toFixed(2)}% · XIRR ${((analysis.metrics!.xirr ?? 0) * 100).toFixed(2)}% · Alpha ${((analysis.metrics!.alpha ?? 0) * 100).toFixed(2)}% · β ${analysis.metrics!.beta?.toFixed(2)}`,
+      `TWR ${(analysis.metrics!.twr * 100).toFixed(2)}% · XIRR ${((analysis.metrics!.xirr ?? 0) * 100).toFixed(2)}%`,
       'Ya Olsaydı (bugünkü değer):',
       ...analysis.series.map((s) => `  ${s.name.padEnd(14)} ₺${s.values.at(-1)!.toFixed(0)}`),
     ];
@@ -367,15 +366,6 @@ live('real sources', () => {
     expect(h.stale).toBe(false);
     expect(h.quote?.source).toBe('coingecko');
     expect(sync.failed.has(first.assetId)).toBe(false);
-  }, 60_000);
-  it('downloads the Fama–French factors from the French data library', async () => {
-    const rows = await frenchFactors(fetchBytes, addDays(trDay(new Date()), -400));
-    console.log(
-      `Fama–French: ${rows.length} gün, ${rows[0]?.date} – ${rows.at(-1)?.date}`,
-      rows.at(-1),
-    );
-    expect(rows.length).toBeGreaterThan(200);
-    expect(Math.abs(rows.at(-1)!.values['Mkt-RF'])).toBeLessThan(0.2);
   }, 60_000);
   it('lists TEFAS funds and prices a pension fund', async () => {
     const http = createHttp(fetch, 30_000);

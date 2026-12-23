@@ -21,7 +21,6 @@ const LICENSES = [
   'react-native-svg (MIT)',
   'Zustand (MIT)',
   'decimal.js (MIT)',
-  'fflate (MIT)',
   'Lucide ikonları (ISC)',
   'Inter yazı tipi (SIL Open Font License 1.1)',
 ];

@@ -2,7 +2,6 @@ import {
   Database,
   Download,
   FileSpreadsheet,
-  Gauge,
   RefreshCw,
   Sparkles,
   Trash2,
@@ -24,7 +23,7 @@ import {
   type BackupFile,
   type BackupSummary,
 } from '@/data/service/backup';
-import { dataStats, engineSpeedTest, wipeAll, type DataStats } from '@/data/service/maintenance';
+import { dataStats, wipeAll, type DataStats } from '@/data/service/maintenance';
 import { csvFileName, transactionsCsv } from '@/data/view/csv';
 import { pickBackupFile, shareBackupFile } from '@/lib/backupFile';
 import { usePortfolioStore } from '@/state/portfolio';
@@ -69,7 +68,6 @@ export default function DataScreen() {
     null,
   );
   const [wipeStep, setWipeStep] = useState(false);
-  const [speed, setSpeed] = useState<{ count: number; ms: number }[] | null>(null);
   const demo = portfolios.find((p) => p.kind === 'demo');
 
   // Counts refresh whenever the portfolio list changes (restore, example, wipe).
@@ -171,14 +169,6 @@ export default function DataScreen() {
       toast.show({ message: 'Kayıtlar silindi' });
     });
 
-  const onSpeed = () =>
-    run('speed', async () => {
-      setSpeed(null);
-      // Let the "Ölçülüyor…" state paint before the busy work.
-      await new Promise((r) => setTimeout(r, 50));
-      setSpeed([engineSpeedTest(1000), engineSpeedTest(10_000)]);
-    });
-
   const icon = (Icon: LucideIcon, color: string, bg: string) => (
     <IconWell background={bg} size={34}>
       <Icon size={17} color={color} strokeWidth={2.4} />
@@ -261,36 +251,6 @@ export default function DataScreen() {
             onPress={() => onDemo('add')}
           />
         )}
-      </Group>
-
-      <Group title="HIZ TESTİ">
-        <ListRow
-          title="Hesaplama hız testi"
-          subtitle="Bu telefonda 1.000 ve 10.000 kaydı baştan hesaplar (hedef: 10.000 kayıt < 200 ms)"
-          leading={icon(Gauge, colors.accent, colors.accentSoft)}
-          showChevron
-          onPress={onSpeed}
-        />
-        {busy === 'speed' || speed ? (
-          <View style={{ paddingBottom: space.md, gap: space.xs }}>
-            {speed ? (
-              speed.map((r) => (
-                <View
-                  key={r.count}
-                  style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text variant="subhead" tone="secondary">
-                    {formatNumber(r.count)} kayıt
-                  </Text>
-                  <Text variant="numM">{formatNumber(r.ms)} ms</Text>
-                </View>
-              ))
-            ) : (
-              <Text variant="subhead" tone="secondary">
-                Ölçülüyor…
-              </Text>
-            )}
-          </View>
-        ) : null}
       </Group>
 
       <Group title="TEHLİKELİ BÖLGE">

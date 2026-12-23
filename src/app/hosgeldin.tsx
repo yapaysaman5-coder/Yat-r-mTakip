@@ -87,7 +87,7 @@ export default function WelcomeScreen() {
                   [
                     Sparkles,
                     'Gerçek getirin',
-                    'TWR, XIRR, Alpha ve “Ya Olsaydı?” karşılaştırmaları',
+                    'TWR, XIRR ve “aynı parayı başka yere yatırsaydın?” karşılaştırması',
                   ],
                   [ShieldCheck, 'Veriler sende', 'Hesap yok, sunucu yok: her şey bu telefonda'],
                 ] as const

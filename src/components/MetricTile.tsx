@@ -15,12 +15,15 @@ export function MetricTile({
   sub,
   tone,
   onPress,
+  basis = '47%',
 }: {
   label: string;
   value: string;
   sub?: ReactNode;
   tone?: 'up' | 'down' | 'primary';
   onPress?: () => void;
+  /** Share of the row: two tiles a row by default, three with '30%'. */
+  basis?: '47%' | '30%';
 }) {
   const { colors } = useTheme();
   return (
@@ -32,7 +35,7 @@ export function MetricTile({
       accessibilityLabel={`${label}: ${value}`}
       accessibilityHint="Açıklamayı göster"
       style={{
-        flexBasis: '47%',
+        flexBasis: basis,
         flexGrow: 1,
         padding: space.md,
         borderRadius: radius.md,

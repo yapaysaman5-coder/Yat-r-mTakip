@@ -1,9 +1,7 @@
 import { useRouter } from 'expo-router';
 import {
-  Bell,
   BookOpen,
   Calculator,
-  CircleDollarSign,
   ClipboardList,
   Database,
   EyeOff,
@@ -14,7 +12,6 @@ import {
   Palette,
   RotateCcw,
   ShieldCheck,
-  Shapes,
   Vibrate,
   Wifi,
   type LucideIcon,
@@ -26,7 +23,7 @@ import { ResetSheet } from '@/components/ResetSheet';
 import { useSettings } from '@/state/settings';
 import { resolveThemeId, useTheme } from '@/theme/ThemeProvider';
 import { THEMES } from '@/theme/themes';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { Card, IconWell, ListRow, Screen, SectionHeader, StackHeader, Text, Toggle } from '@/ui';
 
 export default function SettingsScreen() {
@@ -62,13 +59,6 @@ export default function SettingsScreen() {
           leading={icon(Palette, colors.accent, colors.accentSoft)}
           showChevron
           onPress={() => router.push('/ayarlar/gorunum')}
-        />
-        <ListRow
-          title="Tasarım vitrini"
-          subtitle="Tüm bileşenler, tüm durumlar"
-          leading={icon(Shapes, colors.accent2, colors.accent2Soft)}
-          showChevron
-          onPress={() => router.push('/ayarlar/vitrin')}
         />
       </Group>
 
@@ -115,7 +105,7 @@ export default function SettingsScreen() {
       <Group title="VERİ">
         <ListRow
           title="Veri ve Yedekleme"
-          subtitle="Yedekle, geri yükle, örnek portföy, hız testi"
+          subtitle="Yedekle, geri yükle, CSV, örnek portföy"
           leading={icon(Database, colors.accent, colors.accentSoft)}
           showChevron
           onPress={() => router.push('/ayarlar/veri')}
@@ -153,7 +143,7 @@ export default function SettingsScreen() {
         />
         <ListRow
           title="Hesaplama"
-          subtitle={`${costMethod === 'fifo' ? 'FIFO' : 'Ağırlıklı ortalama'} · komisyonlar · risksiz faiz`}
+          subtitle={`${costMethod === 'fifo' ? 'FIFO' : 'Ağırlıklı ortalama'} · komisyonlar · mevduat faizi`}
           leading={icon(Calculator, colors.accent2, colors.accent2Soft)}
           showChevron
           onPress={() => router.push('/ayarlar/hesaplama')}
@@ -164,21 +154,6 @@ export default function SettingsScreen() {
           leading={icon(ShieldCheck, colors.up, colors.upSoft)}
           showChevron
           onPress={() => router.push('/ayarlar/guvenlik')}
-        />
-      </Group>
-
-      <Group title="SONRAKİ SÜRÜMLER">
-        <ListRow
-          title="Para birimi ve biçim"
-          subtitle="Ana para birimini dolar yapma, kısaltmalar"
-          leading={icon(CircleDollarSign, colors.textSecondary, colors.neutralSoft)}
-          badge={<Soon phase="Sonra" />}
-        />
-        <ListRow
-          title="Bildirimler"
-          subtitle="Fiyat alarmları, günlük özet"
-          leading={icon(Bell, colors.textSecondary, colors.neutralSoft)}
-          badge={<Soon phase="Sonra" />}
         />
       </Group>
 
@@ -217,23 +192,6 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       <Card padding={0} style={{ paddingHorizontal: space.lg }}>
         {children}
       </Card>
-    </View>
-  );
-}
-
-function Soon({ phase }: { phase: string }) {
-  const { colors } = useTheme();
-  return (
-    <View
-      style={{
-        paddingHorizontal: space.sm,
-        paddingVertical: 2,
-        borderRadius: radius.pill,
-        backgroundColor: colors.accent2Soft,
-      }}>
-      <Text variant="caption" color={colors.accent2} style={{ fontSize: 11, lineHeight: 14 }}>
-        {phase}
-      </Text>
     </View>
   );
 }

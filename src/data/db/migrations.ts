@@ -209,6 +209,14 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE watchlist ADD COLUMN added_price REAL;
     `,
   },
+  {
+    version: 8,
+    description: 'Forget the Fama–French factor returns (the factor analysis was removed)',
+    sql: `
+      DELETE FROM price_daily WHERE asset_id LIKE 'FACTOR:%';
+      DELETE FROM price_sync WHERE asset_id LIKE 'FACTOR:%';
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

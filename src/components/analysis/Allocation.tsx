@@ -9,13 +9,16 @@ import { radius, space } from '@/theme/tokens';
 import { AllocationBar, Card, Money, SectionHeader, SegmentedControl, Text } from '@/ui';
 import { formatPercent } from '@/utils/format';
 
-import { FactorCard, HealthCards } from './ScienceCards';
+import { PlanSummary } from '@/components/plan/PlanSummary';
+
+import { ConcentrationCard } from './PerformanceExtras';
 
 type Change = 'daily' | 'total';
 
 /**
- * Dağılım (docs/01-PROJE-DOKUMANI.md §6.7): market, currency and sector split, and a heat map
- * of the positions (size = value, colour = today's or total change).
+ * Dağılım (docs/01-PROJE-DOKUMANI.md §6.7): the plan against today's split, a heat map of the
+ * positions (size = value, colour = today's or total change), market, currency and sector
+ * split, and how concentrated the portfolio is.
  */
 export function Allocation() {
   const { colors } = useTheme();
@@ -40,6 +43,7 @@ export function Allocation() {
 
   return (
     <View style={{ gap: space.lg }}>
+      <PlanSummary />
       <Heatmap tiles={d.tiles} />
 
       <Card style={{ gap: space.md }}>
@@ -76,8 +80,7 @@ export function Allocation() {
         </Text>
       </Card>
 
-      <HealthCards />
-      <FactorCard />
+      <ConcentrationCard />
     </View>
   );
 }

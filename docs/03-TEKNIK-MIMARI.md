@@ -222,11 +222,9 @@ src/
     (tabs)/_layout.tsx       yüzen alt bar, orta ＋ tuşu ✅
     (tabs)/index.tsx         Portföy ✅
     (tabs)/analiz.tsx        Analiz ✅
-    (tabs)/fon.tsx           Fon (Hesabım) ✅
     (tabs)/gecmis.tsx        Geçmiş ✅
     ayarlar/index.tsx        Ayarlar ✅
     ayarlar/gorunum.tsx      Tema seçimi ✅
-    ayarlar/vitrin.tsx       Tasarım vitrini ✅
     ayarlar/veri.tsx         Veri ve Yedekleme ✅
     ayarlar/kaynaklar.tsx    Veri Kaynakları ✅
     piyasalar.tsx            Piyasalar (izleme listesi, arama) ✅
@@ -258,7 +256,7 @@ src/
     db/                      SQL sürücüsü (expo-sqlite; testte Node SQLite), migration'lar
     repo/                    portfolios · assets · transactions · prices · snapshots
     service/                 kayıt kaydet/sil (kontrollü) · değer önbelleği · yükleme ·
-                             yedek · bakım (istatistik, tümünü sil, hız testi)
+                             yedek · bakım (istatistik, tümünü sil; hız testi yalnız testlerde)
     demo/                    örnek portföy: kurgusal piyasa, geçmiş, ölçütler, yazma
     view/                    ekran modeli (saf): özet, varlıklar, geçmiş, grafik, analiz,
                              dollarView (aynı görünüm dolarla, 02 §20)
@@ -294,7 +292,7 @@ docs/                        dokümanlar ve önizleme görselleri
 | `price_sync` ✅ | asset_id, first_date, last_date, source, synced_at, error | Hangi tarih aralığının indirildiği; sadece eksik kısım istenir (şema 2) |
 | `watchlist` ✅ | asset_id, sort_order, group_id, added_at, added_price | İzleme listesi (şema 2, varsayılan 10 enstrüman). Şema 7: grubu, listeye eklendiği an (epoch ms) ve o anki fiyatı (grafikteki izleme işareti; sürüklenince güncellenir). Başlangıç listesinde boştur |
 | `watch_group` ✅ | id, name, sort_order, collapsed | İzleme listesinin başlıkları (şema 7). Grup silinince sembolleri grupsuz kalır |
-| `compare_asset` ✅ | asset_id, sort_order | Ya Olsaydı? ve Performans'a eklenen enstrümanlar (şema 7). Ölçüt gibi ilk kayıt gününden indirilir, dövizlisi günlük kurla TL'ye çevrilir |
+| `compare_asset` ✅ | asset_id, sort_order | Analiz › Karşılaştır'a eklenen enstrümanlar (şema 7). Ölçüt gibi ilk kayıt gününden indirilir, dövizlisi günlük kurla TL'ye çevrilir |
 | ~~`price_intraday`~~ | | Gerek kalmadı: 1G/1H çubukları bellekte kısa süre tutulur (§6.8) |
 | `corporate_action` ✅ | asset_id, date, type, value, source | Kaynağın bildirdiği bölünmeler (şema 2) |
 | `news` ✅ | id, source, title, link, published_at, label, disclosure, routine, also_in, read, fetched_at | Portföy haberleri: yalnızca başlık, kaynak, saat, bağlantı; 30 gün tutulur (şema 6, §6.10) |
@@ -424,22 +422,17 @@ bıraktıktan 0,6 sn sonra) iki kaynağa sorulur:
   Her ayın değişimi o ayın günlerine geometrik olarak yayılır. Henüz yayımlanmamış ayın günleri son seviyede
   sabit tutulur. Bu enstrümanın (`MACRO:CPI`) son 62 günü her yenilemede yeniden indirilir: ay başındaki yeni
   yayın, sabit tutulan günlerin yerine geçer. Tablo yoksa veya bir ay eksikse veri kabul edilmez.
-- **Mevduat:** Fiyat kaynağı yok. Kişinin Analiz › Ya Olsaydı'da girdiği yıllık net faizle (varsayılan %40)
+- **Mevduat:** Fiyat kaynağı yok. Kişinin Analiz › Karşılaştır'da girdiği yıllık net faizle (varsayılan %40)
   günlük bileşik seri olarak, portföy yüklenirken hesaplanır. Faiz değişince yeniden hesaplanır.
 
-### 6.6 Fama–French Faktörleri ve Bilim Verisi (11 Kasım 2026)
+### 6.6 Bilim Verisi (11 Kasım 2026; 23 Aralık 2026'da sadeleşti)
 
-- **Kaynak:** Kenneth R. French Data Library (`mba.tuck.dartmouth.edu`), herkese açık iki zip:
-  `F-F_Research_Data_5_Factors_2x3_daily_CSV.zip` ve `F-F_Momentum_Factor_daily_CSV.zip`. Telefon
-  dosyaları doğrudan indirir, `fflate` ile açar (`providers/french.ts`). Yüzde değerler ondalığa,
-  `YYYYMMDD` tarihler güne çevrilir; iki dosya ortak günlerde birleştirilir.
-- **Saklama:** Son 5 yıl, `price_daily` tablosunda `FACTOR:Mkt-RF`, `FACTOR:SMB`, … `FACTOR:RF`
-  kimlikleriyle (değer = o günün getirisi). İndirme durumu `price_sync`'te `FACTOR:FF` satırında.
-  Kütüphane ayda bir güncellendiği için haftada bir kontrol; hata olursa 6 saat sonra yeniden.
-- **Ne zaman:** Yalnızca Analiz › Dağılım açıldığında ve portföyde ABD hissesi varsa. Örnek
-  portföyde ve web önizlemesinde kurgusal faktörler kullanılır.
-- **Varlık geçmişi:** Risk ve faktör analizleri için fiyatlar ilk kayıttan geriye de indirilir:
-  her varlıkta bugünden 400 gün, ABD hisselerinde 1100 gün (`marketNeeds`). Ekranlar bu fiyatları
+- **Fama–French faktörleri kaldırıldı:** `providers/french.ts`, `service/factors.ts` ve faktör
+  ekranı silindi; `mba.tuck.dartmouth.edu` artık çağrılmıyor. Şema 8 göçü `price_daily` ve
+  `price_sync` tablolarındaki `FACTOR:%` satırlarını siler.
+- **Varlık geçmişi:** Risk ve davranış ölçüleri için fiyatlar ilk kayıttan geriye de indirilir:
+  her varlıkta bugünden 400 gün (`RISK_LOOKBACK_DAYS`, `marketNeeds`; ABD hisselerindeki 1100
+  günlük faktör penceresi kalktı). Ekranlar bu fiyatları
   `useAssetHistory` ile bir kez yükler (portföy görünümü başına önbellek).
 - **Plan ve hedefler:** Ayarlar deposunda portföy başına (`plans`, `goals`); yedek dosyasına
   hesaplama ayarlarıyla birlikte girer.

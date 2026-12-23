@@ -26,35 +26,11 @@ export const METRIC_INFO = {
     body: 'Paranın ne zaman girip çıktığını hesaba katar; cebine giren gerçek yıllık getiriyi gösterir. Yükselişten hemen önce çok para yatırdıysan XIRR, TWR’den yüksek; düşüşten önce yatırdıysan düşük çıkar. Excel’deki XIRR ile aynı sonucu verir.',
     formula: 'Σ akış ÷ (1 + r)^(gün ÷ 365) = 0 eşitliğini sağlayan r',
   },
-  alpha: {
-    title: 'Alpha · Riske göre fazla getiri',
-    short: 'Ölçütü riske göre ne kadar geçtin',
-    body: 'Aldığın piyasa riskine (beta) göre beklenen getirinin üzerinde ne kadar kazandığını gösterir. Pozitif alpha: seçimlerin ölçütü yendi. Negatif alpha: aynı riski bir endeks fonuyla alsaydın daha iyi olurdu.',
-    formula: 'α = Rp − [Rf + β × (Rm − Rf)]  (yıllık)\nRp: portföy, Rm: ölçüt, Rf: risksiz faiz',
-  },
-  beta: {
-    title: 'Beta · Piyasaya duyarlılık',
-    short: 'Ölçüt %1 oynarken sen ne kadar oynuyorsun',
-    body: 'Beta 1 ise portföyün ölçütle aynı oranda hareket eder; 0,5 ise yarısı kadar, 1,5 ise bir buçuk katı. Düşük beta, piyasa düşüşlerinde daha az etkilendiğin anlamına gelir.',
-    formula: 'β = kovaryans(portföy, ölçüt) ÷ varyans(ölçüt)\n(günlük getiriler)',
-  },
   volatility: {
     title: 'Volatilite · Dalgalanma',
     short: 'Getirilerin ne kadar inip çıktığı',
     body: 'Portföy değerinin ne kadar dalgalı olduğunu yıllık olarak gösterir. %20 volatilite, değerin bir yılda kabaca ±%20 aralığında oynayabileceği anlamına gelir.',
     formula: 'Günlük getirilerin standart sapması × √365',
-  },
-  sharpe: {
-    title: 'Sharpe oranı',
-    short: 'Alınan risk başına getiri',
-    body: 'Her birim dalgalanma için ne kadar getiri elde ettiğini ölçer. 1’in üzeri iyi, 2’nin üzeri çok iyi kabul edilir. Risksiz faiz Ayarlar > Hesaplama’dan girilir.',
-    formula: '(Yıllık getiri − risksiz faiz) ÷ volatilite',
-  },
-  sortino: {
-    title: 'Sortino oranı',
-    short: 'Yalnızca düşüş riskine göre getiri',
-    body: 'Sharpe gibidir ama sadece aşağı yönlü dalgalanmayı risk sayar. Yukarı sıçramalar cezalandırılmaz.',
-    formula: '(Yıllık getiri − risksiz faiz) ÷ aşağı yönlü sapma',
   },
   maxDrawdown: {
     title: 'Maksimum düşüş',
@@ -67,12 +43,6 @@ export const METRIC_INFO = {
     short: 'Yıllık volatiliteye göre risk sınıfı',
     body: 'Avrupa fon standardındaki ölçek kullanılır: 1 çok düşük, 7 çok yüksek risk. Portföyün volatilitesine göre otomatik belirlenir.',
     formula: '<%0,5 →1 · <%2 →2 · <%5 →3 · <%10 →4 · <%15 →5 · <%25 →6 · üstü →7',
-  },
-  excess: {
-    title: 'Fazla getiri',
-    short: 'Ölçüte göre fark (puan)',
-    body: 'Aynı dönemde portföyünün zaman ağırlıklı getirisi ile ölçütün getirisi arasındaki farktır. Riski hesaba katmaz; riske göre düzeltilmiş hali Alpha’dır.',
-    formula: 'TWR(portföy) − getiri(ölçüt)   (aynı dönem, puan)',
   },
   bestMonth: {
     title: 'En iyi ve en kötü ay',

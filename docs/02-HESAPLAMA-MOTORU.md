@@ -304,17 +304,12 @@ volatilite       = std(günlükGetiri) × √k
                    (yalnız hisse portföyünde piyasaların kapalı olduğu günler seriden çıkarılır)
 maksimumDüşüş    = max_t ( 1 − payDeğeri_t / max_{s≤t} payDeğeri_s )
 yıllıkGetiri     = (1 + TWR)^(365 / gün) − 1
-sharpe           = (yıllıkGetiri − risksizFaiz) / volatilite
-sortino          = (yıllıkGetiri − risksizFaiz) / aşağı yönlü sapma
-beta             = kov(r_portföy, r_BIST100) / var(r_BIST100)
-korelasyon       = kor(r_portföy, r_BIST100)
-alpha (Jensen)   = R_p − [R_f + β × (R_m − R_f)]          (yıllık)
-fazla getiri     = TWR_portföy − getiri_ölçüt               (aynı dönem)
 ```
 
-- **Risksiz faiz:** Kullanıcı ayarlardan girer (ör. güncel politika faizi veya mevduat oranı). Girilmediyse %0 kabul edilir ve bu durum ekranda belirtilir.
-- **Ölçüt:** Beta ve Alpha varsayılan olarak BIST 100'e göre hesaplanır, ayarlardan değiştirilebilir (S&P 500 TL, BIST 30 vb.).
-- **Alpha yorumu:** Pozitif alpha, portföyün aldığı piyasa riskine göre ölçütten fazla kazandırdığını gösterir. Örnek: β = 0,5 olan bir portföy, endeks %8 kazandığında riskine göre %4 beklenir. Portföy %11,5 kazandıysa alpha ≈ +%7,5'tir.
+- **23 Aralık 2026:** Sharpe, Sortino, Beta, korelasyon, Jensen alfası ve ölçüte göre fazla
+  getiri uygulamadan kaldırıldı (ekran, hesap ve testleriyle). Kişisel portföyün kısa ve
+  düzensiz geçmişinde güvenilir okunmuyorlardı; ölçütle karşılaştırma Analiz › Karşılaştır'da
+  aynı para akışlarıyla yapılır (§12). Risksiz faiz ayarı da bu yüzden kalktı.
 - **Risk Değeri (1–7):** Yıllık volatiliteye göre Avrupa UCITS fon standardındaki (SRRI) bantlarla hesaplanır.
 
 | Değer | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
@@ -560,39 +555,11 @@ Yıllık maliyet oranı  = (komisyonlar + hesap ücretleri) ÷ ortalama değer �
 
 Devir: %30 altı düşük, %30–%100 orta, üstü yüksek (kaba ölçek).
 
-### 16.3 Beceri mi, Şans mı?
+### 16.3–16.4 Beceri mi Şans mı?, Portföy Sağlığı (kaldırıldı)
 
-Günlük portföy getirileri rₜ, risksiz faizin günlük karşılığı r_f = (1+R_f)^(1/365) − 1,
-fazla getiri xₜ = rₜ − r_f. En az 20 getiri gerekir.
-
-```
-SR  = ortalama(x) ÷ std(x)                     (günlük Sharpe)
-γ₃  = çarpıklık, γ₄ = basıklık (normal dağılımda 3)
-PSR = Φ( SR · √(n−1) ÷ √(1 − γ₃·SR + (γ₄−1)/4 · SR²) )
-MinTRL = 1 + (1 − γ₃·SR + (γ₄−1)/4 · SR²) · (z₀.₉₅ ÷ SR)²   (gün; SR > 0 ise)
-```
-
-(Bailey ve López de Prado 2012.) Alpha: xₜ'nin BIST 100 fazla getirisine EKK regresyonu
-(xₜ = α + β·bₜ + εₜ); yıllık alpha = α·365, t = α ÷ SE(α), “alpha > 0 olasılığı” = Φ(t)
-(normal yaklaşım). t, √n ile büyüdüğü için kanıt süresi ≈ (1,96 · SE(α)·√n ÷ α)² gün.
-Okuma: PSR ≥ %95 ve (t yoksa veya t ≥ 1,96) → “şansla açıklanamayacak kadar güçlü”; PSR ≤ %50 ve
-t ≤ 0 → “karşılığı görülmüyor”; aksi “henüz ayırmak mümkün değil”.
-
-### 16.4 Portföy Sağlığı
-
-Bugünkü pozisyonlar ve ağırlıkları (wᵢ = değer ÷ toplam, nakit dahil toplam; nakit risksiz),
-son 365 takvim gününde tüm pozisyonların ortak günlük TL getirileri (en az 30 gün).
-
-```
-Σ      = kovaryans matrisi × 365
-σₚ²    = wᵀ Σ w
-Riske katkıᵢ = wᵢ · (Σw)ᵢ ÷ σₚ²                 (toplamı 1)
-Çeşitlendirme oranı = Σ wᵢσᵢ ÷ σₚ              (1 = fayda yok)
-Etkin pozisyon      = 1 ÷ Σ (wᵢ / Σw)²
-Riski taşıyan       = 1 ÷ Σ (riske katkıᵢ)²
-```
-
-Korelasyon matrisi en büyük 8 pozisyon için gösterilir.
+23 Aralık 2026'da kaldırıldı: olasılıksal Sharpe (PSR), MinTRL, alpha t istatistiği, riske
+katkı, çeşitlendirme oranı ve korelasyon matrisi. Bölüm numaraları eski bağlantılar
+bozulmasın diye korunuyor.
 
 ### 16.5 Yatırım Planı ve Yeniden Dengeleme
 
@@ -627,18 +594,10 @@ Her senaryoda bitiş değeri doğrusal yazılır: `a = başlangıç · Πgₖ`, 
 (karşılaştırma: dünya hisseleri 1900–2024 reel %5,2, tahviller %1,7; Dimson, Marsh, Staunton).
 Vergi, komisyon ve kur farkı dahil değildir.
 
-### 16.7 Faktör Analizi (Fama–French 5 + Momentum)
+### 16.7 Faktör Analizi (kaldırıldı)
 
-Kenneth French veri kütüphanesinden günlük faktörler (yüzde → ondalık). ABD pozisyonlarının
-bugünkü ağırlıklarıyla dolar getirisi (önceki faktör gününden), risksiz faiz düşülerek:
-
-```
-r − RF = α + β₁(Mkt−RF) + β₂SMB + β₃HML + β₄RMW + β₅CMA + β₆MOM + ε     (EKK)
-```
-
-En az 60 ortak işlem günü. |t| ≥ 2 olan yüklemeler “belirgin” sayılır; yıllık alpha = α·252.
-Örnek portföyde ve web önizlemesinde fiyatlar kurgusal olduğu için faktörler de kurgusaldır
-(`demoFactors`).
+23 Aralık 2026'da kaldırıldı. Kenneth French kütüphanesinden faktör indirme de durdu;
+telefonda kalan `FACTOR:*` satırları şema 8 göçüyle silinir.
 
 ## 17. BES ve TEFAS Fonları (20 Aralık 2026)
 

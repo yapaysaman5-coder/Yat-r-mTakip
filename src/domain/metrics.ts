@@ -110,58 +110,6 @@ export function maxDrawdown(series: number[]): number {
   return worst;
 }
 
-export function sharpe(annualReturn: number, riskFree: number, annualVol: number): number {
-  return annualVol === 0 ? 0 : (annualReturn - riskFree) / annualVol;
-}
-
-/** Sortino ratio: like Sharpe but only penalises downside deviation. */
-export function sortino(
-  returns: number[],
-  annualReturn: number,
-  riskFree: number,
-  periodsPerYear: number,
-): number {
-  const downside = returns.map((r) => Math.min(0, r));
-  const dd = Math.sqrt(downside.reduce((s, r) => s + r * r, 0) / Math.max(1, returns.length));
-  const annualDd = dd * Math.sqrt(periodsPerYear);
-  return annualDd === 0 ? 0 : (annualReturn - riskFree) / annualDd;
-}
-
-function covariance(a: number[], b: number[]): number {
-  const n = Math.min(a.length, b.length);
-  if (n < 2) return 0;
-  const ma = mean(a.slice(0, n));
-  const mb = mean(b.slice(0, n));
-  let s = 0;
-  for (let i = 0; i < n; i++) s += (a[i] - ma) * (b[i] - mb);
-  return s / (n - 1);
-}
-
-/** Sensitivity of the portfolio to the benchmark: cov(rp, rm) / var(rm). */
-export function beta(portfolio: number[], benchmark: number[]): number {
-  const v = covariance(benchmark, benchmark);
-  return v === 0 ? 0 : covariance(portfolio, benchmark) / v;
-}
-
-export function correlation(a: number[], b: number[]): number {
-  const sa = stdev(a);
-  const sb = stdev(b);
-  return sa === 0 || sb === 0 ? 0 : covariance(a, b) / (sa * sb);
-}
-
-/**
- * Jensen's alpha (annual): the return above what the portfolio's market risk (beta)
- * alone would have earned. α = Rp − [Rf + β·(Rm − Rf)].
- */
-export function jensenAlpha(
-  portfolioAnnual: number,
-  benchmarkAnnual: number,
-  betaValue: number,
-  riskFree: number,
-): number {
-  return portfolioAnnual - (riskFree + betaValue * (benchmarkAnnual - riskFree));
-}
-
 /** Risk level 1–7 from annual volatility (UCITS SRRI bands). */
 export function riskLevel(annualVol: number): number {
   const bands = [0.005, 0.02, 0.05, 0.1, 0.15, 0.25];

@@ -264,7 +264,7 @@ export async function deleteWatchGroup(db: SqlExecutor, id: string): Promise<voi
   await db.run('DELETE FROM watch_group WHERE id = ?', [id]);
 }
 
-// ── Comparisons (Ya Olsaydı?, Performans) ────────────────────────────────────
+// ── Comparisons (Analiz › Karşılaştır) ────────────────────────────────────
 
 /** Instruments the person added to the comparisons, beside the fixed benchmarks. */
 export async function loadCompareAssets(db: SqlExecutor): Promise<string[]> {

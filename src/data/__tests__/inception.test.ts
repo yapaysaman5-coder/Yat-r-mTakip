@@ -108,14 +108,7 @@ describe('returns since the first record include the first day', () => {
     expect(m.xirr).toBeNull();
     // All the money came in on the first day: money-weighted = time-weighted = %10.
     expect(m.mwr).toBeCloseTo(0.1, 6);
-    expect([m.volatility, m.sharpe, m.sortino, m.riskLevel, m.beta, m.alpha]).toEqual([
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-    ]);
+    expect([m.volatility, m.riskLevel]).toEqual([null, null]);
   });
 
   it('short periods: today (from yesterday’s close) and the last week, money in removed', async () => {

@@ -181,7 +181,7 @@ export function useDisplayView(): PortfolioView {
 /** Analiz figures for the active portfolio (TL, money in/out), computed once per loaded view. */
 const analysisCache = new WeakMap<PortfolioView, Map<string, AnalysisView>>();
 function analysisFor(view: PortfolioView, options: AnalysisOptions): AnalysisView {
-  const key = `${options.currency}:${options.basis}:${options.riskFree ?? 0}`;
+  const key = `${options.currency}:${options.basis}`;
   let byKey = analysisCache.get(view);
   if (!byKey) analysisCache.set(view, (byKey = new Map()));
   let a = byKey.get(key);
@@ -193,15 +193,13 @@ function analysisFor(view: PortfolioView, options: AnalysisOptions): AnalysisVie
 }
 
 export function useAnalysis(): AnalysisView {
-  const riskFree = useSettings((s) => s.riskFree);
-  return analysisFor(usePortfolioView(), { ...DEFAULT_ANALYSIS, riskFree });
+  return analysisFor(usePortfolioView(), DEFAULT_ANALYSIS);
 }
 
-/** "Ya Olsaydı?" with the person's choices (TL/USD, money in/out or buys/sells). */
+/** "Karşılaştır" with the person's choices (TL/USD, money in/out or buys/sells). */
 export function useWhatIfAnalysis(): AnalysisView {
   const view = usePortfolioView();
   const currency = useSettings((s) => s.whatIfCurrency);
   const basis = useSettings((s) => s.whatIfBasis);
-  const riskFree = useSettings((s) => s.riskFree);
-  return analysisFor(view, { currency, basis, riskFree });
+  return analysisFor(view, { currency, basis });
 }

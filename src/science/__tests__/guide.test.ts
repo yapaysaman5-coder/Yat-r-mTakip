@@ -45,7 +45,7 @@ describe('Bilim Rehberi', () => {
         used.add(m[1]);
       }
     }
-    expect(used.size).toBeGreaterThan(10);
+    expect(used.size).toBeGreaterThan(5);
     for (const id of used) expect(guideEntry(id)).toBeDefined();
   });
 

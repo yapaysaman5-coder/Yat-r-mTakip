@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import type { AnalysisPeriod, AnalysisView, ComparedSeries } from '@/data/view/analysisView';
-import { periodReturn } from '@/data/view/analysisView';
+import type { AnalysisView, ComparedSeries, PeriodChoice } from '@/data/view/analysisView';
+import { periodBounds, periodReturn } from '@/data/view/analysisView';
 import { drawdownSeries } from '@/data/view/insightsView';
 import { stepReturns, volatility } from '@/domain';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -9,6 +9,8 @@ import { radius, space } from '@/theme/tokens';
 import { Money, Sheet, Text } from '@/ui';
 import { PriceChart } from '@/ui/charts/PriceChart';
 import { formatMoney, formatPercent } from '@/utils/format';
+
+import { periodLabel } from './Compare';
 
 /**
  * One comparison in detail: what the same money would be worth there today, against the
@@ -22,7 +24,7 @@ export function BenchmarkSheet({
 }: {
   series: ComparedSeries | null;
   analysis: AnalysisView;
-  period: AnalysisPeriod;
+  period: PeriodChoice;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -30,7 +32,8 @@ export function BenchmarkSheet({
   const ccy = analysis.options.currency;
   const last = analysis.dates.length - 1;
   const me = analysis.series[0];
-  const start = analysis.periodStart[period];
+  const { start, inception } = periodBounds(analysis, period);
+  const label = periodLabel(period);
   const value = series.values[last];
   const invested = analysis.netInvested[last];
   const prices = series.prices.slice(start);
@@ -45,14 +48,14 @@ export function BenchmarkSheet({
       value >= invested ? 'up' : 'down',
     ],
     [
-      `Getiri (${period}, zaman ağırlıklı)`,
-      formatPercent(periodReturn(series, start, analysis.periodInception[period]), {
+      `Getiri (${label}, zaman ağırlıklı)`,
+      formatPercent(periodReturn(series, start, inception), {
         decimals: 1,
         sign: 'always',
       }),
-      periodReturn(series, start, analysis.periodInception[period]) >= 0 ? 'up' : 'down',
+      periodReturn(series, start, inception) >= 0 ? 'up' : 'down',
     ],
-    [`En büyük düşüş (${period})`, formatPercent(dd, { decimals: 1 }), 'down'],
+    [`En büyük düşüş (${label})`, formatPercent(dd, { decimals: 1 }), 'down'],
   ];
   if (vol !== null) rows.push(['Yıllık oynaklık', formatPercent(vol, { decimals: 1 }), 'primary']);
 

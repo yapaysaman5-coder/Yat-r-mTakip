@@ -331,6 +331,27 @@ Araştırma: [01-ana-ekran-grafigi.md](arastirma/01-ana-ekran-grafigi.md). Tamam
 - [x] Performans: dönemsel getiri tablosu yerine karşılaştırmalı trend grafiği (12 ölçüt + eklenenler, açılır panel, dönem ve tarih seçimi, getiri ve fark)
 - [x] İzleme listesinde sürükle-bırak: semboller (gruplar arasında da) ve gruplar bütün olarak; kenarda otomatik kaydırma
 
+## Sadeleştirme ve Eksikler (23 Aralık 2026 →)
+
+Kullanıcıyla yapılan A'dan Z'ye değerlendirmeden çıkan sıra:
+
+1. [x] **Sadeleştirme:** Karnede Alpha kalktı (Bugün, TWR, XIRR kaldı). Beta, Sharpe, Sortino,
+   fazla getiri, "Beceri mi şans mı?", portföy sağlığı, korelasyon ve faktör analizi silindi
+   (Fama–French indirmesi ve `fflate` bağımlılığı dahil; şema 8 eski faktör satırlarını siler).
+   Ya Olsaydı? ile Performans karşılaştırması tek **Karşılaştır** bölümünde birleşti (tek dönem,
+   ₺ Değer · % Getiri). Fon (Hesabım) sayfası kalktı: Maliyet görünümü Portföy listesine
+   **Değer · Maliyet** düğmesiyle, risk seviyesi Performans'a, yatırım planı ve yoğunlaşma
+   Dağılım'a taşındı. Ayarlar'dan Tasarım vitrini, Hız testi, "Sonraki sürümler" ve risksiz
+   faiz kalktı. Grafik olduğu gibi kaldı.
+2. [ ] Alarm ve bildirimler (fiyat seviyesi, günlük % hareket, KAP, kapanış özeti, grafikte alarm çizgisi)
+3. [ ] Otomatik yedek (Android yedeği + haftalık dosya + hatırlatma) ve veritabanı şifreleme
+4. [ ] Temettü önerisi ("kaydedilsin mi?") ve KAP kâr payı takvimi
+5. [ ] Yeni varlık türleri: vadeli mevduat, fiziki altın, tahvil/bono/eurobond, diğer varlık (toplam servet)
+6. [ ] İşlemleri içe aktarma (genel Excel/CSV şablonu)
+7. [ ] Yıllık vergi raporu (ABD hisse kazancı endeksleme ve kur kuralı, yabancı temettü)
+8. [ ] Android ana ekran widget'ı
+9. [ ] Davranış ve Bilim Rehberi'nin sadeleşmesi, ardından yeni toptan değerlendirme
+
 ## Faz 11: Yayına Hazırlık
 
 - [ ] Uygulama adı, ikon, açılış ekranı

@@ -2,42 +2,32 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   BarChart3,
   BookOpen,
-  ChartPie,
-  ChartSpline,
   ChevronDown,
   ChevronRight,
-  Search,
+  ChevronUp,
+  Plus,
   Sparkles,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Allocation } from '@/components/analysis/Allocation';
 import { Behavior } from '@/components/analysis/Behavior';
 import { BenchmarkSheet } from '@/components/analysis/BenchmarkSheet';
-import { CompareSearchSheet, periodLabel, PeriodPicker } from '@/components/analysis/Compare';
-import {
-  AssetResultsCard,
-  ConcentrationCard,
-  DrawdownCard,
-} from '@/components/analysis/PerformanceExtras';
-import { PerformanceCompare } from '@/components/analysis/PerformanceCompare';
-import { SkillCard } from '@/components/analysis/ScienceCards';
+import { CompareSearchSheet, periodLabel, PeriodChips } from '@/components/analysis/Compare';
+import { AssetResultsCard, DrawdownCard } from '@/components/analysis/PerformanceExtras';
 import { WhatIfOptions } from '@/components/analysis/WhatIfOptions';
 import { MonthSheet } from '@/components/history/Statement';
 import { MetricInfoSheet, MetricTile } from '@/components/MetricTile';
 import type { MetricKey } from '@/components/metricInfo';
 import { EmptyPortfolio } from '@/components/EmptyPortfolio';
-import { AccountView } from '@/components/fund/Account';
-import { PageSwitch } from '@/components/PageSwitch';
 import { PreviewNote } from '@/components/PreviewNote';
 import {
   ALL_TIME,
-  ANALYSIS_PERIODS,
   MIN_RISK_DAYS,
   periodBounds,
   periodGain,
-  type AnalysisPeriod,
+  returnPath,
   type PeriodChoice,
   type ComparedSeries,
   type MonthReturn,
@@ -45,9 +35,10 @@ import {
 import { buildStatement, type MonthStatement } from '@/data/view/historyView';
 import { useMarketStore } from '@/state/market';
 import { useAnalysis, usePortfolioView, useWhatIfAnalysis } from '@/state/portfolio';
+import { useSettings } from '@/state/settings';
 import { seriesColor } from '@/theme/chartColors';
 import { useTheme } from '@/theme/ThemeProvider';
-import { GUTTER, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import {
   Card,
   ChangeBadge,
@@ -59,6 +50,7 @@ import {
   Screen,
   SectionHeader,
   SegmentedControl,
+  TabHeader,
   Text,
   toast,
 } from '@/ui';
@@ -71,59 +63,50 @@ import {
   formatPercent,
   MONTHS_TR,
   sinceDate,
-  upperTR,
 } from '@/utils/format';
 
 type Section = 'whatif' | 'performance' | 'allocation' | 'davranis';
 const SECTIONS: Section[] = ['whatif', 'performance', 'allocation', 'davranis'];
 type Mode = 'value' | 'percent';
 
-const BENCHMARK_NAME = 'BIST 100';
-const RANGES: AnalysisPeriod[] = ANALYSIS_PERIODS;
+/** Lines beside the portfolio on the chart at once (more cannot be told apart). */
 const MAX_SERIES = 6;
 const MEDALS = ['🥇', '🥈', '🥉'];
-const CONTEXT = `Ölçüt: ${BENCHMARK_NAME} · Risksiz faiz: %0 (Ayarlar › Hesaplama’dan girilecek)`;
 
 const pct = (r: number | null, decimals = 1) =>
   r === null ? '—' : formatPercent(r, { decimals, sign: 'always' });
+/** A difference in percentage points ("+2,4 p"). */
+const points = (r: number | null, unit: string) =>
+  r === null
+    ? '—'
+    : `${formatNumber(r * 100, { minDecimals: 1, maxDecimals: 1, sign: 'always' })}${unit}`;
 /** Values that round to zero on screen get no colour. */
 const tone = (r: number | null) =>
   r === null || Math.abs(r) < 0.00005 ? 'primary' : r > 0 ? 'up' : 'down';
-const dec2 = (n: number | null) =>
-  n === null ? '—' : formatNumber(n, { minDecimals: 2, maxDecimals: 2 });
-
-type Page = 'analiz' | 'fon';
 
 /**
- * Analiz and Fon on one tab: two big titles at the top switch between them (the tab bar's old
- * Fon place went to İzleme). Links: `?ekran=fon`, `?bolum=davranis`.
+ * Analiz (docs/01-PROJE-DOKUMANI.md §6.7): the scorecard, then Karşılaştır, Performans,
+ * Dağılım and Davranış. Links: `?bolum=davranis`.
  */
 export default function AnalysisScreen() {
   const router = useRouter();
-  const { bolum, ekran } = useLocalSearchParams<{ bolum?: string; ekran?: string }>();
+  const { bolum } = useLocalSearchParams<{ bolum?: string }>();
   const fromLink = (b?: string) =>
     b && (SECTIONS as string[]).includes(b) ? (b as Section) : null;
-  const [page, setPage] = useState<Page>(ekran === 'fon' ? 'fon' : 'analiz');
   const [section, setSection] = useState<Section>(fromLink(bolum) ?? 'whatif');
   // Links from the science guide open a section ("?bolum=davranis").
-  const [linked, setLinked] = useState(`${bolum}|${ekran}`);
-  if (`${bolum}|${ekran}` !== linked) {
-    setLinked(`${bolum}|${ekran}`);
+  const [linked, setLinked] = useState(bolum);
+  if (bolum !== linked) {
+    setLinked(bolum);
     const s = fromLink(bolum);
-    if (s) {
-      setSection(s);
-      setPage('analiz');
-    }
-    if (ekran === 'fon') setPage('fon');
+    if (s) setSection(s);
   }
   const [info, setInfo] = useState<{ key: MetricKey; value: string } | null>(null);
   const open = (key: MetricKey, value: string) => setInfo({ key, value });
   const view = usePortfolioView();
   const header = (
-    <PageSwitchHeader
-      page={page}
-      onChange={setPage}
-      subtitle={page === 'fon' ? upperTR(view.portfolio.name) : undefined}
+    <TabHeader
+      title="Analiz"
       right={
         <IconButton
           icon={BookOpen}
@@ -134,18 +117,10 @@ export default function AnalysisScreen() {
     />
   );
 
-  if (page === 'fon') {
-    return (
-      <Screen withTabBar header={header}>
-        <AccountView />
-      </Screen>
-    );
-  }
-
   if (view.empty) {
     return (
       <Screen withTabBar header={header}>
-        <EmptyPortfolio message="Performans ve “Ya Olsaydı?” hesapları ilk kayıtlarınla başlar." />
+        <EmptyPortfolio message="Karşılaştırma ve performans hesapları ilk kayıtlarınla başlar." />
       </Screen>
     );
   }
@@ -158,7 +133,7 @@ export default function AnalysisScreen() {
         value={section}
         onChange={setSection}
         options={[
-          { key: 'whatif', label: 'Ya Olsaydı?' },
+          { key: 'whatif', label: 'Karşılaştır' },
           { key: 'performance', label: 'Performans' },
           { key: 'allocation', label: 'Dağılım' },
           { key: 'davranis', label: 'Davranış' },
@@ -171,50 +146,9 @@ export default function AnalysisScreen() {
       <MetricInfoSheet
         metric={info?.key ?? null}
         value={info?.value}
-        context={
-          info && ['alpha', 'beta', 'sharpe', 'sortino', 'excess'].includes(info.key)
-            ? CONTEXT
-            : undefined
-        }
         onClose={() => setInfo(null)}
       />
     </Screen>
-  );
-}
-
-/** "Analiz | Fon": the page switch as two big buttons, the chosen one filled. */
-function PageSwitchHeader({
-  page,
-  onChange,
-  subtitle,
-  right,
-}: {
-  page: Page;
-  onChange: (p: Page) => void;
-  subtitle?: string;
-  right?: ReactNode;
-}) {
-  return (
-    <View style={{ paddingHorizontal: GUTTER, paddingTop: space.md, paddingBottom: space.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <View style={{ flex: 1 }}>
-          <PageSwitch
-            value={page}
-            onChange={onChange}
-            options={[
-              { key: 'analiz', label: 'Analiz', icon: ChartSpline },
-              { key: 'fon', label: 'Fon', icon: ChartPie },
-            ]}
-          />
-        </View>
-        {right}
-      </View>
-      {subtitle ? (
-        <Text variant="overline" tone="tertiary" style={{ marginTop: space.sm, marginLeft: 4 }}>
-          {subtitle}
-        </Text>
-      ) : null}
-    </View>
   );
 }
 
@@ -245,6 +179,7 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
           tone={tone(summary.dailyChangeRatio)}
           sub={formatMoney(summary.dailyChange, { sign: 'always', decimals: 0 })}
           onPress={() => onInfo('today', today)}
+          basis="30%"
         />
         <MetricTile
           label="TWR"
@@ -255,9 +190,10 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
               ? 'en az 2 gün gerekir'
               : m.twrAnnual !== null
                 ? `yıllık ${pct(m.twrAnnual)}`
-                : `${m.days} gün · yıllık oran 1 yılda`
+                : `${m.days} gün · yıllık 1 yılda`
           }
           onPress={() => onInfo('twr', pct(m?.twr ?? null))}
+          basis="30%"
         />
         {m && !m.annualized ? (
           <MetricTile
@@ -266,29 +202,18 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
             tone={tone(m.mwr)}
             sub="dönem · XIRR 1 yılda"
             onPress={() => onInfo('xirr', pct(m.mwr))}
+            basis="30%"
           />
         ) : (
           <MetricTile
             label="XIRR (yıllık)"
             value={pct(m?.xirr ?? null)}
             tone={tone(m?.xirr ?? null)}
-            sub="nakit akışına göre"
+            sub="para akışıyla"
             onPress={() => onInfo('xirr', pct(m?.xirr ?? null))}
+            basis="30%"
           />
         )}
-        <MetricTile
-          label={m && !m.annualized ? 'Alpha (dönem)' : 'Alpha (yıllık)'}
-          value={pct(m?.alpha ?? null)}
-          tone={tone(m?.alpha ?? null)}
-          sub={
-            m?.beta != null
-              ? `${BENCHMARK_NAME} · β ${dec2(m.beta)}`
-              : m && m.days < MIN_RISK_DAYS + 1
-                ? `en az ${MIN_RISK_DAYS} gün gerekir`
-                : 'ölçüt fiyatı bekleniyor'
-          }
-          onPress={() => onInfo('alpha', pct(m?.alpha ?? null))}
-        />
       </View>
     </Card>
   );
@@ -325,47 +250,48 @@ function WhatIfBody() {
   const BENCHMARKS = analysis.series;
   const VALUES = Object.fromEntries(BENCHMARKS.map((b) => [b.key, b.values]));
   const NET_INVESTED = analysis.netInvested;
-  const [range, setRange] = useState<AnalysisPeriod>('Tümü');
-  const [league, setLeague] = useState<PeriodChoice>(ALL_TIME);
+  // One period for the chart, the league and the summary: a template or a chosen day.
+  const [period, setPeriod] = useState<PeriodChoice>(ALL_TIME);
   const [leagueOpen, setLeagueOpen] = useState(true);
   const [adding, setAdding] = useState(false);
   const [mode, setMode] = useState<Mode>('value');
-  const [visible, setVisible] = useState<string[]>(
-    ['me', 'xu100', 'gold', 'spx', 'usd'].filter((k) => k in VALUES),
-  );
+  const chosen = useSettings((s) => s.perfCompare);
+  const setChosen = useSettings((s) => s.setPerfCompare);
+  const panelOpen = useSettings((s) => s.perfPanelOpen);
+  const setPanelOpen = useSettings((s) => s.setPerfPanelOpen);
 
-  const start = analysis.periodStart[range];
-  const dates = analysis.dates.slice(start);
+  const others = BENCHMARKS.filter((b) => b.key !== 'me');
+  const picked = others.filter((o) => chosen.includes(o.key));
+  const colorOf = (key: string) => seriesColor(key, dark, colors.accent);
   const toggle = (key: string) => {
-    if (key === 'me') return;
-    if (visible.includes(key)) setVisible(visible.filter((k) => k !== key));
-    else if (visible.length >= MAX_SERIES)
-      toast.show({ message: `Aynı anda en fazla ${MAX_SERIES} seri` });
-    else setVisible([...visible, key]);
+    if (chosen.includes(key)) setChosen(chosen.filter((k) => k !== key));
+    else if (picked.length >= MAX_SERIES)
+      toast.show({ message: `Aynı anda en fazla ${MAX_SERIES} karşılaştırma` });
+    else setChosen([...chosen, key]);
   };
 
-  const series = BENCHMARKS.filter((b) => visible.includes(b.key)).map((b) => ({
+  const last = analysis.dates.length - 1;
+  const { start, inception } = periodBounds(analysis, period);
+  const dates = analysis.dates.slice(start);
+  const shown = BENCHMARKS.filter((b) => b.key === 'me' || chosen.includes(b.key));
+  // % Getiri: the portfolio's time-weighted return against each one's price change from the
+  // same day (money in and out does not move it).
+  const paths = new Map(shown.map((b) => [b.key, returnPath(b, start, inception)]));
+  const endOf = (key: string) => paths.get(key)?.at(-1) ?? 0;
+  const series = shown.map((b) => ({
     key: b.key,
     name: b.name,
-    color: seriesColor(b.key, dark, colors.accent),
+    color: colorOf(b.key),
     emphasis: b.key === 'me',
-    values:
-      mode === 'value'
-        ? VALUES[b.key].slice(start)
-        : rebasePercent(VALUES[b.key], NET_INVESTED, start, analysis.periodInception[range]),
+    values: mode === 'value' ? VALUES[b.key].slice(start) : (paths.get(b.key) ?? []),
   }));
+  const returnRows = [...shown].sort((a, b) => endOf(b.key) - endOf(a.key));
 
-  const last = analysis.dates.length - 1;
-  // The league has its own period (a template or a chosen day): today's value for the whole
-  // history, else what each option earned in the period (money put in or taken out removed).
-  const bounds = periodBounds(analysis, league);
-  const lstart = bounds.start;
-  const inception = bounds.inception;
-  const whole = league.kind === 'preset' ? league.period === 'Tümü' : inception;
-  const lname = periodLabel(league);
-  const gain = (key: string) => periodGain(VALUES[key], NET_INVESTED, lstart, inception);
-  const periodPct = (key: string) =>
-    rebasePercent(VALUES[key], NET_INVESTED, lstart, inception).at(-1) ?? 0;
+  // The league: today's value for the whole history, else what each option earned in the
+  // period (money put in or taken out removed).
+  const whole = period.kind === 'preset' ? period.period === 'Tümü' : inception;
+  const lname = periodLabel(period);
+  const gain = (key: string) => periodGain(VALUES[key], NET_INVESTED, start, inception);
   const score = (key: string) => (whole ? VALUES[key][last] : gain(key));
   const me = score('me');
   const ranked = [...BENCHMARKS].sort((a, b) => score(b.key) - score(a.key));
@@ -376,48 +302,106 @@ function WhatIfBody() {
   // Real return only makes sense against TL inflation.
   const realReturn =
     VALUES.cpi && ccy === 'TRY' && whole ? VALUES.me[last] / VALUES.cpi[last] - 1 : null;
+  const periodPct = (key: string) =>
+    rebasePercent(VALUES[key], NET_INVESTED, start, inception).at(-1) ?? 0;
+  const Chevron = panelOpen ? ChevronUp : ChevronDown;
 
   return (
     <View style={{ gap: space.lg }}>
       <Card padding={0} style={{ paddingVertical: space.lg }}>
-        <View style={{ paddingHorizontal: space.lg, gap: space.xs }}>
+        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
           <Text variant="title3">Aynı parayı başka yere yatırsaydın?</Text>
-        </View>
-        <View style={{ paddingHorizontal: space.lg, marginTop: space.md }}>
           <WhatIfOptions analysis={analysis} />
-        </View>
 
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: space.lg,
-            marginTop: space.lg,
-            gap: space.sm,
-          }}>
-          <View style={{ flexDirection: 'row', gap: 2, flexShrink: 1, flexWrap: 'wrap' }}>
-            {RANGES.map((r) => (
-              <Chip
-                key={r}
-                label={r}
-                size="sm"
-                selected={r === range}
-                onPress={() => setRange(r)}
-              />
-            ))}
+          {/* What to compare with: every benchmark and the added instruments. */}
+          <View style={{ borderRadius: radius.md, backgroundColor: colors.surfaceAlt }}>
+            <PressableScale
+              onPress={() => setPanelOpen(!panelOpen)}
+              haptic="selection"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: panelOpen }}
+              accessibilityLabel={`Karşılaştırılanlar: ${picked.map((p) => p.name).join(', ') || 'yok'}. Değiştir`}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.sm,
+                paddingVertical: space.sm,
+                paddingHorizontal: space.md,
+              }}>
+              <Text variant="overline" tone="tertiary">
+                GRAFİKTE
+              </Text>
+              <View style={{ flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                {picked.map((p) => (
+                  <View
+                    key={p.key}
+                    style={{
+                      width: 9,
+                      height: 9,
+                      borderRadius: 5,
+                      backgroundColor: colorOf(p.key),
+                    }}
+                  />
+                ))}
+                <Text
+                  variant="footnote"
+                  tone="secondary"
+                  numberOfLines={1}
+                  style={{ flexShrink: 1 }}>
+                  {picked.length ? `${picked.length} seçili` : 'Ölçüt seç'}
+                </Text>
+              </View>
+              <Text variant="caption" tone="tertiary">
+                {others.length} seçenek
+              </Text>
+              <Chevron size={18} color={colors.textTertiary} strokeWidth={2.4} />
+            </PressableScale>
+            {panelOpen ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: space.xs + 2,
+                  paddingHorizontal: space.md,
+                  paddingBottom: space.md,
+                }}>
+                {others.map((o) => (
+                  <Chip
+                    key={o.key}
+                    size="sm"
+                    label={o.name}
+                    dotColor={colorOf(o.key)}
+                    selected={chosen.includes(o.key)}
+                    onPress={() => toggle(o.key)}
+                  />
+                ))}
+                <Chip
+                  size="sm"
+                  icon={Plus}
+                  label="Enstrüman ekle"
+                  onPress={() => setAdding(true)}
+                  accessibilityLabel="Karşılaştırmaya enstrüman ekle"
+                />
+              </View>
+            ) : null}
           </View>
+
+          <PeriodChips
+            value={period}
+            onChange={setPeriod}
+            min={analysis.dates[0]}
+            max={analysis.dates[last]}
+          />
+          <SegmentedControl
+            size="sm"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { key: 'value', label: `${sym} Değer` },
+              { key: 'percent', label: '% Getiri' },
+            ]}
+          />
         </View>
-        <SegmentedControl
-          size="sm"
-          value={mode}
-          onChange={setMode}
-          style={{ marginHorizontal: space.lg, marginTop: space.md }}
-          options={[
-            { key: 'value', label: `${sym} Değer` },
-            { key: 'percent', label: '% Getiri' },
-          ]}
-        />
 
         <View style={{ paddingLeft: space.lg, paddingRight: space.sm, marginTop: space.lg }}>
           <ComparisonChart
@@ -443,103 +427,119 @@ function WhatIfBody() {
           />
         </View>
 
-        <View style={{ paddingHorizontal: space.lg, marginTop: space.sm, gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {mode === 'value' ? (
-              <>
-                <View
-                  style={{
-                    width: 16,
-                    height: 0,
-                    borderTopWidth: 1.5,
-                    borderStyle: 'dashed',
-                    borderColor: colors.textTertiary,
-                  }}
-                />
-                <Text variant="caption" tone="tertiary">
-                  Net yatırılan para
-                </Text>
-                <Text variant="caption" tone="tertiary">
-                  ·
-                </Text>
-              </>
-            ) : null}
-            <Text variant="caption" tone="tertiary" style={{ flex: 1 }}>
-              Değerleri görmek için grafiğe dokunup kaydır
-            </Text>
-          </View>
-          <Text variant="overline" tone="tertiary">
-            GRAFİKTE GÖSTER
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 }}>
-            {BENCHMARKS.map((b) => (
-              <Chip
-                key={b.key}
-                label={b.name}
-                size="sm"
-                dotColor={seriesColor(b.key, dark, colors.accent)}
-                selected={visible.includes(b.key)}
-                onPress={() => toggle(b.key)}
+        <View style={{ paddingHorizontal: space.lg, marginTop: space.sm, gap: space.xs }}>
+          {mode === 'value' ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <View
+                style={{
+                  width: 16,
+                  height: 0,
+                  borderTopWidth: 1.5,
+                  borderStyle: 'dashed',
+                  borderColor: colors.textTertiary,
+                }}
               />
-            ))}
-          </View>
+              <Text variant="caption" tone="tertiary" style={{ flex: 1 }}>
+                Net yatırılan para · her seçeneğe aynı günlerde aynı tutarlar yatırılmış sayılır
+              </Text>
+            </View>
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', paddingVertical: space.xs }}>
+                <Text variant="overline" tone="tertiary" style={{ flex: 1 }} numberOfLines={1}>
+                  {lname.toLocaleUpperCase('tr')}
+                </Text>
+                <Text variant="overline" tone="tertiary" align="right" style={{ width: 76 }}>
+                  GETİRİ
+                </Text>
+                <Text variant="overline" tone="tertiary" align="right" style={{ width: 76 }}>
+                  FARK
+                </Text>
+              </View>
+              {returnRows.map((b, i) => {
+                const r = endOf(b.key);
+                const isMe = b.key === 'me';
+                const diff = endOf('me') - r; // how far the portfolio is ahead of it
+                return (
+                  <View
+                    key={b.key}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: space.sm,
+                      paddingVertical: space.sm,
+                      borderTopWidth: i === 0 ? 0 : 1,
+                      borderTopColor: colors.border,
+                    }}>
+                    <View
+                      style={{
+                        width: 4,
+                        height: 18,
+                        borderRadius: 2,
+                        backgroundColor: colorOf(b.key),
+                      }}
+                    />
+                    <Text
+                      variant={isMe ? 'bodyStrong' : 'subhead'}
+                      tone={isMe ? 'accent' : 'primary'}
+                      style={{ flex: 1 }}
+                      numberOfLines={1}>
+                      {b.name}
+                    </Text>
+                    <Text variant="numS" tone={tone(r)} align="right" style={{ width: 76 }}>
+                      {pct(r)}
+                    </Text>
+                    <Text
+                      variant="numS"
+                      tone={isMe ? 'tertiary' : tone(diff)}
+                      align="right"
+                      style={{ width: 76 }}>
+                      {isMe ? '—' : points(diff, ' p')}
+                    </Text>
+                  </View>
+                );
+              })}
+              <Text variant="caption" tone="tertiary">
+                Portföy: zaman ağırlıklı getiri (para giriş-çıkışlarından arındırılmış). Diğerleri:
+                aynı günden fiyat değişimi, {ccy === 'USD' ? 'dolar' : 'TL'} bazında. Fark:
+                portföyün önde (+) ya da geride (−) olduğu puan.
+              </Text>
+            </>
+          )}
+          <Text variant="caption" tone="tertiary">
+            Değerleri görmek için grafiğe dokunup kaydır
+          </Text>
         </View>
       </Card>
 
       <Card padding={0} style={{ paddingVertical: space.sm }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.sm,
-            paddingLeft: space.lg,
-            paddingRight: space.sm,
-            paddingTop: space.xs,
-          }}>
-          <PressableScale
-            onPress={() => setLeagueOpen(!leagueOpen)}
-            haptic="selection"
-            accessibilityRole="button"
-            accessibilityState={{ expanded: leagueOpen }}
-            accessibilityLabel={`Lig tablosu, ${ranked.length} seçenek içinde ${myRank}. sıradasın`}
-            style={{ flex: 1, gap: 2, paddingVertical: space.xs }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              {leagueOpen ? (
-                <ChevronDown size={16} color={colors.textTertiary} strokeWidth={2.4} />
-              ) : (
-                <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.4} />
-              )}
-              <Text variant="overline" tone="secondary">
-                LİG TABLOSU
-              </Text>
-            </View>
-            {leagueOpen ? null : (
-              <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                {lname} · {ranked.length} seçenekte {myRank}. sıradasın
-                {myRank === 1 ? '' : ` · ${MEDALS[0]} ${ranked[0].name}`}
-              </Text>
+        <PressableScale
+          onPress={() => setLeagueOpen(!leagueOpen)}
+          haptic="selection"
+          accessibilityRole="button"
+          accessibilityState={{ expanded: leagueOpen }}
+          accessibilityLabel={`Lig tablosu, ${ranked.length} seçenek içinde ${myRank}. sıradasın`}
+          style={{ gap: 2, paddingVertical: space.sm, paddingHorizontal: space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+            {leagueOpen ? (
+              <ChevronDown size={16} color={colors.textTertiary} strokeWidth={2.4} />
+            ) : (
+              <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.4} />
             )}
-          </PressableScale>
-          <IconButton
-            icon={Search}
-            size={34}
-            accessibilityLabel="Karşılaştırmaya enstrüman ekle"
-            onPress={() => setAdding(true)}
-          />
-        </View>
-        {leagueOpen ? (
-          <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.xs }}>
-            <PeriodPicker
-              value={league}
-              onChange={setLeague}
-              min={analysis.dates[0]}
-              max={analysis.dates[last]}
-            />
-            <Text variant="caption" tone="tertiary" style={{ textAlign: 'right' }}>
-              {whole ? 'Sıralama: bugünkü değer' : 'Sıralama: dönemde kazanç'}
+            <Text variant="overline" tone="secondary" style={{ flex: 1 }}>
+              LİG TABLOSU
+            </Text>
+            <Text variant="caption" tone="tertiary">
+              {lname} · {whole ? 'bugünkü değer' : 'dönemde kazanç'}
             </Text>
           </View>
-        ) : null}
+          {leagueOpen ? null : (
+            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+              {ranked.length} seçenekte {myRank}. sıradasın
+              {myRank === 1 ? '' : ` · ${MEDALS[0]} ${ranked[0].name}`}
+            </Text>
+          )}
+        </PressableScale>
         {(leagueOpen ? ranked : []).map((b, i) => {
           const value = score(b.key);
           const isMe = b.key === 'me';
@@ -576,7 +576,7 @@ function WhatIfBody() {
                   width: 4,
                   height: 26,
                   borderRadius: 2,
-                  backgroundColor: seriesColor(b.key, dark, colors.accent),
+                  backgroundColor: colorOf(b.key),
                 }}
               />
               <View style={{ flex: 1 }}>
@@ -619,7 +619,7 @@ function WhatIfBody() {
       <BenchmarkSheet
         series={detail}
         analysis={analysis}
-        period={range}
+        period={period}
         onClose={() => setDetail(null)}
       />
       <CompareSearchSheet visible={adding} onClose={() => setAdding(false)} />
@@ -679,11 +679,6 @@ function Insight({ text }: { text: string }) {
 
 /* ───────────────────────── Performans ───────────────────────── */
 
-const points = (r: number | null, unit: string) =>
-  r === null
-    ? '—'
-    : `${formatNumber(r * 100, { minDecimals: 1, maxDecimals: 1, sign: 'always' })}${unit}`;
-
 function monthLabel(yyyymm: string) {
   const [y, m] = yyyymm.split('-').map(Number);
   return `${MONTHS_TR[m - 1]} ${y}`;
@@ -692,7 +687,6 @@ function monthLabel(yyyymm: string) {
 function Performance({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
   const analysis = useAnalysis();
   const m = analysis.metrics;
-  const main = analysis.mainBenchmark;
   if (!m) {
     return (
       <EmptyState
@@ -702,6 +696,7 @@ function Performance({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) 
       />
     );
   }
+  const vol = m.volatility === null ? '—' : formatPercent(m.volatility, { decimals: 1 });
 
   return (
     <View style={{ gap: space.lg }}>
@@ -709,43 +704,10 @@ function Performance({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) 
         <SectionHeader title="RİSK VE GETİRİ" style={{ marginBottom: space.md }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <MetricTile
-            label="Beta"
-            value={dec2(m.beta)}
-            sub={
-              m.volatility === null
-                ? `en az ${MIN_RISK_DAYS} gün gerekir`
-                : main
-                  ? `${BENCHMARK_NAME}’e göre`
-                  : 'ölçüt fiyatı yok'
-            }
-            onPress={() => onInfo('beta', dec2(m.beta))}
-          />
-          <MetricTile
             label="Volatilite (yıllık)"
-            value={m.volatility === null ? '—' : formatPercent(m.volatility, { decimals: 1 })}
-            sub={
-              m.riskLevel === null
-                ? `en az ${MIN_RISK_DAYS} gün gerekir`
-                : `Risk seviyesi ${m.riskLevel} / 7`
-            }
-            onPress={() =>
-              onInfo(
-                'volatility',
-                m.volatility === null ? '—' : formatPercent(m.volatility, { decimals: 1 }),
-              )
-            }
-          />
-          <MetricTile
-            label="Sharpe"
-            value={dec2(m.sharpe)}
-            sub="risk başına getiri"
-            onPress={() => onInfo('sharpe', dec2(m.sharpe))}
-          />
-          <MetricTile
-            label="Sortino"
-            value={dec2(m.sortino)}
-            sub="düşüş riskine göre"
-            onPress={() => onInfo('sortino', dec2(m.sortino))}
+            value={vol}
+            sub={m.volatility === null ? `en az ${MIN_RISK_DAYS} gün gerekir` : 'yıllık oynaklık'}
+            onPress={() => onInfo('volatility', vol)}
           />
           <MetricTile
             label="Maks. düşüş"
@@ -753,13 +715,6 @@ function Performance({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) 
             tone="down"
             sub="zirveden en büyük kayıp"
             onPress={() => onInfo('maxDrawdown', formatPercent(-m.maxDrawdown, { decimals: 1 }))}
-          />
-          <MetricTile
-            label="Fazla getiri"
-            value={points(m.excessReturn, ' p')}
-            tone={tone(m.excessReturn)}
-            sub={`${BENCHMARK_NAME}’e göre, tüm dönem`}
-            onPress={() => onInfo('excess', points(m.excessReturn, ' puan'))}
           />
           {m.bestMonth && m.worstMonth ? (
             <>
@@ -780,16 +735,57 @@ function Performance({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) 
             </>
           ) : null}
         </View>
+        <RiskMeter
+          level={m.riskLevel}
+          onPress={() => onInfo('risk', m.riskLevel === null ? '—' : `${m.riskLevel} / 7`)}
+        />
       </Card>
 
-      <PerformanceCompare analysis={analysis} />
-
-      <SkillCard />
       <DrawdownCard />
       <AssetResultsCard />
-      <ConcentrationCard />
       <MonthlyHeatmap months={m.months} />
     </View>
+  );
+}
+
+/** Risk seviyesi 1–7 (the European fund scale, from the yearly volatility). Tap → explanation. */
+function RiskMeter({ level, onPress }: { level: number | null; onPress: () => void }) {
+  const { colors } = useTheme();
+  const steps = [1, 2, 3, 4, 5, 6, 7];
+  const color = (i: number) =>
+    i <= 2 ? colors.up : i <= 4 ? colors.accent2 : i <= 5 ? colors.warning : colors.down;
+  return (
+    <PressableScale
+      onPress={onPress}
+      haptic="selection"
+      scaleTo={0.98}
+      accessibilityRole="button"
+      accessibilityLabel={
+        level === null
+          ? 'Risk seviyesi için en az bir aylık geçmiş gerekir'
+          : `Risk seviyesi 7 üzerinden ${level}. Açıklamayı göster`
+      }
+      style={{ marginTop: space.lg, gap: space.sm }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text variant="caption" tone="secondary">
+          Risk seviyesi
+        </Text>
+        <Text variant="numS">{level === null ? '—' : `${level} / 7`}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {steps.map((i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: level !== null && i <= level ? color(i) : colors.surfaceAlt,
+            }}
+          />
+        ))}
+      </View>
+    </PressableScale>
   );
 }
 

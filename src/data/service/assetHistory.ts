@@ -8,7 +8,7 @@ import type { PortfolioView } from '../view/portfolioView';
 
 /**
  * Daily prices of every asset a portfolio has held, on one calendar grid, for the science
- * features (behaviour, risk, factors). Closes are carried over weekends and holidays.
+ * features (behaviour, risk). Closes are carried over weekends and holidays.
  */
 export interface AssetPrices {
   assetId: string;

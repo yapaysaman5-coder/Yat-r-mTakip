@@ -89,8 +89,6 @@ interface SettingsState {
   /** Cost basis method (Ayarlar › Hesaplama). */
   costMethod: EngineOptions['method'];
   fees: FeeSettings;
-  /** Yearly risk-free rate for Sharpe, Sortino and Alpha. */
-  riskFree: number;
   /** Biometric / device lock (Ayarlar › Güvenlik). */
   lockEnabled: boolean;
   /** Lock after this many seconds in the background (0 = right away). */
@@ -154,7 +152,6 @@ interface SettingsState {
   setDepositRate: (rate: number) => void;
   setCostMethod: (m: EngineOptions['method']) => void;
   setFees: (f: FeeSettings) => void;
-  setRiskFree: (r: number) => void;
   setLockEnabled: (v: boolean) => void;
   setLockAfter: (v: 0 | 60 | 300) => void;
   setStartHidden: (v: boolean) => void;
@@ -190,7 +187,6 @@ export const useSettings = create<SettingsState>()(
       whatIfBasis: 'flows',
       costMethod: 'average',
       fees: DEFAULT_FEES,
-      riskFree: 0,
       lockEnabled: false,
       lockAfter: 60,
       startHidden: false,
@@ -233,7 +229,6 @@ export const useSettings = create<SettingsState>()(
       setDepositRate: (depositRate) => set({ depositRate }),
       setCostMethod: (costMethod) => set({ costMethod }),
       setFees: (fees) => set({ fees }),
-      setRiskFree: (riskFree) => set({ riskFree }),
       setLockEnabled: (lockEnabled) => set({ lockEnabled }),
       setLockAfter: (lockAfter) => set({ lockAfter }),
       setStartHidden: (startHidden) => set({ startHidden }),
@@ -298,7 +293,6 @@ export const useSettings = create<SettingsState>()(
         whatIfBasis: s.whatIfBasis,
         costMethod: s.costMethod,
         fees: s.fees,
-        riskFree: s.riskFree,
         lockEnabled: s.lockEnabled,
         lockAfter: s.lockAfter,
         startHidden: s.startHidden,
@@ -336,7 +330,6 @@ export function settingsForBackup() {
     changeDisplay: s.changeDisplay,
     costMethod: s.costMethod,
     fees: s.fees,
-    riskFree: s.riskFree,
     depositRate: s.depositRate,
     plans: s.plans,
     goals: s.goals,

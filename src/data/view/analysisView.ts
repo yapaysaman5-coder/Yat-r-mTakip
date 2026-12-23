@@ -1,16 +1,12 @@
 /**
- * Analiz figures: "Ya Olsaydı?" replays, TWR, XIRR, Alpha and risk measures. Computed only
+ * Analiz figures: "Karşılaştır" replays, TWR, XIRR and risk measures. Computed only
  * when the Analiz screen asks for them (they replay every benchmark).
  */
 import {
   annualize,
-  beta,
-  jensenAlpha,
   maxDrawdown,
   riskLevel,
-  sharpe,
   simulateWhatIf,
-  sortino,
   stepReturns,
   trDay,
   unitize,
@@ -19,7 +15,6 @@ import {
   type CashFlow,
 } from '@/domain';
 
-import { MAIN_BENCHMARK } from '../benchmarks';
 import { rangeFromInception, rangeStartIndex, type PortfolioView } from './portfolioView';
 
 export type AnalysisPeriod = '1G' | '1H' | '1A' | '3A' | '6A' | 'YB' | '1Y' | 'Tümü';
@@ -120,14 +115,8 @@ export interface Metrics {
   xirr: number | null;
   /** Money-weighted return over the whole history (not yearly). */
   mwr: number | null;
-  /** Yearly when `annualized`, else over the history; null without benchmark or enough days. */
-  alpha: number | null;
-  beta: number | null;
-  excessReturn: number | null;
   /** null with fewer than MIN_RISK_DAYS daily moves. */
   volatility: number | null;
-  sharpe: number | null;
-  sortino: number | null;
   maxDrawdown: number;
   riskLevel: number | null;
   bestMonth: MonthReturn | null;
@@ -140,8 +129,6 @@ export interface AnalysisOptions {
   currency: 'TRY' | 'USD';
   /** Replay the money put in and taken out, or the buys and sells (positions only). */
   basis: 'flows' | 'trades';
-  /** Yearly risk-free rate for Sharpe, Sortino and Alpha (Ayarlar › Hesaplama). */
-  riskFree?: number;
 }
 
 export const DEFAULT_ANALYSIS: AnalysisOptions = { currency: 'TRY', basis: 'flows' };
@@ -157,9 +144,7 @@ export interface AnalysisView {
   periodInception: Record<AnalysisPeriod, boolean>;
   /** The portfolio first, then every benchmark with prices. */
   series: ComparedSeries[];
-  mainBenchmark: ComparedSeries | null;
   metrics: Metrics | null;
-  riskFree: number;
 }
 
 export function buildAnalysis(
@@ -210,7 +195,6 @@ export function buildAnalysis(
         values: simulateWhatIf(prices, indexedFlows).values,
       };
     });
-  const main = benchmarks.find((b) => b.key === MAIN_BENCHMARK) ?? null;
 
   const periodStart = Object.fromEntries(
     ANALYSIS_PERIODS.map((p) => [p, rangeStartIndex(dates, p)]),
@@ -222,15 +206,13 @@ export function buildAnalysis(
 
   return {
     periodInception,
-    options: { currency, basis: options.basis, riskFree: options.riskFree ?? 0 },
+    options: { currency, basis: options.basis },
     usdAvailable,
     dates,
     netInvested,
     periodStart,
     series: [me, ...benchmarks],
-    mainBenchmark: main,
-    metrics: n >= 2 ? computeMetrics(view, main, options.riskFree ?? 0) : null,
-    riskFree: options.riskFree ?? 0,
+    metrics: n >= 2 ? computeMetrics(view) : null,
   };
 }
 
@@ -255,11 +237,7 @@ export function returnPath(s: ComparedSeries, start: number, inception: boolean)
   return s.prices.slice(start).map((p) => (base > 0 ? p / base - 1 : 0));
 }
 
-function computeMetrics(
-  view: PortfolioView,
-  main: ComparedSeries | null,
-  riskFree: number,
-): Metrics {
+function computeMetrics(view: PortfolioView): Metrics {
   const { dates, values, flows, unitValues } = view.series;
   const last = dates.length - 1;
   // Calendar days covered, the first record day included.
@@ -271,30 +249,12 @@ function computeMetrics(
   const rMe = stepReturns(unitValues);
   const enough = rMe.length >= MIN_RISK_DAYS;
   const vol = enough ? volatility(rMe, 365) : null;
-  // Sharpe and Sortino under a year: the average daily return times 365 (no compounding of a
-  // short, lucky run into a huge yearly number).
-  const meanDaily = rMe.length ? rMe.reduce((a, r) => a + r, 0) / rMe.length : 0;
-  const yearlyReturn = twrAnnual ?? meanDaily * 365;
 
   const cashFlows: CashFlow[] = flows.flatMap((amount, i) =>
     amount !== 0 ? [{ date: dates[i], amount: -amount }] : [],
   );
   cashFlows.push({ date: dates[last], amount: values[last] });
 
-  let b: number | null = null;
-  let alpha: number | null = null;
-  let excess: number | null = null;
-  if (main) {
-    const benchTotal = main.prices[last] / main.prices[0] - 1;
-    excess = twr - benchTotal;
-    if (enough) {
-      b = beta(rMe, stepReturns(main.prices));
-      alpha = annualized
-        ? jensenAlpha(twrAnnual!, annualize(benchTotal, days), b, riskFree)
-        : // Over the history: the same formula with the period's returns and risk-free rate.
-          jensenAlpha(twr, benchTotal, b, (1 + riskFree) ** (days / 365) - 1);
-    }
-  }
   const yearlyMwr = cashFlows.length >= 2 ? xirr(cashFlows) : null;
   const netIn = view.series.netInvested[last];
 
@@ -326,12 +286,7 @@ function computeMetrics(
         : netIn > 0
           ? values[last] / netIn - 1
           : null,
-    alpha,
-    beta: b,
-    excessReturn: excess,
     volatility: vol,
-    sharpe: vol !== null ? sharpe(yearlyReturn, riskFree, vol) : null,
-    sortino: enough ? sortino(rMe, yearlyReturn, riskFree, 365) : null,
     maxDrawdown: maxDrawdown(unitValues),
     riskLevel: vol !== null ? riskLevel(vol) : null,
     bestMonth: pick((m, a) => m.ratio > a.ratio),

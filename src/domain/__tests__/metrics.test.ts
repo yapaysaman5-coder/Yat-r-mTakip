@@ -1,17 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  annualize,
-  beta,
-  correlation,
-  jensenAlpha,
-  maxDrawdown,
-  stepReturns,
-  riskLevel,
-  sharpe,
-  volatility,
-  xirr,
-} from '../metrics';
+import { annualize, maxDrawdown, stepReturns, riskLevel, volatility, xirr } from '../metrics';
 import { simulateWhatIf } from '../whatIf';
 
 describe('xirr (doc §9 example, T3)', () => {
@@ -78,28 +67,6 @@ describe('risk statistics', () => {
   it('finds the maximum drawdown', () => {
     expect(maxDrawdown([100, 120, 90, 130, 104])).toBeCloseTo(0.25, 10);
     expect(maxDrawdown([1, 2, 3])).toBe(0);
-  });
-
-  it('beta and correlation of a series with itself are 1', () => {
-    const r = [0.01, -0.02, 0.015, 0.003, -0.007];
-    expect(beta(r, r)).toBeCloseTo(1, 10);
-    expect(correlation(r, r)).toBeCloseTo(1, 10);
-    expect(
-      beta(
-        r.map((x) => 2 * x),
-        r,
-      ),
-    ).toBeCloseTo(2, 10);
-  });
-
-  it('alpha is zero when the portfolio is the benchmark', () => {
-    expect(jensenAlpha(0.12, 0.12, 1, 0.05)).toBeCloseTo(0, 12);
-    expect(jensenAlpha(0.15, 0.1, 1, 0)).toBeCloseTo(0.05, 12);
-  });
-
-  it('computes sharpe', () => {
-    expect(sharpe(0.2, 0.05, 0.15)).toBeCloseTo(1, 10);
-    expect(sharpe(0.2, 0.05, 0)).toBe(0);
   });
 
   it('maps volatility to the 1–7 risk scale', () => {

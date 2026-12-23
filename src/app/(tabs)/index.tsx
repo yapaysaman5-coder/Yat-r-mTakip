@@ -28,6 +28,7 @@ import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
 import { useNewsStore } from '@/state/news';
 import { BesCard } from '@/components/BesCard';
+import { CostList } from '@/components/home/CostList';
 import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
 import {
   dollarsAvailable,
@@ -51,6 +52,7 @@ import {
   PressableScale,
   Screen,
   SectionHeader,
+  SegmentedControl,
   Text,
 } from '@/ui';
 import { formatPercent } from '@/utils/format';
@@ -72,6 +74,8 @@ export default function PortfolioScreen() {
   const privacy = useSettings((s) => s.privacyMode);
   const togglePrivacy = useSettings((s) => s.togglePrivacyMode);
   const [filter, setFilter] = useState<MarketFilter>('all');
+  // The list by value (with today's and total change) or by cost (average, break-even).
+  const [listBy, setListBy] = useState<'value' | 'cost'>('value');
   const [picker, setPicker] = useState(false);
   const [menuFor, setMenuFor] = useState<Holding | null>(null);
   const holdingActions = useHoldingActions();
@@ -260,7 +264,24 @@ export default function PortfolioScreen() {
 
           {holdings.length > 0 || filter !== 'all' ? (
             <View style={{ gap: space.md }}>
-              <SectionHeader title={tr.home.holdings} />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}>
+                <SectionHeader title={tr.home.holdings} />
+                <SegmentedControl
+                  size="sm"
+                  value={listBy}
+                  onChange={setListBy}
+                  style={{ width: 168 }}
+                  options={[
+                    { key: 'value', label: 'Değer' },
+                    { key: 'cost', label: 'Maliyet' },
+                  ]}
+                />
+              </View>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -316,7 +337,10 @@ export default function PortfolioScreen() {
               </ScrollView>
               <Card padding={0} style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
                 <AmountCurrency currency={view.currency}>
-                  {holdings.map((h, i) => (
+                  {listBy === 'cost' ? (
+                    <CostList holdings={holdings} onDetail={holdingActions.detail} />
+                  ) : null}
+                  {(listBy === 'cost' ? [] : holdings).map((h, i) => (
                     <View key={h.assetId}>
                       {i > 0 ? (
                         <View

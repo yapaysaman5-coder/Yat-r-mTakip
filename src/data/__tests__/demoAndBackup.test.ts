@@ -78,7 +78,7 @@ describe('example portfolio in the database', () => {
       'usd',
     ]);
     const m = analysis.metrics!;
-    expect(m.alpha).not.toBeNull();
+    expect(m.volatility).not.toBeNull();
     expect(m.xirr).not.toBeNull();
     // The generated benchmarks end where they were tilted to (± replay rounding).
     const gold = analysis.series.find((s) => s.key === 'gold')!;
@@ -90,8 +90,6 @@ describe('example portfolio in the database', () => {
         today: view.summary.dailyChange.toFixed(2),
         twr: m.twr.toFixed(4),
         xirr: m.xirr?.toFixed(4),
-        alpha: m.alpha?.toFixed(4),
-        beta: m.beta?.toFixed(2),
         risk: m.riskLevel,
       }),
     );
