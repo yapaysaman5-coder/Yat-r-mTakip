@@ -1077,6 +1077,23 @@ bulunan yedek).
   ileri tarihli takvim yok (kaynak yalnız geçmişi veriyor). Liste yatırım tavsiyesi değildir.
 - Örnek portföyde öneri çıkmaz.
 
+### 6.23 Fiziki Altın (23 Aralık 2026)
+
+Elde tutulan gram altın ve Darphane altınları portföye eklenebilir; yeni **Altın** varlık sınıfı.
+
+- **Nasıl eklenir:** İşlem Ekle › Varlık seç › **Altın** sekmesi: Gram Altın, Çeyrek, Yarım,
+  Tam (Ziynet), Gremse, Ata Lira (Cumhuriyet) ve Gram Gümüş. Gram altın ve gümüş gramla,
+  sikkeler adetle sayılır.
+- **Fiyat:** Sikkeler gram altın fiyatından **has altın içeriğiyle** hesaplanır:
+  gram fiyatı × brüt ağırlık × 22/24 (22 ayar, binde 916,6). Ağırlıklar: çeyrek 1,754 g,
+  yarım 3,508 g, tam 7,016 g, gremse 17,54 g, Ata lira 7,216 g. Gram altının kaynağı
+  Binance `PAXGTRY`, yedeği Yahoo `GC=F` × Dolar/TL (§6.8 tablosu).
+- **Dürüst sınır** (formda yazar): kuyumcunun alış-satış farkı ve işçilik bu değere dahil
+  değildir. Kuyumcu sikkeyi bu değerin biraz altında alır, üstünde satar. Bu yüzden formda
+  önerilen fiyat yalnızca bir başlangıçtır; kullanıcı ödediği ya da aldığı tutarı yazar.
+- **Sınıf:** Dağılımda, işlem filtresinde ve sektör kırılımında "Altın" (sektörde "Altın ve
+  gümüş"). Plan hedeflerine ayrı satır olarak eklenmez; ileride istenirse eklenir.
+
 ## 7. Grafik Tasarımı
 
 Uygulamanın imza öğesi, bakiye grafiğidir. Hedef: Robinhood ve Revolut akıcılığında,
@@ -1208,8 +1225,11 @@ Varsayılan tema **Okyanus**'tur.
 | Bakiye kartı | Mavi degrade `#2453E0 → #1A68C2` | Grafit, nane çizgili | Mavi degrade `#2B5BE3 → #1F6BC4` | Altın-kahve degrade |
 
 - **Piyasa renkleri** her temada aynı anlamı taşır: BIST mercan, ABD mavi, Kripto kehribar, Fon
-  mor, Döviz pembe, Nakit nane. Döviz rengi her temada diğer beş renge karşı renk körlüğü
-  benzetimiyle ölçülerek seçildi (OKLab ΔE ≥ 11, normal görüşte ≥ 16).
+  mor, Döviz pembe, Altın antik altın, Nakit nane. Döviz rengi her temada diğer beş renge karşı
+  renk körlüğü benzetimiyle ölçülerek seçildi (OKLab ΔE ≥ 11, normal görüşte ≥ 16). Altın rengi
+  de aynı yolla diğer altı renge karşı seçildi: okyanus `#AB9A0A`, gece `#B09803`, gün
+  `#7F5D08`, kraliyet `#9E9F1E` (normal görüşte ΔE ≥ 15, renk körlüğünde ≥ 7; her yerde adıyla
+  birlikte yazıldığı için renk tek başına anlam taşımaz).
 - **Renk körü dostu mod** her temada çalışır: yükseliş mavi, düşüş turuncu olur.
 - **Kontrast:** Tüm metin/zemin çiftleri WCAG AA kontrast oranını (4,5:1) sağlar. Bu, her temada otomatik testle doğrulanır (`src/theme/__tests__/themes.test.ts`). Renk körü modu da teste dahildir. Bakiye kartı üzerindeki beyaz yazılar da bu teste girer.
 - **Tema geçişi** anında uygulanır. Ayarlar > Tema ekranında 4 temanın gerçek renkli mini önizlemesi gösterilir.

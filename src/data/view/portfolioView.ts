@@ -248,7 +248,14 @@ export function buildPortfolioView(data: PortfolioData): PortfolioView {
     };
   });
 
-  const allocation: Record<HoldingMarket, number> = { bist: 0, us: 0, crypto: 0, fund: 0, fx: 0 };
+  const allocation: Record<HoldingMarket, number> = {
+    bist: 0,
+    us: 0,
+    crypto: 0,
+    fund: 0,
+    fx: 0,
+    gold: 0,
+  };
   for (const h of holdings) allocation[h.market] += h.valueTRY;
 
   const realizations = new Map(ledger.realizations.map((r) => [r.txnId, r]));

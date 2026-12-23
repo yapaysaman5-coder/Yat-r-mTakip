@@ -100,6 +100,23 @@ describe('source router', () => {
     expect(yahoo.calls).toHaveLength(2);
   });
 
+  it('prices the Darphane coins by their gold content, from one gold quote', async () => {
+    const binance = source('binance', { PAXGTRY: 206_100 });
+    const router = new MarketRouter({ binance }, fakeHttp([]));
+    const ids = ['GAU', 'CEYREK', 'YARIM', 'TAM', 'GREMSE', 'ATA'].map((k) => `COMMODITY:${k}`);
+    const r = await router.quotes(ids.map(inst));
+    const gram = 206_100 / 31.1034768;
+    const fine = (g: number) => gram * g * (22 / 24);
+    expect(r.quotes.get('COMMODITY:CEYREK')!.price).toBeCloseTo(fine(1.754), 6);
+    expect(r.quotes.get('COMMODITY:YARIM')!.price).toBeCloseTo(fine(3.508), 6);
+    expect(r.quotes.get('COMMODITY:TAM')!.price).toBeCloseTo(fine(7.016), 6);
+    expect(r.quotes.get('COMMODITY:GREMSE')!.price).toBeCloseTo(fine(17.54), 6);
+    expect(r.quotes.get('COMMODITY:ATA')!.price).toBeCloseTo(fine(7.216), 6);
+    // A çeyrek holds about 1.6 g of fine gold.
+    expect(r.quotes.get('COMMODITY:CEYREK')!.price / gram).toBeCloseTo(1.6078, 4);
+    expect(searchInstruments('çeyrek').some((x) => x.id === 'COMMODITY:CEYREK')).toBe(true);
+  });
+
   it('derives gram gold and Euro/TL, and reports being offline', async () => {
     const binance = source('binance', { PAXGTRY: 206_100, EURUSDT: 1.12, USDTTRY: 50 });
     const router = new MarketRouter({ binance }, fakeHttp([]));

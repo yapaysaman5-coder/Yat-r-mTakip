@@ -14,7 +14,7 @@ import { priceDecimals, toInput } from '@/components/form/numbers';
 import { getDatabase } from '@/data/database';
 import { fxAssetId } from '@/data/engine';
 import { getMarketRouter } from '@/data/market';
-import { instrumentFor } from '@/data/market/instruments';
+import { GOLD_COINS, instrumentFor } from '@/data/market/instruments';
 import { closeOnDay, ensureAsset, type DayClose } from '@/data/service/trade';
 import { defaultFee, feeRule, previewTrade, tradeTime } from '@/data/trade';
 import type { StoredAsset } from '@/data/types';
@@ -41,6 +41,7 @@ import {
   formatDate,
   CURRENCY_SYMBOL,
   formatMoney,
+  formatNumber,
   formatPercent,
   formatPrice,
   formatQuantity,
@@ -52,6 +53,11 @@ type Side = 'BUY' | 'SELL';
 type Entry = 'quantity' | 'amount';
 type Payment = 'cash' | 'external';
 
+/** A Darphane coin's name and weight, for the price note. */
+const coin = (id: string) => {
+  const c = GOLD_COINS.find(([key]) => id === `COMMODITY:${key}`);
+  return c ? { name: c[2], grams: c[3] } : null;
+};
 const avatarMarket = holdingMarketOf;
 /** Decimals a price is filled in with: rates to 4, TEFAS prices to 6, others by size. */
 const rateDecimals = (asset: StoredAsset, close: number) =>
@@ -115,6 +121,7 @@ export default function TradeScreen() {
   const ccy = (asset?.currency ?? 'TRY') as CurrencyCode;
   // Döviz: the quantity is an amount of currency and the price is its rate in lira.
   const held$ = asset ? fxBaseOf(asset) : null;
+  const coinInfo = asset ? coin(asset.id) : null;
   const qtyWord = held$ ? 'miktar' : 'adet';
 
   const buy = side === 'BUY';
@@ -266,7 +273,9 @@ export default function TradeScreen() {
             Varlık
           </Text>
           <Text variant="bodyStrong" numberOfLines={1}>
-            {asset ? `${asset.symbol} · ${asset.name ?? ''}` : 'Seç: hisse, fon, kripto veya döviz'}
+            {asset
+              ? `${asset.symbol} · ${asset.name ?? ''}`
+              : 'Seç: hisse, fon, kripto, döviz veya altın'}
           </Text>
         </View>
         <ChevronRight size={18} color={colors.textTertiary} strokeWidth={2.4} />
@@ -343,6 +352,13 @@ export default function TradeScreen() {
               : undefined
         }
       />
+      {coinInfo ? (
+        <Text variant="caption" tone="secondary">
+          {coinInfo.name}: {formatNumber(coinInfo.grams, { maxDecimals: 3 })} g, 22 ayar. Önerilen
+          fiyat has altın değeridir; kuyumcunun alış-satış farkı ve işçilik dahil değil. Ödediğin ya
+          da aldığın tutarı yaz.
+        </Text>
+      ) : null}
       {closeHint && num(price) !== closeHint.close ? (
         <Button
           label={`${held$ ? 'Kapanış kurunu' : 'Kapanışı'} kullan (${formatPrice(closeHint.close, ccy)})`}

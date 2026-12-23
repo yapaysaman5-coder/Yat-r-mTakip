@@ -121,6 +121,7 @@ export function sectorOf(symbol: string, market: HoldingMarket): string {
   if (market === 'crypto') return 'Kripto';
   if (market === 'fund') return 'Fon';
   if (market === 'fx') return 'Döviz';
+  if (market === 'gold') return 'Altın ve gümüş';
   if (market === 'bist') return BIST_SECTOR.get(symbol) ?? 'Diğer (BIST)';
   return US_SECTOR[symbol] ?? 'Diğer (ABD)';
 }

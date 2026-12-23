@@ -62,6 +62,8 @@ const okyanus: ThemeColors = {
     crypto: '#FFC46B',
     fund: '#C59BFF',
     fx: '#EC4899',
+    // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
+    gold: '#AB9A0A',
     cash: '#5FE3C1',
   },
 };
@@ -116,6 +118,8 @@ const gece: ThemeColors = {
     crypto: '#FFC857',
     fund: '#CBA6FF',
     fx: '#DB3A86',
+    // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
+    gold: '#B09803',
     cash: '#3EE0A1',
   },
 };
@@ -170,6 +174,8 @@ const gun: ThemeColors = {
     crypto: '#D98A0B',
     fund: '#8A4FE0',
     fx: '#B0145E',
+    // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
+    gold: '#7F5D08',
     cash: '#0F9F7E',
   },
 };
@@ -224,6 +230,8 @@ const kraliyet: ThemeColors = {
     crypto: '#E6C15A',
     fund: '#C7A9F2',
     fx: '#E0408A',
+    // Antique gold: the hue furthest from the others, CVD-checked (docs/01 §8 Piyasa renkleri).
+    gold: '#9E9F1E',
     cash: '#72D99C',
   },
 };

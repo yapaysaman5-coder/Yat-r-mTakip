@@ -39,6 +39,21 @@ export interface Instrument {
 
 const GRAM = 1 / 31.1034768; // troy ounce → gram
 
+/** 22 ayar: 916.6 ‰ fine gold, the Darphane coins' fineness (ziynet and Ata alike). */
+const FINE_22K = 22 / 24;
+
+/**
+ * Darphane gold coins (docs/01 §6.23): key, symbol, name, gross weight in grams. Priced from
+ * fine gold by their gold content, without the jeweller's spread or workmanship.
+ */
+export const GOLD_COINS: readonly [key: string, symbol: string, name: string, grams: number][] = [
+  ['CEYREK', 'ÇEYREK', 'Çeyrek Altın', 1.754],
+  ['YARIM', 'YARIM', 'Yarım Altın', 3.508],
+  ['TAM', 'TAM', 'Tam Altın (Ziynet)', 7.016],
+  ['GREMSE', 'GREMSE', 'Gremse Altın', 17.54],
+  ['ATA', 'ATA', 'Ata Lira (Cumhuriyet)', 7.216],
+];
+
 export const FIXED_INSTRUMENTS: readonly Instrument[] = [
   {
     id: 'FX:USDTRY',
@@ -119,6 +134,17 @@ export const FIXED_INSTRUMENTS: readonly Instrument[] = [
       { source: 'yahoo', ref: 'GC=F', scale: GRAM, times: 'FX:USDTRY' },
     ],
   },
+  ...GOLD_COINS.map(([key, symbol, name, grams]): Instrument => ({
+    id: `COMMODITY:${key}`,
+    symbol,
+    name,
+    market: 'COMMODITY',
+    currency: 'TRY',
+    sources: [
+      { source: 'binance', ref: 'PAXGTRY', scale: GRAM * grams * FINE_22K },
+      { source: 'yahoo', ref: 'GC=F', scale: GRAM * grams * FINE_22K, times: 'FX:USDTRY' },
+    ],
+  })),
   {
     id: 'COMMODITY:XAG',
     symbol: 'XAG',

@@ -26,7 +26,7 @@ import { radius, space } from '@/theme/tokens';
 import { AssetAvatar, Chip, PressableScale, Sheet, Text, TextField } from '@/ui';
 import { formatPercent, formatPrice, formatQuantity } from '@/utils/format';
 
-type Tab = 'all' | 'BIST' | 'US' | 'CRYPTO' | 'FUND' | 'FX';
+type Tab = 'all' | 'BIST' | 'US' | 'CRYPTO' | 'FUND' | 'FX' | 'GOLD';
 
 const MARKET_LABEL: Partial<Record<Market, string>> = {
   BIST: 'BIST',
@@ -49,9 +49,18 @@ const CURRENCY_ASSETS: StoredAsset[] = FIXED_INSTRUMENTS.filter((i) => fxBaseOf(
   currency: i.currency,
 }));
 
+/** Gram altın, the Darphane coins and gram gümüş (docs/01 §6.23). */
+const GOLD_ASSETS: StoredAsset[] = FIXED_INSTRUMENTS.filter((i) => i.market === 'COMMODITY').map(
+  (i) => ({ id: i.id, symbol: i.symbol, name: i.name, market: i.market, currency: i.currency }),
+);
+
 /** A market search results may come from (funds have their own search). */
 const SEARCHABLE = (r: SearchResult) =>
-  r.market === 'BIST' || r.market === 'US' || r.market === 'CRYPTO' || !!fxBaseOf(r);
+  r.market === 'BIST' ||
+  r.market === 'US' ||
+  r.market === 'CRYPTO' ||
+  r.market === 'COMMODITY' ||
+  !!fxBaseOf(r);
 
 /**
  * Varlık seçimi (docs/01-PROJE-DOKUMANI.md §6.4): BIST / ABD / Kripto / Fon / Döviz tabs and
@@ -219,7 +228,10 @@ export function AssetPicker({
   } else if (fundTab) {
     list = typed || onlyFunds ? fundHits.map(fundAsset) : [];
   } else if (query.trim()) {
-    list = searchInstruments(query, { market: tab === 'all' ? undefined : tab, limit: 25 })
+    list = searchInstruments(query, {
+      market: tab === 'all' ? undefined : tab === 'GOLD' ? 'COMMODITY' : tab,
+      limit: 25,
+    })
       .filter(SEARCHABLE)
       .filter((r) => !(r.unverified && r.market === 'CRYPTO' && wantsLookup && !lookupFailed))
       .map((r) => ({
@@ -237,11 +249,18 @@ export function AssetPicker({
     if (tab === 'all') list = [...list, ...fundHits.map(fundAsset)];
   } else if (tab === 'FX') {
     list = CURRENCY_ASSETS.map((a) => view.data.assets.get(a.id) ?? a);
+  } else if (tab === 'GOLD') {
+    list = GOLD_ASSETS.map((a) => ({
+      ...(view.data.assets.get(a.id) ?? a),
+      note: a.symbol === 'GAU' || a.symbol === 'XAG' ? 'gram fiyatı' : 'has altın değeriyle',
+    }));
   } else {
     // Recent first, then the watchlist's tradable items.
     const ids = [
       ...recent,
-      ...watchlist.map((w) => w.instrument.id).filter((id) => /^(BIST|US|CRYPTO|FX):/.test(id)),
+      ...watchlist
+        .map((w) => w.instrument.id)
+        .filter((id) => /^(BIST|US|CRYPTO|FX|COMMODITY):/.test(id)),
     ];
     list = [...new Set(ids)].flatMap((id) => {
       const known = view.data.assets.get(id);
@@ -311,6 +330,7 @@ export function AssetPicker({
                 ['CRYPTO', 'Kripto'],
                 ['FUND', 'Fon'],
                 ['FX', 'Döviz'],
+                ['GOLD', 'Altın'],
               ] as const
             ).map(([key, label]) => (
               <Chip

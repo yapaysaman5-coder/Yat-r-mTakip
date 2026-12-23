@@ -17,6 +17,7 @@ export const tr = {
     crypto: 'Kripto',
     fund: 'Fon',
     fx: 'Döviz',
+    gold: 'Altın',
     cash: 'Nakit',
   },
   quick: {

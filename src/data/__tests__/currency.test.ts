@@ -21,7 +21,11 @@ describe('what kind of asset', () => {
     const usd = instrumentFor('FX:USDTRY')!;
     const eur = instrumentFor('FX:EURTRY')!;
     expect(holdingMarketOf('FX')).toBe('fx');
-    expect(holdingMarketOf('COMMODITY')).toBe('us'); // no class of its own yet
+    // Gold, silver and the coins are a class of their own: Altın.
+    expect(holdingMarketOf('COMMODITY')).toBe('gold');
+    expect(unitWord(instrumentFor('COMMODITY:GAU')!)).toBe('gram');
+    expect(unitWord(instrumentFor('COMMODITY:CEYREK')!)).toBe('adet');
+    expect(sectorOf('ÇEYREK', 'gold')).toBe('Altın ve gümüş');
     expect(fxBaseOf(usd)).toBe('USD');
     expect(fxBaseOf(eur)).toBe('EUR');
     expect(fxBaseOf({ market: 'FX', symbol: 'USD/TL' })).toBe('USD'); // the example's dollar

@@ -376,6 +376,7 @@ interface MarketSource {
 | **Dolar/TL** | Yahoo (`USDTRY=X`) | Binance `USDTTRY` → İş Yatırım → TCMB | Anlık / gün sonu | ✅ Hepsi |
 | **Euro/TL** | Yahoo (`EURTRY=X`) | Binance `EURUSDT` × Dolar/TL → TCMB | Anlık | ✅ |
 | **Gram altın** | Binance `PAXGTRY` ÷ 31,1035 | Yahoo `GC=F` × Dolar/TL ÷ 31,1035 | Anlık, 7/24 | ✅ |
+| **Darphane altınları** (çeyrek, yarım, tam, gremse, Ata) | Gram altın × ağırlık × 22/24 (`GOLD_COINS`) | Aynı yedek | Anlık, 7/24 | ✅ |
 | **Gram gümüş** | Yahoo `SI=F` × Dolar/TL ÷ 31,1035 | — | Anlık | ✅ (biçim) |
 | **TÜFE, mevduat** | Gömülü aylık tablo *(Faz 9)* | — | Aylık | — |
 | **Sembol arama** | Telefondaki katalog: 629 BIST şirketi (İş Yatırım listesi), 248 kripto (CoinGecko + Binance), 88 popüler ABD hisse/fonu | Katalogda olmayan sembol de eklenebilir; kripto için Binance ve CoinGecko'da çevrimiçi arama (§6.4) | — | ✅ |
