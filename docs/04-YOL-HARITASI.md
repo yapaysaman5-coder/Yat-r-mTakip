@@ -352,7 +352,10 @@ Kullanıcıyla yapılan A'dan Z'ye değerlendirmeden çıkan sıra:
    dosyası telefonda (son 4), Google yedeğine yalnız bu dosyalar girer; yeni telefonda hoş geldin
    ekranı yedeği önerir; ayda bir "telefon dışına al" hatırlatması. Yedeğe izleme listesi,
    alarmlar ve Karşılaştır listesi de eklendi.
-4. [ ] Temettü önerisi ("kaydedilsin mi?") ve KAP kâr payı takvimi
+4. [x] **Temettü önerisi ve kâr payı takvimi:** kaynağın bildirdiği ama kayıtlarda olmayan
+   temettüler "Kaydet…" (doldurulmuş form, onaylı) / "Yoksay" ile; BIST kâr payı takvimi İş
+   Yatırım'ın şirket tablosundan (tarihi kesinleşmiş olanlar; genel kurul teklifleri için KAP
+   notu). ABD temettüleri Yahoo'dan, yalnız geçmiş.
 5. [ ] Yeni varlık türleri: vadeli mevduat, fiziki altın, tahvil/bono/eurobond, diğer varlık (toplam servet)
 6. [ ] İşlemleri içe aktarma (genel Excel/CSV şablonu)
 7. [ ] Yıllık vergi raporu (ABD hisse kazancı endeksleme ve kur kuralı, yabancı temettü)

@@ -1,6 +1,8 @@
+import { useRouter } from 'expo-router';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  CalendarDays,
   Coins,
   Landmark,
   Receipt,
@@ -14,10 +16,11 @@ import { EmptyPortfolio } from '@/components/EmptyPortfolio';
 import { TxnDetailSheet, useTxnActions } from '@/components/TxnDetailSheet';
 import { buildCash } from '@/data/view/historyView';
 import type { HistoryItem } from '@/data/view/portfolioView';
+import { useDividendSuggestions } from '@/state/dividends';
 import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
-import { Card, IconWell, Money, SectionHeader, Text } from '@/ui';
+import { Card, IconWell, ListRow, Money, SectionHeader, Text } from '@/ui';
 import { PriceChart } from '@/ui/charts/PriceChart';
 import { formatDate, formatMoney } from '@/utils/format';
 
@@ -35,6 +38,8 @@ export function Cash() {
   const actions = useTxnActions();
   const [selected, setSelected] = useState<HistoryItem | null>(null);
   const [all, setAll] = useState(false);
+  const router = useRouter();
+  const pending = useDividendSuggestions().length;
   if (view.empty) return <EmptyPortfolio />;
   const c = buildCash(view);
   const t = c.total;
@@ -144,6 +149,24 @@ export function Cash() {
             </View>
           ))}
         </View>
+      </Card>
+
+      <Card style={{ paddingVertical: space.xs }}>
+        <ListRow
+          title="Temettü takvimi"
+          subtitle={
+            pending > 0
+              ? `${pending} temettü kaydedilmeyi bekliyor · BIST kâr payı tarihleri`
+              : 'BIST kâr payı tarihleri, kaydedilmemiş temettüler'
+          }
+          leading={
+            <IconWell background={colors.upSoft} size={34}>
+              <CalendarDays size={17} color={colors.up} strokeWidth={2.4} />
+            </IconWell>
+          }
+          showChevron
+          onPress={() => router.push('/temettu')}
+        />
       </Card>
 
       {c.years.length > 0 ? (

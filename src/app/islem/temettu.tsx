@@ -49,11 +49,22 @@ const num = (text: string) => {
 };
 const avatarMarket = holdingMarketOf;
 
-/** Temettü: gross amount (in total or per share), withholding tax and the rate for USD. */
+/**
+ * Temettü: gross amount (in total or per share), withholding tax and the rate for USD. A
+ * suggested dividend (docs/01 §6.22) opens it filled in: the ex-date, the gross total for the
+ * shares held then and the withholding; nothing is saved until the person confirms.
+ */
 export default function DividendScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ assetId?: string; id?: string }>();
+  const params = useLocalSearchParams<{
+    assetId?: string;
+    id?: string;
+    /** From a suggestion: ex-date (yyyy-mm-dd), gross total and withholding in %. */
+    date?: string;
+    gross?: string;
+    taxPct?: string;
+  }>();
   const view = usePortfolioView();
   const save = usePortfolioStore((s) => s.save);
   const editing = params.id ? view.history.find((h) => h.id === params.id)?.source : undefined;
@@ -62,12 +73,19 @@ export default function DividendScreen() {
     view.data.assets.get(editing?.assetId ?? params.assetId ?? '') ?? null,
   );
   const [picking, setPicking] = useState(false);
-  const [date, setDate] = useState<DateValue>(() => dateValueFor(editing?.ts, now));
+  const [date, setDate] = useState<DateValue>(() =>
+    !editing && params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date)
+      ? { ...dateValueFor(`${params.date}T09:00:00Z`, now), time: '' }
+      : dateValueFor(editing?.ts, now),
+  );
   const [mode, setMode] = useState<'total' | 'perShare'>('total');
-  const [gross, setGross] = useState(editing?.amount?.replace('.', ',') ?? '');
+  const [gross, setGross] = useState(
+    editing?.amount?.replace('.', ',') ?? params.gross?.replace('.', ',') ?? '',
+  );
   const [taxPct, setTaxPct] = useState(() => {
     if (editing?.amount && editing.tax)
       return toInput((Number(editing.tax) / Number(editing.amount)) * 100, 2);
+    if (params.taxPct && Number(params.taxPct) >= 0) return toInput(Number(params.taxPct), 2);
     const a = view.data.assets.get(params.assetId ?? '');
     return a ? toInput(defaultDividendTax(a.market) * 100, 0) : '15';
   });

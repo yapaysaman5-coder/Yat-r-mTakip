@@ -30,6 +30,7 @@ import { useNewsStore } from '@/state/news';
 import { BesCard } from '@/components/BesCard';
 import { BackupReminder } from '@/components/home/BackupReminder';
 import { CostList } from '@/components/home/CostList';
+import { DividendNudge } from '@/components/home/DividendNudge';
 import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
 import {
   dollarsAvailable,
@@ -365,6 +366,7 @@ export default function PortfolioScreen() {
             </View>
           ) : null}
 
+          <DividendNudge />
           <BackupReminder />
           <NewsCard />
         </>

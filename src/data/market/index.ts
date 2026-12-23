@@ -18,8 +18,9 @@ import { tefas, tefasPrices } from './providers/tefas';
 import { yahoo } from './providers/yahoo';
 import { MarketRouter } from './router';
 import { hydrateVenues } from './venues';
-import type { SqlExecutor } from '../db/driver';
+import type { SqlDriver, SqlExecutor } from '../db/driver';
 import { refreshCryptoVenues } from '../service/cryptoVenues';
+import { syncDividends, type DividendSyncReport } from '../service/dividends';
 
 let router: MarketRouter | null = null;
 
@@ -81,6 +82,15 @@ export function lookupCoinsOnline(query: string): Promise<LookupResult> {
     return new Promise((resolve) => setTimeout(() => resolve(mockLookup(query)), 400));
   }
   return lookupCoins(query, createHttp(fetch, 10_000));
+}
+
+/**
+ * BIST cash dividends: the year calendar and the held shares' history (service/dividends.ts).
+ * Nothing in the web preview.
+ */
+export function refreshDividends(db: SqlDriver, now: Date): Promise<DividendSyncReport | null> {
+  if (usesMockPrices()) return Promise.resolve(null);
+  return syncDividends(db, createHttp(fetch, 45_000), { now });
 }
 
 /** TEFAS fund catalog (fictional funds in the web preview). */

@@ -23,6 +23,7 @@ import {
   loadWatchEntries,
   saveSyncState,
   upsertQuotes,
+  upsertDividends,
   upsertSplits,
   type SyncState,
 } from '../repo/market';
@@ -123,6 +124,20 @@ export async function marketNeeds(db: SqlExecutor, now: Date): Promise<MarketNee
 }
 
 /** Marks the user portfolios whose value depends on these prices (day by asset). */
+/**
+ * Dividends that came with a price history: kept for US shares (Yahoo), whose net
+ * depends on the person's treaty rate. BIST's come from İş Yatırım's table (dividends.ts).
+ */
+function sourceDividends(
+  inst: Instrument,
+  list: readonly { date: string; amount: number }[],
+): { date: string; gross: string; net: null }[] {
+  if (inst.market !== 'US') return [];
+  return list
+    .filter((d) => d.amount > 0)
+    .map((d) => ({ date: d.date, gross: String(Math.round(d.amount * 1e6) / 1e6), net: null }));
+}
+
 async function markDirty(tx: SqlExecutor, changed: Map<string, string>): Promise<void> {
   if (changed.size === 0) return;
   const rows = await tx.all<{ portfolio_id: string; asset_id: string; currency: string | null }>(
@@ -210,11 +225,13 @@ export async function syncHistory(
       let source = s?.source ?? null;
       const days: DailyClose[] = [];
       const splits: { date: string; ratio: string }[] = [];
+      const dividends: { date: string; gross: string; net: null }[] = [];
       for (const [a, b] of ranges) {
         const h = await router.history(inst, a, b);
         source = h.source;
         for (const c of h.closes) if (c.date >= a && c.date <= b) days.push(c);
         splits.push(...h.splits);
+        dividends.push(...sourceDividends(inst, h.dividends));
       }
       const first = days.reduce<string | null>((m, d) => (!m || d.date < m ? d.date : m), null);
       if (first) changed.set(id, first);
@@ -230,6 +247,7 @@ export async function syncHistory(
         await storeInstrument(tx, inst, now.toISOString());
         await upsertDays(tx, id, days);
         if (splits.length && source) await upsertSplits(tx, id, splits, source);
+        if (dividends.length && source) await upsertDividends(tx, id, dividends, source);
         await saveSyncState(tx, state);
         await markDirty(tx, changed);
       });
@@ -295,6 +313,8 @@ export async function syncWholeHistory(
     await upsertDays(tx, id, days);
     if (h.splits.length && (!s?.source || s.source === h.source))
       await upsertSplits(tx, id, h.splits, h.source);
+    const dividends = sourceDividends(inst, h.dividends);
+    if (dividends.length) await upsertDividends(tx, id, dividends, h.source);
     await saveSyncState(tx, {
       assetId: id,
       firstDate: WHOLE_FROM,

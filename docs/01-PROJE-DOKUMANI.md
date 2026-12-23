@@ -142,7 +142,7 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 | **Hedef dağılım ve dengeleme** | "BIST %50 / ABD %30 / Kripto %20" hedefi koyup sapmayı görme | P2 |
 | **Fiyat alarmları ve günlük özet bildirimi** | Yapıldı (23 Aralık 2026, §6.20). Uygulama kapalıyken yaklaşık 15 dakikada bir denetlenir | ✓ |
 | **Ana ekran widget'ı** | iOS/Android widget | P2 |
-| **Temettü takvimi** | Beklenen temettüler ve yıllık temettü geliri | P2 |
+| **Temettü takvimi** | Yapıldı (23 Aralık 2026, §6.22): BIST kâr payı takvimi ve kaydedilmemiş temettü önerisi | ✓ |
 | **Ek varlık türleri** | Gram altın, döviz, TEFAS fonları, mevduat, manuel fiyatlı özel varlık | P2 |
 | **Yurt dışı hisse vergi raporu** | FIFO + Yİ-ÜFE endekslemesi ile beyan yardımcısı | P2 |
 
@@ -1051,6 +1051,31 @@ bulunan yedek).
   yeniden indirilir.
 - **Anahtar kaybolursa** (çok nadir): okunamayan dosya silinmez, kenara alınır; uygulama boş açılır
   ve "Önceki kayıtlar okunamadı" uyarısıyla telefondaki yedeklere götürür.
+
+### 6.22 Temettü Önerisi ve Kâr Payı Takvimi (23 Aralık 2026)
+
+Önizleme: `docs/onizleme/temettu/`.
+
+- **Kaydedilmemiş temettü:** Kaynak bir hissede temettü bildiriyorsa, hak kullanım gününün
+  başında (o gün açılıştan önce) elinde o hisse varsa ve kayıtlarında o tarihin 5 gün öncesi ile
+  45 gün sonrası arasında temettü yoksa öneri çıkar: "TUPRS · 30.09.2026 temettüsü kayıtlarında
+  yok · 750 adet × ₺6,7470 brüt = ₺5.060,21 · stopaj %15 ile net ≈ ₺4.301,18".
+  - **Kaydet…** temettü formunu doldurulmuş açar: tarih (hak kullanım günü), brüt toplam ve
+    stopaj. Kullanıcı kontrol edip **Temettüyü Kaydet**'e basmadıkça hiçbir şey yazılmaz. ABD
+    hisselerinde ödeme günü genelde 2–5 hafta sonradır; tarih formda değiştirilebilir.
+  - **Yoksay** öneriyi kalıcı gizler (yedekte de saklanır).
+  - **Stopaj:** BIST'te kaynağın net tutarından çıkan oran (genelde %15, GYO'larda %0); ABD
+    hisselerinde varsayılan %20 (Ayarlar'daki gibi formda değiştirilebilir).
+- **Nerede görünür:** Portföy ekranında "N temettü kaydedilmemiş" kartı; varlık detayında o
+  hissenin önerileri; Geçmiş › Nakit › **Temettü takvimi**.
+- **Temettüler ekranı:** önce kaydedilmeyi bekleyenler (Tümünü yoksay), sonra **BIST kâr payı
+  takvimi** ("Portföy ve izleme" / "Tüm BIST"): yaklaşan tarihler ve son 30 gün; her satırda
+  gün, kod, şirket, hisse başı brüt ve net, son fiyata göre yaklaşık verim. Satıra dokununca
+  varlık detayı açılır.
+- **Dürüst sınırlar** (ekranda yazar): takvimde yalnızca tarihi kesinleşmiş dağıtımlar var;
+  genel kurulun henüz onaylamadığı teklifler görünmez, onlar KAP'tan izlenir. ABD hisseleri için
+  ileri tarihli takvim yok (kaynak yalnız geçmişi veriyor). Liste yatırım tavsiyesi değildir.
+- Örnek portföyde öneri çıkmaz.
 
 ## 7. Grafik Tasarımı
 

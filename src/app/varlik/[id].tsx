@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { AlertSheet } from '@/components/alerts/AlertSheet';
+import { DividendSuggestionRow } from '@/components/dividends/DividendSuggestionRow';
 import { FundCard } from '@/components/FundCard';
 import { AssetNews } from '@/components/news/NewsList';
 import { changeRatio, formatInstrumentPrice, quoteStatus } from '@/components/marketFormat';
@@ -21,6 +22,7 @@ import { buildLedger, suggestMissingSplits, trDay, type SplitEvent } from '@/dom
 import { tr } from '@/i18n/tr';
 import { useNow } from '@/lib/useNow';
 import { useAlerts } from '@/state/alerts';
+import { useDividendSuggestions } from '@/state/dividends';
 import { useMarketStore } from '@/state/market';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -83,6 +85,7 @@ export default function AssetScreen() {
   const [alarmOpen, setAlarmOpen] = useState(false);
   const alarms = useAlerts((s) => s.alerts.filter((a) => a.assetId === id && a.enabled).length);
   const reloadPortfolio = usePortfolioStore((s) => s.reload);
+  const dividendSuggestions = useDividendSuggestions(id);
 
   const stored = view.data.assets.get(id);
   const inst: Instrument | null =
@@ -329,6 +332,10 @@ export default function AssetScreen() {
           {watchMark ? <Legend color={colors.textSecondary} label="+ izlemeye alındı" /> : null}
         </View>
       </Card>
+
+      {dividendSuggestions.map((s) => (
+        <DividendSuggestionRow key={s.key} suggestion={s} />
+      ))}
 
       {suggestions.map((s) => (
         <View

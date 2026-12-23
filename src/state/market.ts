@@ -2,7 +2,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { create } from 'zustand';
 
 import { getDatabase } from '@/data/database';
-import { findCryptoVenues, getMarketRouter, usesMockPrices } from '@/data/market';
+import { findCryptoVenues, getMarketRouter, refreshDividends, usesMockPrices } from '@/data/market';
 import { instrumentFor, type Instrument } from '@/data/market/instruments';
 import { dueInstruments } from '@/data/market/session';
 import {
@@ -77,6 +77,8 @@ interface MarketState {
   stream: StreamStatus;
   /** Coins followed over the socket. */
   streamCount: number;
+  /** When dividend data last changed (epoch ms): dividend views read again. */
+  dividendsAt: number;
 
   start: () => void;
   refreshNow: () => Promise<void>;
@@ -115,6 +117,8 @@ const SYNC_MS = 30 * 60_000;
 const RELOAD_MIN_GAP_MS = 4_000;
 const FLUSH_MS = 3_000;
 const STREAM_POLL_MS = 5 * 60_000;
+/** How often to ask whether dividend data is due (the service keeps its own 12 h / 30 d). */
+const DIVIDEND_CHECK_MS = 60 * 60_000;
 
 let started = false;
 let busy = false;
@@ -123,6 +127,8 @@ let needs: MarketNeeds | null = null;
 let needsAt = 0;
 let needsKey = '';
 let lastSyncAt = 0;
+let dividendsCheckedAt = 0;
+let dividendsBusy = false;
 let lastReload = 0;
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
 const lastFetched = new Map<string, number>();
@@ -254,6 +260,20 @@ async function tick(force = false) {
       set({ syncing: false, lastSync: { at: now, failed: [...report.failed] } });
     }
 
+    if (!dividendsBusy && now - dividendsCheckedAt > DIVIDEND_CHECK_MS) {
+      // On its own: a year list can take a while, prices go on meanwhile.
+      dividendsCheckedAt = now;
+      dividendsBusy = true;
+      refreshDividends(db, new Date(now))
+        .then((r) => {
+          if (r && (r.calendar || r.stocks.length)) set({ dividendsAt: Date.now() });
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          dividendsBusy = false;
+        });
+    }
+
     const live = needs.live.flatMap((id) => {
       const i = needs!.instruments.get(id);
       return i ? [i] : [];
@@ -293,6 +313,7 @@ export const useMarketStore = create<MarketState>()((set) => ({
   mock: usesMockPrices(),
   stream: 'idle',
   streamCount: 0,
+  dividendsAt: 0,
   watchGroups: [],
   compareIds: [],
 
@@ -362,6 +383,7 @@ export const useMarketStore = create<MarketState>()((set) => ({
     needsAt = 0;
     needsKey = '';
     lastSyncAt = 0;
+    dividendsCheckedAt = 0;
     lastFetched.clear();
     streamed.clear();
     set({ online: null, lastUpdate: null, lastSync: null, syncing: false, streamCount: 0 });

@@ -142,11 +142,14 @@ interface SettingsState {
   /** When the last weekly file was written; when a backup was last shared out of the phone. */
   autoBackupAt: string | null;
   externalBackupAt: string | null;
+  /** Suggested dividends the person said no to ("assetId|yyyy-mm-dd"). */
+  dividendDismissed: string[];
   /** The reminder to keep a copy outside the phone was put off until then. */
   backupRemindAfter: string | null;
   setAutoBackup: (on: boolean) => void;
   setAutoBackupAt: (at: string | null) => void;
   setExternalBackupAt: (at: string | null) => void;
+  dismissDividends: (keys: readonly string[]) => void;
   setBackupRemindAfter: (at: string | null) => void;
 
   setThemePreference: (preference: ThemePreference) => void;
@@ -233,6 +236,7 @@ export const useSettings = create<SettingsState>()(
       autoBackup: true,
       autoBackupAt: null,
       externalBackupAt: null,
+      dividendDismissed: [],
       backupRemindAfter: null,
 
       setThemePreference: (themePreference) => set({ themePreference }),
@@ -304,6 +308,10 @@ export const useSettings = create<SettingsState>()(
       setAutoBackup: (autoBackup) => set({ autoBackup }),
       setAutoBackupAt: (autoBackupAt) => set({ autoBackupAt }),
       setExternalBackupAt: (externalBackupAt) => set({ externalBackupAt }),
+      dismissDividends: (keys) =>
+        set((s) => ({
+          dividendDismissed: [...new Set([...s.dividendDismissed, ...keys])].slice(-500),
+        })),
       setBackupRemindAfter: (backupRemindAfter) => set({ backupRemindAfter }),
     }),
     {
@@ -353,6 +361,7 @@ export const useSettings = create<SettingsState>()(
         autoBackup: s.autoBackup,
         autoBackupAt: s.autoBackupAt,
         externalBackupAt: s.externalBackupAt,
+        dividendDismissed: s.dividendDismissed,
         backupRemindAfter: s.backupRemindAfter,
       }),
     },
@@ -374,6 +383,7 @@ export function settingsForBackup() {
     plans: s.plans,
     goals: s.goals,
     chartDrawings: s.chartDrawings,
+    dividendDismissed: s.dividendDismissed,
   };
 }
 

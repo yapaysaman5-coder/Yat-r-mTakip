@@ -675,6 +675,31 @@ Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.
 - **Aynı anda iki denetim olmaz:** denetimler tek bir söz zinciriyle sıraya girer.
 - **Web önizlemesi:** bildirim gönderilmez; alarmlar bellekte tutulur, ekranlar denenebilir.
 
+### 7.5 Temettü Verisi (23 Aralık 2026)
+
+- **BIST:** İş Yatırım şirket kartındaki "Sermaye artırımları / temettü" tablosu
+  (`CompanyInfoAjax.aspx/GetSermayeArttirimlari`, POST, anahtarsız;
+  `src/data/market/providers/isyatirimDividends.ts`). Yalnız nakit temettü satırları okunur
+  (`SHHE_NAKIT_TM_ORAN` > 0): oran 1 TL nominal üzerindendir, %778,49 → hisse başı 7,7849 TL brüt;
+  `…_ORAN_NET` şirketin stopajından sonraki nettir. Tarih hak kullanım günüdür. Doğrulama:
+  TUPRS 28.03.2025 için tablodaki 7,7849 TL, aynı günkü düzeltilmiş/düzeltilmemiş kapanış
+  basamağından hesaplanan değerle aynı çıktı.
+  - **Takvim:** yılın bütün şirketleri tek istekte (yaklaşık 370 KB), 12 saatte bir; Aralık'ta
+    gelecek yıl, Ocak'ta geçen yıl da okunur (istekler arası 1 sn). Liste `notify_state`
+    tablosunda (`dividend.calendar`) bütün olarak saklanır.
+  - **Geçmiş:** kendi portföylerinde hiç tutulmuş her BIST hissesinin bütün temettüleri, ayda bir,
+    bir çalışmada en çok 3 hisse, istekler arası 1 sn. Başarısız hisse ertesi gün yeniden denenir.
+  - Hisse temettüleri `corporate_action` tablosuna `DIVIDEND` türüyle yazılır (değer
+    `{"gross","net"}` JSON; şema değişmedi). Piyasa döngüsü saatte bir sorar, çalışma fiyatları
+    bekletmez; web önizlemesi ağa çıkmaz.
+- **ABD:** Yahoo grafik yanıtındaki `events.dividends` fiyat geçmişiyle gelir. Tutarlar
+  kapanışlar gibi bölünmeye göre düzeltilmiştir; aynı katsayıyla o günkü hisse başına çevrilir.
+  Net verilmez (kişinin stopajı uygulanır).
+- **Öneri** saf işlevdir (`suggestMissingDividends`, `src/domain/dividends.ts`): hak kullanım
+  gününün İstanbul gece yarısından önceki adet (`buildLedger` `before`), −5/+45 gün içinde
+  DIVIDEND kaydı yoksa, yoksayılanlar (`dividendDismissed` ayarı) hariç. Testler:
+  `src/data/__tests__/dividends.test.ts` (gerçek yanıtlardan kırpılmış fikstürler).
+
 ## 8. Performans Stratejisi
 
 - **Anında açılış:** Ekran önce SQLite'taki son değer ve fiyatlarla anında çizilir. Canlı veri arkadan gelir.

@@ -4,6 +4,7 @@
  */
 export * from './autoRecords';
 export * from './decimal';
+export * from './dividends';
 export * from './inflation';
 export * from './intraday';
 export * from './ledger';

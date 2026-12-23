@@ -107,10 +107,14 @@ export function parseChartHistory(text: string): SourceHistory {
   return {
     closes: [...out.values()],
     splits: splits.map((s) => ({ date: trDay(s.time), ratio: String(s.ratio) })),
-    dividends: Object.values(r.events?.dividends ?? {}).map((d) => ({
-      date: trDay(d.date * 1000),
-      amount: d.amount,
-    })),
+    // Per share as paid then: Yahoo gives the amounts split-adjusted, like the closes.
+    dividends: Object.values(r.events?.dividends ?? {})
+      .filter((d) => d.amount > 0)
+      .map((d) => {
+        const ms = d.date * 1000;
+        const factor = splits.filter((s) => s.time > ms).reduce((f, s) => f * s.ratio, 1);
+        return { date: trDay(ms), amount: d.amount * factor };
+      }),
   };
 }
 

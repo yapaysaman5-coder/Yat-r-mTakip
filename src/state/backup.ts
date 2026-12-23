@@ -56,7 +56,10 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
           if (clean.length) chartDrawings[id] = clean;
         }
       }
-      useSettings.setState({ ...s, chartDrawings, activePortfolioId: null });
+      const dismissed = Array.isArray(s.dividendDismissed)
+        ? { dividendDismissed: s.dividendDismissed.filter((k) => typeof k === 'string') }
+        : {};
+      useSettings.setState({ ...s, chartDrawings, ...dismissed, activePortfolioId: null });
     }
     await usePortfolioStore.getState().reload();
     await useAlerts.getState().reload();

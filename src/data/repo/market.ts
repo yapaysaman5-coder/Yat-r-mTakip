@@ -147,6 +147,59 @@ export async function loadSplits(
   return rows.map((r) => ({ assetId: r.asset_id, date: r.date, ratio: r.value }));
 }
 
+/**
+ * Cash dividends a source reports (docs/03 §7.5), per share in the asset's currency; `net` is
+ * the source's own net (BIST) or null. Kept as corporate actions of type DIVIDEND.
+ */
+export async function upsertDividends(
+  db: SqlExecutor,
+  assetId: string,
+  dividends: readonly { date: string; gross: string; net: string | null }[],
+  source: string,
+): Promise<void> {
+  await insertMany(
+    db,
+    'corporate_action',
+    ['asset_id', 'date', 'type', 'value', 'source'],
+    dividends.map((d) => [
+      assetId,
+      d.date,
+      'DIVIDEND',
+      JSON.stringify(d.net === null ? { gross: d.gross } : { gross: d.gross, net: d.net }),
+      source,
+    ]),
+    { orReplace: true },
+  );
+}
+
+export async function loadDividends(
+  db: SqlExecutor,
+  assetIds: readonly string[],
+): Promise<{ assetId: string; date: string; gross: string; net: string | null }[]> {
+  if (assetIds.length === 0) return [];
+  const rows = await db.all<{ asset_id: string; date: string; value: string }>(
+    `SELECT asset_id, date, value FROM corporate_action
+     WHERE type = 'DIVIDEND' AND asset_id IN (${placeholders(assetIds.length)}) ORDER BY date`,
+    assetIds,
+  );
+  return rows.flatMap((r) => {
+    try {
+      const v = JSON.parse(r.value) as { gross?: unknown; net?: unknown };
+      if (typeof v.gross !== 'string') return [];
+      return [
+        {
+          assetId: r.asset_id,
+          date: r.date,
+          gross: v.gross,
+          net: typeof v.net === 'string' ? v.net : null,
+        },
+      ];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export async function loadWatchlist(db: SqlExecutor): Promise<string[]> {
   return (await loadWatchEntries(db)).map((e) => e.assetId);
 }
