@@ -1123,6 +1123,25 @@ alıştaki gibi portföy nakdinden ya da dışarıdan yeni parayla.
   girdiği kadar günceldir.
 - Koşullar yedek dosyasına girer, fiyatlar onlardan yeniden hesaplanır.
 
+### 6.25 Toplam Servet: Diğer Varlıklar ve Borçlar (23 Aralık 2026)
+
+Portföyde izlenmeyen ama servete dahil olanlar için (ev, araba, borç verilen para, kredi):
+
+- **Ayarlar › Toplam servet** (`/servet`): kalem eklenir, değiştirilir, silinir (silmek için ikinci
+  dokunuş). Türler: Gayrimenkul, Araç, Alacak, Borç, Diğer. Her kalem: ad, değer (borçta kalan
+  borç), para birimi (TL/USD/EUR), isteğe bağlı not.
+- **Toplam servet = kendi portföylerin bugünkü değeri + diğer varlıklar − borçlar.** Örnek
+  portföy sayılmaz. Dövizli kalemler son USD/TRY, EUR/TRY kapanışıyla TL'ye çevrilir; kur henüz
+  yoksa kalem toplama girmez ve ekranda adıyla yazılır.
+- **Portföy ekranında** "TOPLAM SERVET" kartı yalnız en az bir kalem girildiğinde görünür:
+  toplam, portföyler, diğer varlıklar, borçlar. Gizlilik modunda tutarlar gizlenir.
+- **Bilerek ayrı tutulur:** bu kalemler getiri, K/Z, dağılım, plan, alarm ve analizlere girmez;
+  değerleri kullanıcının tahminidir ve fiyat kaynağı yoktur. Değeri 180 günden eski kalemin
+  yanında "güncellemeyi düşün" yazar.
+- Kalemler yedek dosyasına girer (`wealth`).
+
+Önizleme: `docs/onizleme/servet/`.
+
 
 ## 7. Grafik Tasarımı
 

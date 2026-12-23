@@ -243,6 +243,24 @@ export const MIGRATIONS: readonly Migration[] = [
       ) WITHOUT ROWID;
     `,
   },
+  {
+    version: 10,
+    description: 'Other wealth (property, vehicle, receivable, debt) for the net worth line',
+    sql: `
+      CREATE TABLE wealth_item (
+        id         TEXT PRIMARY KEY,
+        kind       TEXT NOT NULL
+                   CHECK (kind IN ('property','vehicle','receivable','debt','other')),
+        name       TEXT NOT NULL,
+        value      TEXT NOT NULL,
+        currency   TEXT NOT NULL,
+        note       TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      ) WITHOUT ROWID;
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

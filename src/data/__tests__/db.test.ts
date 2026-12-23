@@ -71,6 +71,7 @@ describe('migrations', () => {
       'txn',
       'watch_group',
       'watchlist',
+      'wealth_item',
     ]);
   });
 

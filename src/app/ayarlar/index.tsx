@@ -16,6 +16,7 @@ import {
   Vibrate,
   Wifi,
   type LucideIcon,
+  House,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -100,6 +101,13 @@ export default function SettingsScreen() {
           leading={icon(ClipboardList, colors.accent2, colors.accent2Soft)}
           showChevron
           onPress={() => router.push('/plan')}
+        />
+        <ListRow
+          title="Toplam servet"
+          subtitle="Ev, araç, alacak ve borçlarla birlikte net servet"
+          leading={icon(House, colors.accent2, colors.accent2Soft)}
+          showChevron
+          onPress={() => router.push('/servet')}
         />
       </Group>
 

@@ -356,7 +356,7 @@ Kullanıcıyla yapılan A'dan Z'ye değerlendirmeden çıkan sıra:
    temettüler "Kaydet…" (doldurulmuş form, onaylı) / "Yoksay" ile; BIST kâr payı takvimi İş
    Yatırım'ın şirket tablosundan (tarihi kesinleşmiş olanlar; genel kurul teklifleri için KAP
    notu). ABD temettüleri Yahoo'dan, yalnız geçmiş.
-5. [ ] Yeni varlık türleri: vadeli mevduat ✅ ve tahvil/bono/eurobond ✅ (§6.24), fiziki altın ✅ (§6.23), diğer varlık (toplam servet)
+5. [x] Yeni varlık türleri: vadeli mevduat ✅ ve tahvil/bono/eurobond ✅ (§6.24), fiziki altın ✅ (§6.23), diğer varlıklar ve toplam servet ✅ (§6.25)
 6. [ ] İşlemleri içe aktarma (genel Excel/CSV şablonu)
 7. [ ] Yıllık vergi raporu (ABD hisse kazancı endeksleme ve kur kuralı, yabancı temettü)
 8. [ ] Android ana ekran widget'ı

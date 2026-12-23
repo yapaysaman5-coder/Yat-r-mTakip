@@ -30,6 +30,7 @@ import { useNewsStore } from '@/state/news';
 import { BesCard } from '@/components/BesCard';
 import { BackupReminder } from '@/components/home/BackupReminder';
 import { CostList } from '@/components/home/CostList';
+import { NetWorthCard } from '@/components/home/NetWorthCard';
 import { DividendNudge } from '@/components/home/DividendNudge';
 import { PortfolioChartCard } from '@/components/home/PortfolioChartCard';
 import {
@@ -381,6 +382,7 @@ export default function PortfolioScreen() {
             </View>
           ) : null}
 
+          {view.portfolio.kind === 'user' ? <NetWorthCard /> : null}
           <DividendNudge />
           <BackupReminder />
           <NewsCard />

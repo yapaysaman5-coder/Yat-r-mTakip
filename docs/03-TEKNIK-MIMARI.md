@@ -303,6 +303,7 @@ docs/                        dokümanlar ve önizleme görselleri
 | `inflation_monthly` | yyyymm, index | TÜFE (Faz 9) |
 | `alert` ✅ | id, kind (`price`/`move`/`portfolio`), asset_id, portfolio_id, direction (`up`/`down`/`both`), value, repeat, enabled, created_at, fired_at, fired_day | Alarmlar (şema 9). `value`: fiyat seviyesi ya da oran (0,03 = %3). `fired_day`: son çaldığı Türkiye günü (günde bir kez) |
 | `notify_state` ✅ | key, value | Bildirim durumu (şema 9): günün özetinin gönderildiği gün, KAP taramasının son zamanı ve hangi andan sonraki KAP bildirimlerinin bildirileceği |
+| `wealth_item` ✅ | id, kind (`property`/`vehicle`/`receivable`/`debt`/`other`), name, value (metin ondalık), currency, note, sort_order, updated_at, created_at | Toplam servet için portföy dışı varlık ve borçlar (şema 10, docs/01 §6.25). Hiçbir getiri hesabına girmez; `service/wealth.ts` portföylerin bugünkü değeriyle toplar |
 
 - **Şema değişiklikleri:** Numaralı migration'larla yapılır. Veritabanı son uygulananı `PRAGMA user_version` ile bilir; açılışta eksik olanlar sırayla, her biri kendi işleminde (transaction) uygulanır. Yarıda kalan bir migration tamamen geri alınır. Uygulamanın daha yeni bir sürümüyle yazılmış veritabanı açılmaz (veri bozulmasın diye).
 - **Günün aralığı (şema 3):**

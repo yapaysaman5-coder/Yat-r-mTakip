@@ -27,6 +27,7 @@ import { deletePortfolio, insertPortfolio, listPortfolios } from '../repo/portfo
 import { pinSources } from '../market/instruments';
 import { deleteCloses } from '../repo/prices';
 import { insertTransactions, listTransactions } from '../repo/transactions';
+import { loadWealth, replaceWealth, validWealthItem, type WealthItem } from '../repo/wealth';
 import type { BesContract, Portfolio, PortfolioKind, StoredAsset } from '../types';
 
 /**
@@ -36,7 +37,7 @@ import type { BesContract, Portfolio, PortfolioKind, StoredAsset } from '../type
  * Automatic records are not included either: they are derived from the manual ones.
  *
  * Since 23 December 2026 the file also carries the watchlist (with its groups and marks), the
- * alarms and the instruments added to Karşılaştır. An older file has none of them; restoring
+ * alarms, the instruments added to Karşılaştır and the other wealth (Toplam servet). An older file has none of them; restoring
  * it leaves those as they are.
  */
 
@@ -66,6 +67,8 @@ export interface BackupFile {
   watchlist?: WatchEntry[];
   alerts?: Alert[];
   compare?: string[];
+  /** Other wealth and debts (since 23 December 2026, docs/01 §6.25). */
+  wealth?: WealthItem[];
 }
 
 export interface BackupSummary {
@@ -89,6 +92,7 @@ export async function exportBackup(
   const watchlist = await loadWatchEntries(db);
   const alerts = await loadAlerts(db);
   const compare = await loadCompareAssets(db);
+  const wealth = await loadWealth(db);
   const used = new Set([
     ...transactions.flatMap((t) => (t.assetId ? [t.assetId] : [])),
     ...watchlist.map((w) => w.assetId),
@@ -120,6 +124,7 @@ export async function exportBackup(
     watchlist,
     alerts,
     compare,
+    wealth,
   };
 }
 
@@ -214,7 +219,7 @@ const ALERT_DIRECTIONS = ['up', 'down', 'both'];
 
 /** The watchlist, groups, alarms and comparisons, when the file has them: which part is wrong. */
 function validExtras(raw: Record<string, unknown>, portfolioIds: Set<string>): string | null {
-  const { watchGroups, watchlist, alerts, compare } = raw;
+  const { watchGroups, watchlist, alerts, compare, wealth } = raw;
   const groupIds = new Set<string>();
   if (watchGroups !== undefined) {
     if (!Array.isArray(watchGroups)) return 'watchGroups';
@@ -271,6 +276,10 @@ function validExtras(raw: Record<string, unknown>, portfolioIds: Set<string>): s
   if (compare !== undefined) {
     if (!Array.isArray(compare) || !compare.every(isStr)) return 'compare';
     if (new Set(compare).size !== compare.length) return 'compare';
+  }
+  if (wealth !== undefined) {
+    if (!Array.isArray(wealth) || !wealth.every(validWealthItem)) return 'wealth';
+    if (new Set(wealth.map((w) => w.id)).size !== wealth.length) return 'wealth';
   }
   return null;
 }
@@ -437,6 +446,7 @@ export async function importBackup(
         ]);
       }
     }
+    if (backup.wealth) await replaceWealth(tx, backup.wealth);
   });
   pinSources(backup.assets);
 }
