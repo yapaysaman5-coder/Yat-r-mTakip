@@ -269,7 +269,7 @@ function DividendLine({ dividend: d, symbol }: { dividend: TaxDividend; symbol: 
 function Rules({ year }: { year: number }) {
   const withheld = TAX_YEARS[year]?.withheldThreshold;
   const rules = [
-    'Kur: işlem gününde Merkez Bankası’nın açıkladığı döviz alış (tatilse önceki iş günü).',
+    'Kur: işlem gününde Merkez Bankası’nın açıkladığı döviz alış (tatilse önceki iş günü). GİB bunu yurt dışı faiz geliri için açıkça yazıyor; hisse satışı ve temettü için uygulamadaki kabuldür.',
     'Satılan adetler önce en eski alıştan düşülür (ilk giren ilk çıkar); her portföy ayrı hesap sayılır. GİB bu yöntemi stopaj hesabında zorunlu tutar; beyan için ayrı bir açıklama bulunamadı.',
     'Endeksleme: alıştan ve satıştan önceki ayların Yİ-ÜFE’si karşılaştırılır; artış %10 ve üzeriyse maliyet o oranda artırılır.',
     'Yurt dışı hisse satışında istisna veya alt sınır yoktur. Aynı yılın zararı kârdan düşülür.',

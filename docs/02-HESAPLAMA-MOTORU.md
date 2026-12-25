@@ -1265,7 +1265,9 @@ ekranda söyler.
 
 **Kur.** İşlem günü (İstanbul) için TCMB arşiv dosyasındaki **döviz alış**
 (`kurlar/YYYYAA/GGAAYYYY.xml`); dosya yoksa önceki yayımlanan gün. İşlemde kayıtlı kur
-(piyasa kaynağından) vergide kullanılmaz.
+(piyasa kaynağından) vergide kullanılmaz. Döviz alış, GİB sayfasında yurt dışı faiz geliri için açıkça
+yazılıdır (genel kural: tahsil günü borsa rayici); hisse satışı için ayrı bir metin
+bulunamadı.
 
 **Endeksleme.** `artış = Yİ-ÜFE(satıştan önceki ay) ÷ Yİ-ÜFE(alıştan önceki ay) − 1`.
 `artış ≥ %10` ise `endeksli maliyet = TL maliyet × (1 + artış)`. 2026 ayları, Aralık 2025
