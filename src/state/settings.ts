@@ -37,6 +37,8 @@ export interface FullChartPrefs {
   goal: boolean;
   /** An asset chart: Turkish shares, BIST 100 and BIST 30 drawn in dollars. */
   dollars?: boolean;
+  /** An asset chart: the time left in the forming candle, under the last price. */
+  countdown?: boolean;
 }
 
 export const DEFAULT_PORTFOLIO_CHART: FullChartPrefs = {

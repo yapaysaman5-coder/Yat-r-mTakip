@@ -67,11 +67,12 @@ import {
   offeredOn,
 } from '@/components/chart/IndicatorUi';
 import { TxnRow } from '@/components/history/TxnRow';
-import { useIntraday } from '@/components/home/useIntraday';
+import { FULL_HOURLY_DAYS, useIntraday } from '@/components/home/useIntraday';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
 import { getDatabase } from '@/data/database';
 import { getMarketRouter, usesMockPrices } from '@/data/market';
 import { fxAssetId } from '@/data/engine';
+import { barClosesAt, countdownText, venueOf } from '@/data/market/session';
 import { fxInstrumentId, instrumentFor } from '@/data/market/instruments';
 import { syncWholeHistory } from '@/data/service/market';
 import type { DailyClose } from '@/data/market/types';
@@ -85,14 +86,17 @@ import { loadAssetBars, type AssetBars } from '@/data/service/assetBars';
 import {
   chartEvents,
   dayTime,
+  drawsHourly,
   homeChart,
+  hourlyChart,
   measure,
+  rangeBaseDay,
   type ChartEvent,
   type ChartMode,
   type HomeRange,
 } from '@/data/view/chart';
 import { rangeStartIndex, type HistoryItem } from '@/data/view/portfolioView';
-import { trDay } from '@/domain';
+import { trDay, trDayEnd } from '@/domain';
 import { longDate } from '@/chart/core/timeAxis';
 import { useAlerts } from '@/state/alerts';
 import { useMarketStore } from '@/state/market';
@@ -277,11 +281,27 @@ function PortfolioFull() {
   const [detail, setDetail] = useState<HistoryItem | null>(null);
   const [records, setRecords] = useState<{ title: string; items: HistoryItem[] } | null>(null);
 
-  const intradayRange = range === '1G' || range === '1H';
-  const intraday = useIntraday(view, intradayRange ? range : null);
-  const c = intradayRange ? homeChart(view, range, undefined, intraday) : homeChart(view, 'Tümü');
+  // "1G" and "1H" are inside the day; the others are days, unless drawn hourly.
+  const short = range === '1G' || range === '1H';
+  const allDays = homeChart(view, 'Tümü');
+  // Candles and comparisons are made of days.
+  const byDays =
+    !short &&
+    ((prefs.type === 'candles' && candlesAllowed(allDays, mode)) ||
+      (mode === 'return' && prefs.compare.length > 0));
+  const hourly = range !== '1G' && drawsHourly(view, range) && !byDays;
+  const intraday = useIntraday(view, range === '1G' || hourly ? range : null, FULL_HOURLY_DAYS);
+  // The hourly line is the whole series: the window opens on the range and pans back.
+  const hours =
+    hourly && intraday?.span === 'week' ? hourlyChart(view, intraday, intraday.baseDay) : null;
+  const c =
+    hours && hours.times.length > 1
+      ? hours
+      : short
+        ? homeChart(view, range, undefined, intraday)
+        : allDays;
   const benchmarks =
-    mode === 'return' && !intradayRange
+    mode === 'return' && c.interval === 'day'
       ? view.data.benchmarks.filter(
           (b) => prefs.compare.includes(b.key) && b.prices.length === c.values.length,
         )
@@ -304,12 +324,16 @@ function PortfolioFull() {
   });
 
   // The window opens on the chosen range (pan back for older days).
-  const startDay = intradayRange ? 0 : rangeStartIndex(view.series.dates, range);
-  const initialSpan = intradayRange
-    ? undefined
-    : full.candles
+  const startDay = rangeStartIndex(view.series.dates, range);
+  let initialSpan: number | undefined;
+  if (c.span === 'week') {
+    const t0 = trDayEnd(rangeBaseDay(view, range));
+    initialSpan = c.times.filter((t) => t > t0).length;
+  } else if (c.interval === 'day') {
+    initialSpan = full.candles
       ? full.candles.last.filter((i) => i >= startDay).length + 1
       : c.values.length - startDay;
+  }
 
   const onMarkers = (ids: string[]) => {
     const hit = eventsOn({ pointOf: (i) => pointOf(full, i) }, events).filter((e) =>
@@ -424,7 +448,7 @@ function PortfolioFull() {
           </View>
         }
         full={full}
-        dataKey={`${view.portfolio.id}|${view.currency}|${range}|${mode}|${full.type}|${prefs.period}|${intraday ? 'i' : 'd'}`}
+        dataKey={`${view.portfolio.id}|${view.currency}|${range}|${mode}|${full.type}|${prefs.period}|${c.interval}|${intraday ? 'i' : 'd'}`}
         initialSpan={initialSpan}
         reading={reading}
         onMarkers={onMarkers}
@@ -433,21 +457,26 @@ function PortfolioFull() {
         onRange={setRange}
         prefs={prefs}
         set={set}
-        candles={candlesAllowed(c, mode)}
+        candles={!short && candlesAllowed(allDays, mode)}
         candlesNote={
-          intradayRange
+          short
             ? 'Mum günlük aralıklarda çizilir: 1A ve üstü.'
             : 'Değer modunda mum yok: para girişi yükseliş gibi görünürdü. K/Z ya da Getiri % seç.'
         }
         scales={scalesFor(mode)}
         asset={false}
+        notice={
+          c.span === 'week' && prefs.indicators.length > 0
+            ? 'Saatlik noktalarla çiziliyor: göstergeler gün değil saat sayar.'
+            : null
+        }
         rangeNote="Portföy grafiğinde gün içi tepe ve dip yok: göstergenin yüksek ve düşük değerleri mumun kapanışlarından alınır."
         sheetFooter={
           <PortfolioExtras
             prefs={prefs}
             set={set}
             compare={
-              mode === 'return' && !intradayRange
+              mode === 'return' && !short
                 ? benchOptions.map((b) => ({ key: b.key, name: b.name }))
                 : null
             }
@@ -765,6 +794,18 @@ function AssetFull({ id }: { id: string }) {
       });
     }
   }
+  // The last price's tag, tapped: the time left in the forming candle (the day's for a line).
+  const venue = venueOf({ id, market });
+  const countable = venue !== 'TEFAS' && !!inst;
+  const notePeriod: CandlePeriod =
+    prefs.type !== 'candles' || (isIntradayPeriod(prefs.period) && !onBars) ? 'day' : prefs.period;
+  const lastNote =
+    countable && prefs.countdown
+      ? (now: number) => {
+          const end = barClosesAt(venue, notePeriod, now);
+          return end === null ? 'kapalı' : countdownText(end - now);
+        }
+      : undefined;
   const full = fullAssetModel(list, {
     type: prefs.type,
     scale: prefs.scale,
@@ -969,6 +1010,8 @@ function AssetFull({ id }: { id: string }) {
         }
         full={full}
         indicatorPages={{ ucuzluk: (point) => setWhy({ day: dayOfPoint(point) }) }}
+        lastNote={lastNote}
+        onLastTag={countable ? () => set({ countdown: !prefs.countdown || undefined }) : undefined}
         dataKey={`${id}|${currency}|${shownRange}|${full.type}|${prefs.period}|${list.length > 0}|${onBars}`}
         initialSpan={initialSpan}
         reading={reading}
@@ -1077,8 +1120,12 @@ function FullLayout({
   empty,
   accessibilityLabel,
   indicatorPages,
+  lastNote,
+  onLastTag,
 }: {
   title: string;
+  lastNote?: (now: number) => string | null;
+  onLastTag?: () => void;
   top?: ReactNode;
   full: FullChart;
   dataKey: string;
@@ -1435,6 +1482,8 @@ function FullLayout({
             onSelection={(s) => setSelState({ key: dataKey, sel: s })}
             onMarkers={onMarkers}
             onLine={onLine}
+            lastNote={lastNote}
+            onLastTag={onLastTag}
             freeMove={freeMove}
             paneWeights={paneWeights}
             onPaneWeights={setPaneWeights}

@@ -1,7 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { instrumentFor } from '../instruments';
-import { dueInstruments, newYorkOffsetHours, sessionAt, venueOf } from '../session';
+import {
+  barClosesAt,
+  countdownText,
+  dueInstruments,
+  newYorkOffsetHours,
+  sessionAt,
+  venueOf,
+} from '../session';
 
 /** Istanbul local time → epoch ms (UTC+3 all year). */
 const ist = (s: string) => Date.parse(`${s}:00+03:00`);
@@ -73,5 +80,66 @@ describe('refresh planning', () => {
     expect(dueInstruments([thy], new Map([[thy.id, after]]), ist('2026-11-09T23:00'))).toHaveLength(
       0,
     );
+  });
+});
+
+describe('when the forming candle closes', () => {
+  const utc = (s: string) => Date.parse(`${s}:00Z`);
+
+  it('crypto: on the hour, UTC four-hour blocks, Istanbul days, weeks and months', () => {
+    const t = ist('2026-11-11T16:20'); // Wednesday, 13:20 UTC
+    expect(barClosesAt('CRYPTO', 'hour', t)).toBe(utc('2026-11-11T14:00'));
+    expect(barClosesAt('CRYPTO', 'hour4', t)).toBe(utc('2026-11-11T16:00'));
+    expect(barClosesAt('CRYPTO', 'day', t)).toBe(ist('2026-11-12T00:00'));
+    expect(barClosesAt('CRYPTO', 'week', t)).toBe(ist('2026-11-16T00:00'));
+    expect(barClosesAt('CRYPTO', 'month', t)).toBe(ist('2026-12-01T00:00'));
+  });
+
+  it('BIST: the session’s close ends the last hour, the day, the week and the month', () => {
+    const t = ist('2026-11-11T16:20');
+    expect(barClosesAt('BIST', 'hour', t)).toBe(ist('2026-11-11T17:00'));
+    expect(barClosesAt('BIST', 'hour4', t)).toBe(ist('2026-11-11T18:00'));
+    expect(barClosesAt('BIST', 'day', t)).toBe(ist('2026-11-11T18:00'));
+    expect(barClosesAt('BIST', 'week', t)).toBe(ist('2026-11-13T18:00'));
+    expect(barClosesAt('BIST', 'month', t)).toBe(ist('2026-11-30T18:00'));
+    // After the close: today's candle is done, the week's is not.
+    const evening = ist('2026-11-11T19:00');
+    expect(barClosesAt('BIST', 'hour', evening)).toBeNull();
+    expect(barClosesAt('BIST', 'day', evening)).toBeNull();
+    expect(barClosesAt('BIST', 'week', evening)).toBe(ist('2026-11-13T18:00'));
+    // At the weekend the week is closed.
+    expect(barClosesAt('BIST', 'week', ist('2026-11-14T12:00'))).toBeNull();
+    // A half day (Republic Day eve) closes at 12:30.
+    expect(barClosesAt('BIST', 'day', ist('2026-10-28T11:00'))).toBe(ist('2026-10-28T12:30'));
+  });
+
+  it('New York: hourly candles start at half past', () => {
+    const t = utc('2026-11-11T16:10'); // 11:10 in New York (EST)
+    expect(barClosesAt('NYSE', 'hour', t)).toBe(utc('2026-11-11T16:30'));
+    expect(barClosesAt('NYSE', 'hour4', t)).toBe(utc('2026-11-11T16:30'));
+    expect(barClosesAt('NYSE', 'hour4', utc('2026-11-11T16:40'))).toBe(utc('2026-11-11T20:30'));
+    expect(barClosesAt('NYSE', 'day', t)).toBe(utc('2026-11-11T21:00'));
+  });
+
+  it('currencies and gold: around the clock until Friday 22:00 UTC', () => {
+    const t = utc('2026-11-13T20:30'); // Friday, 23:30 in Istanbul
+    expect(barClosesAt('FX', 'hour', t)).toBe(utc('2026-11-13T21:00'));
+    expect(barClosesAt('FX', 'day', t)).toBe(ist('2026-11-14T00:00'));
+    expect(barClosesAt('FX', 'week', t)).toBe(utc('2026-11-13T22:00'));
+    expect(barClosesAt('FX', 'day', utc('2026-11-14T10:00'))).toBeNull();
+    // November 2026 ends on a Monday.
+    expect(barClosesAt('FX', 'month', t)).toBe(ist('2026-12-01T00:00'));
+  });
+
+  it('funds have one price a day: nothing to count down', () => {
+    expect(barClosesAt('TEFAS', 'day', ist('2026-11-11T12:00'))).toBeNull();
+  });
+
+  it('writes the time left', () => {
+    expect(countdownText(59_000)).toBe('00:59');
+    expect(countdownText(12 * 60_000 + 5_000)).toBe('12:05');
+    expect(countdownText(3 * 3_600_000 + 4 * 60_000 + 5_000)).toBe('3:04:05');
+    expect(countdownText(5 * 86_400_000 + 7 * 3_600_000)).toBe('5g 7sa');
+    expect(countdownText(-1)).toBe('00:00');
   });
 });

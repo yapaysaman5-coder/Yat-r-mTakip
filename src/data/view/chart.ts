@@ -16,7 +16,7 @@ import {
   maxDrawdownIn,
   upDownSteps,
 } from '@/chart/core/stats';
-import { addDays, trDay, trDayStart, unitize } from '@/domain';
+import { addDays, trDay, trDayEnd, trDayStart, unitize } from '@/domain';
 
 import type { IntradaySeries } from '../service/intraday';
 
@@ -126,6 +126,65 @@ function dailySlice(view: PortfolioView, a: number, b: number, inception: boolea
   };
 }
 
+/** Records this young are drawn hourly in every range: a few daily points say little. */
+export const DENSE_HISTORY_DAYS = 45;
+
+/**
+ * Whether a range is drawn from the hourly series: the week and the month always, the longer
+ * ones while the records are only weeks old.
+ */
+export function drawsHourly(view: PortfolioView, range: HomeRange): boolean {
+  if (range === '1G') return false;
+  return range === '1H' || range === '1A' || view.series.dates.length <= DENSE_HISTORY_DAYS;
+}
+
+/** The day whose close a range starts from (the day before the first record from inception). */
+export function rangeBaseDay(view: PortfolioView, range: HomeRange): string {
+  if (range === '1H') return addDays(view.today, -7);
+  const { dates } = view.series;
+  if (dates.length === 0) return view.today;
+  return rangeFromInception(dates, range)
+    ? addDays(dates[0], -1)
+    : dates[rangeStartIndex(dates, range)];
+}
+
+/**
+ * The part of an hourly series from `from`'s close to `to`'s (now without it), as a chart
+ * measured from its first point.
+ */
+export function hourlyChart(
+  view: PortfolioView,
+  s: IntradaySeries,
+  from: string,
+  to?: string,
+): HomeChart {
+  const t0 = trDayEnd(from);
+  const t1 = to === undefined ? Infinity : trDayEnd(to);
+  let k = 0;
+  while (k + 1 < s.points.length && s.points[k + 1].t <= t0) k++;
+  const points = s.points.slice(k).filter((p) => p.t <= t1);
+  if (points.length === 0) return EMPTY;
+  // The first point carries no flow: it is where the chart starts.
+  points[0] = { ...points[0], flow: 0 };
+  const baseDay = from > s.baseDay ? from : s.baseDay;
+  return intradayChart(view, { ...s, baseDay, points });
+}
+
+/** The week `back` weeks ago (0: the last seven days) from the hourly series. */
+export function weekChart(view: PortfolioView, s: IntradaySeries, back: number): HomeChart {
+  const from = addDays(view.today, -7 * (back + 1));
+  return hourlyChart(view, s, from, back > 0 ? addDays(view.today, -7 * back) : undefined);
+}
+
+/** How many weeks before the last one have records, within the series' `days`. */
+export function weeksBack(view: PortfolioView, days: number): number {
+  const first = view.series.dates[0];
+  if (first === undefined) return 0;
+  let n = 0;
+  while (7 * (n + 2) <= days && addDays(view.today, -7 * (n + 1)) > first) n++;
+  return n;
+}
+
 /**
  * The home screen's chart for a range. Daily ranges come from the cached daily values. "1G"
  * runs from the previous close to now; until intraday prices are loaded it has the two ends
@@ -140,7 +199,10 @@ export function homeChart(
   if (range === '1G') {
     return intraday?.span === 'day' ? intradayChart(view, intraday) : todayChart(view, now);
   }
-  if (range === '1H' && intraday?.span === 'week') return intradayChart(view, intraday);
+  if (intraday?.span === 'week' && drawsHourly(view, range)) {
+    const c = hourlyChart(view, intraday, rangeBaseDay(view, range));
+    if (c.times.length > 1) return c;
+  }
   const { dates } = view.series;
   if (dates.length === 0) return EMPTY;
   return dailySlice(
@@ -172,20 +234,35 @@ export function customChart(view: PortfolioView, from: string, to: string): Home
  * returns and the distance from the peak stay comparable with the daily ranges.
  */
 export function intradayChart(view: PortfolioView, s: IntradaySeries): HomeChart {
-  const pts = s.points;
-  if (pts.length === 0) return EMPTY;
   const { dates, unitValues } = view.series;
   let bi = -1;
   for (let i = 0; i < dates.length && dates[i] <= s.baseDay; i++) bi = i;
-  const baseUnit = bi >= 0 ? unitValues[bi] : 1;
+  // From before the first record: the chart starts where the money does, measured from
+  // nothing (the first record's own gain or loss counts).
+  const inception = bi < 0;
+  const start = inception ? s.points.findIndex((p) => p.value > 0) : 0;
+  const pts = start > 0 ? s.points.slice(start) : s.points;
+  if (pts.length === 0) return EMPTY;
+  const baseUnit = inception ? 1 : unitValues[bi];
   const first = pts[0];
   const units = unitize(
-    pts.map((p) => ({ date: String(p.t), value: p.value, flow: p.flow })),
-    { units: first.value > 0 && baseUnit > 0 ? first.value / baseUnit : 0, unitValue: baseUnit },
+    pts.map((p, k) => ({
+      date: String(p.t),
+      value: p.value,
+      flow: inception && k === 0 ? p.netInvested : p.flow,
+    })),
+    inception
+      ? { units: 0, unitValue: 1 }
+      : {
+          units: first.value > 0 && baseUnit > 0 ? first.value / baseUnit : 0,
+          unitValue: baseUnit,
+        },
   ).map((u) => u.unitValue);
-  let peak = bi >= 0 ? Math.max(...unitValues.slice(0, bi + 1)) : -Infinity;
+  let peak = inception ? 1 : Math.max(...unitValues.slice(0, bi + 1));
   const peaks = units.map((u) => (peak = Math.max(peak, u)));
-  const base: ChartBase = { value: first.value, netInvested: first.netInvested, unit: baseUnit };
+  const base: ChartBase = inception
+    ? { value: 0, netInvested: 0, unit: 1 }
+    : { value: first.value, netInvested: first.netInvested, unit: baseUnit };
   const last = pts[pts.length - 1];
   return {
     interval: 'intraday',
@@ -197,11 +274,12 @@ export function intradayChart(view: PortfolioView, s: IntradaySeries): HomeChart
     units,
     peaks,
     base,
-    inception: bi < 0,
+    inception,
     prev: base,
     changeRatio: baseUnit > 0 ? units[units.length - 1] / baseUnit - 1 : null,
-    changeAmount: last.value - last.netInvested - (first.value - first.netInvested),
-    reference: s.span === 'day' && first.value > 0 ? first.value : undefined,
+    changeAmount: last.value - last.netInvested - (base.value - base.netInvested),
+    // "1G": yesterday's close, when there was one.
+    reference: s.span === 'day' && !inception && first.value > 0 ? first.value : undefined,
     span: s.span,
   };
 }
@@ -319,7 +397,11 @@ export function readPoint(
           ratio: prev.unit > 0 ? c.units[i] / prev.unit - 1 : null,
         }
       : null;
-  const records = c.days[i] ? history.filter((h) => trDay(h.ts) === c.days[i]) : [];
+  const records = c.days[i]
+    ? history.filter((h) => trDay(h.ts) === c.days[i])
+    : c.span === 'week'
+      ? history.filter((h) => pointAt(c, Date.parse(h.ts)) === i)
+      : [];
   return {
     index: i,
     time: c.times[i],
@@ -400,14 +482,31 @@ const KIND: Partial<Record<HistoryItem['type'], EventKind>> = {
  * The records drawn under a daily chart, one event per day and kind (automatic deposits made
  * for a purchase are part of the purchase).
  */
+/** The hourly point a moment belongs to: the first at or after it (undefined outside). */
+function pointAt(c: HomeChart, t: number): number | undefined {
+  const { times } = c;
+  if (times.length === 0 || t > times[times.length - 1]) return undefined;
+  if (t <= times[0]) return c.inception ? 0 : undefined;
+  let lo = 0;
+  let hi = times.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (times[mid] >= t) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/** The records on a daily or an hourly chart, one marker per point and kind. */
 export function chartEvents(c: HomeChart, history: readonly HistoryItem[]): ChartEvent[] {
-  if (c.interval !== 'day' || c.days.length === 0) return [];
-  const index = new Map(c.days.map((d, i) => [d, i]));
+  const daily = c.interval === 'day';
+  if ((!daily && c.span !== 'week') || c.times.length === 0) return [];
+  const index = new Map(daily ? c.days.map((d, i) => [d, i]) : []);
   const byKey = new Map<string, ChartEvent>();
   for (const h of history) {
     const kind = KIND[h.type];
     if (!kind || h.isAuto) continue;
-    const i = index.get(trDay(h.ts));
+    const i = daily ? index.get(trDay(h.ts)) : pointAt(c, Date.parse(h.ts));
     if (i === undefined) continue;
     const key = `${i}:${kind}`;
     const e = byKey.get(key);

@@ -57,7 +57,7 @@ import {
   type Drawing,
   type DrawingKind,
 } from '../core/drawings';
-import { paneScale, yOf } from '../core/geometry';
+import { paneScale, seriesValues, yOf } from '../core/geometry';
 import { markersAt } from '../core/markers';
 import { timeMarks, type TimeMarks } from '../core/timeAxis';
 import type { ChartModel, Viewport } from '../core/types';
@@ -111,6 +111,10 @@ export interface ChartViewProps {
   onMarkers?: (ids: string[]) => void;
   /** A labelled line (the cost) or its tag on the value axis was tapped (navigate mode). */
   onLine?: (id: string) => void;
+  /** A line under the last value's tag (the candle's countdown), asked every second. */
+  lastNote?: (now: number) => string | null;
+  /** The last value's tag on the axis was tapped (navigate mode). */
+  onLastTag?: () => void;
   /**
    * Navigate mode, free movement: one finger also moves the pane under it up and down (its
    * value range leaves the automatic one). Off: only sideways, every pane fitted to its data.
@@ -235,9 +239,23 @@ export function ChartView({
   drawingColor = 0,
   onDrawingSelect,
   onDrawingCommit,
+  lastNote,
+  onLastTag,
   accessibilityLabel,
   accessibilityHint,
 }: ChartViewProps) {
+  const noteSV = useSharedValue('');
+  // The note under the last value is asked every second; only the picture is redrawn.
+  useEffect(() => {
+    if (!lastNote) {
+      noteSV.set('');
+      return;
+    }
+    const tick = () => noteSV.set(lastNote(Date.now()) ?? '');
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [lastNote, noteSV]);
   const font = useFont(require('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf'), 10.5);
   const bold = useFont(require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf'), 10.5);
   const options: LayoutOptions = {
@@ -402,6 +420,7 @@ export function ChartView({
     onDrawingSelect,
     onDrawingCommit,
     onViewport,
+    onLastTag,
   });
   useEffect(() => {
     latest.current = {
@@ -414,6 +433,7 @@ export function ChartView({
       onDrawingSelect,
       onDrawingCommit,
       onViewport,
+      onLastTag,
     };
   });
 
@@ -479,6 +499,11 @@ export function ChartView({
     latest.current.onLine?.(id);
   };
   const linesOn = !!onLine;
+  const tapLast = () => {
+    haptics.selection();
+    latest.current.onLastTag?.();
+  };
+  const lastOn = !!onLastTag;
 
   const tapMarkers = (x: number) => {
     const { model: m, width: w, onMarkers: on } = latest.current;
@@ -565,6 +590,23 @@ export function ChartView({
       if (Math.abs(ly - y) <= (onAxis ? 13 : 8)) return l.id;
     }
     return '';
+  };
+
+  /** Whether a point is on the last value's tag (or the note under it) on the value axis. */
+  const onLastValue = (x: number, y: number): boolean => {
+    'worklet';
+    const pane = modelSV.get().panes[0];
+    const series = pane?.series[0];
+    if (!pane?.lastValue || !series) return false;
+    const c = drawCtx();
+    if (x < c.plot.x + c.plot.width) return false;
+    const values = seriesValues(series);
+    let i = values.length - 1;
+    while (i >= 0 && !Number.isFinite(values[i])) i--;
+    if (i < 0) return false;
+    const top = c.plot.y + 8;
+    const tag = Math.max(top, Math.min(c.plot.y + c.plot.height - 8, yOf(values[i], c.s)));
+    return Math.abs(tag - y) <= (noteSV.get() ? 28 : 14);
   };
 
   /** The axis under a point: 1 with the pane's id for a value axis, 2 for the time axis. */
@@ -891,6 +933,11 @@ export function ChartView({
         scheduleOnRN(tapMarkers, e.x);
         return;
       }
+      // The last price's tag: its countdown on and off.
+      if (lastOn && toolSV.get() === '' && onLastValue(e.x, e.y)) {
+        scheduleOnRN(tapLast);
+        return;
+      }
       // The cost line's tag on the axis (or the line, with no tool in hand).
       if (linesOn && toolSV.get() === '') {
         const onAxis = e.x >= plotOf().plot.x + plotOf().plot.width;
@@ -986,6 +1033,7 @@ export function ChartView({
           hairline,
           zoom: zoomSV.get(),
           shift: shiftSV.get(),
+          note: noteSV.get(),
           grips: mode === 'navigate' && modelSV.get().panes.length > 1,
           drawings: drawingsOn
             ? {

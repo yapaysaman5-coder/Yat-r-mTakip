@@ -736,6 +736,21 @@ Kod: `src/domain/intraday.ts` (hesap), `src/data/service/intraday.ts` (fiyatlar)
 | **1G** | 5 dakika | Dünün kapanışı (İstanbul 24:00) | Dünkü kapanış değeri, "Dün" çizgisi |
 | **1H** | 1 saat | 7 gün önceki günün kapanışı | O günün değeri |
 
+**Saatlik seri ve geriye kaydırma (25 Aralık 2026).** Saatlik seri yalnızca son haftayı değil,
+**ilk kayıttan bir önceki güne** kadar (küçük kartta en çok 45, tam ekranda en çok 90 gün)
+yüklenir. 1H'de küçük kartta ‹ › ile hafta hafta geri gidilir; tam ekranda parmakla kaydırılır.
+Aynı seriden şunlar da saatlik çizilir:
+
+- **1A** her zaman.
+- **Kayıtlar 45 günden yeniyse** 3A, 6A, 1Y, YB ve Tümü de (10 – 20 günlük nokta bir şey
+  anlatmaz). Kayıtlar eskidikçe bu aralıklar yine günlük noktalarla çizilir.
+
+Mum ve karşılaştırma günlerden yapılır: Mum seçiliyken (K/Z, Getiri %) ya da karşılaştırma
+açıkken günlük seri çizilir. İlk kayıttan önceki sıfır değerli saatler atılır; aralık ilk
+kayda uzanıyorsa getiri günlük grafikteki gibi **yatırılan paradan** ölçülür (taban: değer 0,
+birim 1). Kayıt işaretleri, kendisinden sonraki ilk saat noktasına konur. Saatlik grafikte
+göstergeler gün değil **saat** sayar (ekranda yazılır).
+
 - **Fiyat yolu:** Her varlık için `t0`'daki fiyat, ardından her çubuğun **bitişinde** kapanışı,
   en sonda da güncel fiyat. Başlangıç fiyatı 1G'de kaynağın "önceki kapanışı", 1H'de o günün
   kayıtlı kapanışıdır; yoksa ilk çubuğun açılışı.
@@ -775,6 +790,22 @@ Ana karttaki ve varlık sayfasındaki genişlet düğmesiyle açılır. Tek parm
 iki parmak yakınlaştırır, basılı tutmak noktayı okur, çift dokunmak hepsini gösterir. Cetvel
 açıkken tek parmak iki nokta arasını ölçer. Grafik türü, mum süresi, ölçek ve göstergeler
 hatırlanır (portföy ve varlık için ayrı).
+
+**Geri sayım (25 Aralık 2026).** Varlık grafiğinde eksendeki son fiyat etiketine dokunmak,
+altında oluşmakta olan mumun kapanışına kalan süreyi açar ya da kapatır (hatırlanır). Çizgi ve
+alan grafiğinde günlük mum sayılır. Kurallar (`barClosesAt`, `src/data/market/session.ts`):
+
+| Piyasa | 1 sa | 4 sa | Gün | Hafta / Ay |
+|---|---|---|---|---|
+| Kripto | saat başı | UTC 4 saatlik dilim | İstanbul 24:00 | Pazartesi 00:00 / ayın 1'i 00:00 |
+| Döviz, emtia | saat başı | UTC dilimi | İstanbul 24:00 | Cuma 22:00 UTC / ayın son iş günü |
+| BIST | saat başı | UTC dilimi | seans kapanışı (18:00; yarım gün 12:30) | son seansın kapanışı |
+| ABD | buçuklar | UTC dilimi + 30 dk | New York 16:00 | son seansın kapanışı |
+
+Hiçbiri seans kapanışını aşmaz. Piyasa kapalıysa (ya da haftanın, ayın son seansı bittiyse)
+"kapalı" yazar. Tatiller uygulamadaki takvimden (2026 – 2027) gelir; ABD'nin erken kapanış
+günleri hesaba katılmaz. Fonlarda sayaç yoktur (günde bir fiyat). Süre telefonun saatine göre
+hesaplanır; kaynağın gecikmesini göstermez.
 
 **Grafik türü ve ölçek**
 

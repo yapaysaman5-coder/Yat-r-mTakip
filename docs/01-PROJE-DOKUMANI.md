@@ -824,8 +824,12 @@ göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36�
   fiyatlarına bağlıdır) dolar görünümünde gösterilmez. Seçim hatırlanır. Ucuzluk her iki
   görünümde de aynıdır (BIST'i zaten dolarla okur).
 - **Portföy:** Değer / K/Z / Getiri % ve ₺ / $ ana kartla aynı ayardır. Aralıklar 1G…Tümü;
-  pencere seçilen aralıkta açılır, daha eskiye kaydırılabilir.
+  pencere seçilen aralıkta açılır, daha eskiye kaydırılabilir (1H dahil). 1A, ve kayıtlar 45
+  günden yeniyken uzun aralıklar da, saatlik noktalarla çizilir. Ana karttaki 1H'de ‹ › ile
+  önceki haftalara bakılır. Hesap: [02 §18.8](02-HESAPLAMA-MOTORU.md#188-gün-içi-1g-ve-1h).
 - **Son fiyat:** Eksende renkli kutu ve grafik boyunca soluk, kısa kesik bir çizgi (nokta yok).
+  Varlık grafiğinde **kutuya dokunmak** mumun kapanışına kalan süreyi altında gösterir, tekrar
+  dokunmak gizler (25 Aralık 2026).
 - **Alt panel (21 Aralık 2026):** Üstte aralıklar, altında büyük düğmeler: **Görünüm** (Çizgi /
   Alan / Mum ve mum süresi), **Ölçek** (Doğrusal / Log / %), **Gösterge** (açık olanların
   sayısıyla), **Favoriler**, **Cetvel**, **Çiz** (varlıkta). Görünüm, Ölçek ve Favoriler

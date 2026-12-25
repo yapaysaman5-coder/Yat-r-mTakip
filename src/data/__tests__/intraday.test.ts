@@ -10,10 +10,20 @@ import { BAR_MS, MarketError, type Bar, type MarketSource } from '../market/type
 import { upsertAssets } from '../repo/assets';
 import { insertPortfolio } from '../repo/portfolios';
 import { upsertCloses } from '../repo/prices';
-import { BarCache, loadIntraday, pointsInDollars } from '../service/intraday';
+import { BarCache, hourlyBaseDay, loadIntraday, pointsInDollars } from '../service/intraday';
 import { loadPortfolioData } from '../service/load';
 import { saveTransaction } from '../service/transactions';
-import { homeChart, intradayChart, modeValues, periodStats } from '../view/chart';
+import {
+  chartEvents,
+  drawsHourly,
+  homeChart,
+  intradayChart,
+  modeValues,
+  periodStats,
+  readPoint,
+  weekChart,
+  weeksBack,
+} from '../view/chart';
 import { inDollars } from '../view/dollarView';
 import { buildPortfolioView } from '../view/portfolioView';
 
@@ -232,6 +242,89 @@ describe('the portfolio inside the day', () => {
     expect(c.reference).toBeUndefined();
     // Over the same week the hourly and the daily chart agree.
     expect(c.changeAmount).toBeCloseTo(homeChart(view, '1H', NOW.getTime()).changeAmount, 6);
+  });
+});
+
+describe('hourly history: panning back and short records', () => {
+  /** Hourly bars from 2 Nov on, moving from `a` to `b` until now. */
+  const hourly = (a: number, b: number) => {
+    const from = trDayEnd('2026-11-01');
+    const n = Math.floor((NOW.getTime() - from) / BAR_MS.week);
+    return Array.from({ length: n }, (_, k) => {
+      const c = a + ((b - a) * (k + 1)) / n;
+      return { t: from + k * BAR_MS.week, open: c, high: c, low: c, close: c };
+    });
+  };
+  async function loaded() {
+    const x = await setup();
+    const router = new MarketRouter(
+      {
+        yahoo: source('yahoo', { 'THYAO.IS': hourly(95, 104), 'USDTRY=X': hourly(41.5, 42.5) }),
+        binance: source('binance', { BTCUSDT: hourly(69_000, 71_000) }),
+      },
+      async () => '',
+      () => NOW.getTime(),
+    );
+    const since = hourlyBaseDay(x.view.today, x.view.series.dates[0], 45);
+    const s = await loadIntraday(x.db, x.data, 'week', { router, now: NOW.getTime(), since });
+    return { ...x, s, since };
+  }
+
+  it('starts the day before the first record, but never further back than asked', () => {
+    expect(hourlyBaseDay('2026-11-11', '2026-11-03', 45)).toBe('2026-11-02');
+    expect(hourlyBaseDay('2026-11-11', '2025-01-01', 45)).toBe('2026-09-27');
+    expect(hourlyBaseDay('2026-11-11', undefined, 45)).toBe('2026-11-04');
+  });
+
+  it('draws short records hourly: from the first record, with its markers', async () => {
+    const { view, s, since } = await loaded();
+    expect(since).toBe('2026-11-02');
+    expect(drawsHourly(view, '1A')).toBe(true);
+    expect(drawsHourly(view, 'Tümü')).toBe(true);
+    expect(drawsHourly(view, '1G')).toBe(false);
+    const c = homeChart(view, '1A', NOW.getTime(), s);
+    expect(c.interval).toBe('intraday');
+    expect(c.values.length).toBeGreaterThan(100);
+    // Nothing is drawn before the first record.
+    expect(c.values[0]).toBeGreaterThan(0);
+    expect(c.times[0]).toBeGreaterThanOrEqual(Date.parse('2026-11-03T07:00:00Z'));
+    expect(c.inception).toBe(true);
+    expect(c.base).toEqual({ value: 0, netInvested: 0, unit: 1 });
+    expect(c.changeAmount).toBeCloseTo(
+      view.summary.totalValue - c.netInvested[c.netInvested.length - 1],
+      6,
+    );
+    const events = chartEvents(c, view.history);
+    const kinds = events.map((e) => `${e.kind}@${e.index === 0 ? 'start' : 'later'}`);
+    expect(kinds).toContain('deposit@start');
+    expect(events.filter((e) => e.kind === 'buy').length).toBe(2);
+    // Every record is on exactly one point, and reading that point lists it.
+    const marked = events.flatMap((e) => e.items.map((h) => h.id));
+    expect(new Set(marked).size).toBe(view.history.filter((h) => !h.isAuto).length);
+    const last = events[events.length - 1];
+    expect(readPoint(c, last.index, 'value', view.history)!.records.map((h) => h.id)).toContain(
+      last.items[0].id,
+    );
+  });
+
+  it('goes back a week at a time on the small chart', async () => {
+    const { view, s } = await loaded();
+    expect(weeksBack(view, 45)).toBe(1);
+    const now = weekChart(view, s, 0);
+    expect(now.times[0]).toBe(trDayEnd('2026-11-04'));
+    expect(now.times.at(-1)).toBe(NOW.getTime());
+    const before = weekChart(view, s, 1);
+    expect(before.times.at(-1)).toBe(trDayEnd('2026-11-04'));
+    expect(before.times[0]).toBeGreaterThanOrEqual(Date.parse('2026-11-03T07:00:00Z'));
+    expect(before.values.at(-1)).toBeCloseTo(
+      s.points.find((p) => p.t === trDayEnd('2026-11-04'))!.value,
+      6,
+    );
+    // The two weeks meet: nothing is counted twice or left out.
+    expect(before.changeAmount + now.changeAmount).toBeCloseTo(
+      homeChart(view, 'Tümü', NOW.getTime(), s).changeAmount,
+      6,
+    );
   });
 });
 

@@ -80,6 +80,8 @@ export interface Frame {
   shift?: Record<string, number>;
   /** Draw a grip on the gaps between panes (they can be dragged). */
   grips?: boolean;
+  /** A line under the main pane's last value (the candle's countdown); '' for none. */
+  note?: string;
 }
 
 // ── Series ────────────────────────────────────────────────────────────────────
@@ -551,6 +553,23 @@ function drawPane(canvas: SkCanvas, frame: Frame, pane: Pane, plot: Rect, isMain
         axisX,
         layout.width,
       );
+      if (isMain && frame.note) {
+        // Under the price; over it at the pane's foot.
+        const h = font.getSize() + 8;
+        const ny = y + h * 1.5 <= plot.y + plot.height + 4 ? y + h : y - h;
+        pill(
+          canvas,
+          frame.note,
+          axisX + 2,
+          ny,
+          c,
+          textOn(c, theme),
+          font,
+          'left',
+          axisX,
+          layout.width,
+        );
+      }
     }
   }
   return s;

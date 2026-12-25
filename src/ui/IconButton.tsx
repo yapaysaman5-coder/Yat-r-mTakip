@@ -13,6 +13,8 @@ export interface IconButtonProps {
   /** `soft` = tinted round well (default), `plain` = icon only, `glass` = for use on the hero gradient. */
   variant?: 'soft' | 'plain' | 'glass';
   color?: string;
+  /** Greyed out and not pressable. */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -23,6 +25,7 @@ export function IconButton({
   size = 40,
   variant = 'soft',
   color,
+  disabled = false,
   style,
 }: IconButtonProps) {
   const colors = useColors();
@@ -32,6 +35,8 @@ export function IconButton({
   return (
     <PressableScale
       onPress={onPress}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
       haptic="selection"
       scaleTo={0.9}
       hitSlop={6}
@@ -45,6 +50,7 @@ export function IconButton({
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: background,
+          opacity: disabled ? 0.3 : 1,
         },
         style,
       ]}>

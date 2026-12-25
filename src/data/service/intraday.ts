@@ -71,6 +71,17 @@ const closeTime = (day: string) => trDayStart(day) + 18 * 3_600_000;
 export const intradayBaseDay = (today: string, span: IntradaySpan) =>
   addDays(today, span === 'day' ? -1 : -7);
 
+/**
+ * The base day of an hourly series long enough to pan back in: the day before the first
+ * record, at most `days` ago; a week back without records.
+ */
+export function hourlyBaseDay(today: string, firstDay: string | undefined, days: number): string {
+  if (firstDay === undefined) return intradayBaseDay(today, 'week');
+  const before = addDays(firstDay, -1);
+  const limit = addDays(today, -days);
+  return before > limit ? before : limit;
+}
+
 /** A price path's value at a moment (the last pair at or before it, else its start). */
 function pathAt(p: PricePath, t: number): number {
   let v = p.start;
@@ -109,6 +120,7 @@ export async function loadIntraday(
     illustrative = false,
     cache,
     dollars,
+    since,
   }: {
     router: MarketRouter;
     now?: number;
@@ -117,10 +129,12 @@ export async function loadIntraday(
     cache?: BarCache;
     /** In dollars (§20), with the dollar view's net invested at the base day's close. */
     dollars?: { startNetInvested: number };
+    /** The base day, to go further back than the span's own (hourly series). */
+    since?: string;
   },
 ): Promise<IntradaySeries> {
   const step = BAR_MS[span];
-  const baseDay = intradayBaseDay(data.today, span);
+  const baseDay = since ?? intradayBaseDay(data.today, span);
   const t0 = trDayEnd(baseDay);
   const fictional = illustrative || data.portfolio.kind === 'demo';
   const method = data.engine.method;
@@ -233,10 +247,11 @@ export async function loadIntraday(
       const withRate = Object.entries(data.quotes).find(
         ([aid]) => data.assets.get(aid)?.currency === cur,
       )?.[1];
+      // A series reaching back before the stored rates starts at the first one known.
       const start =
         span === 'day' && withRate?.fxPrev !== undefined
           ? Number(withRate.fxPrev)
-          : closeOnOrBefore(id, baseDay);
+          : (closeOnOrBefore(id, baseDay) ?? bars[0]?.open ?? currentPrice(id));
       if (start !== undefined) fx[cur] = pathOf(id, bars, start);
     }),
   );

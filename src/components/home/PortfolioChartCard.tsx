@@ -8,7 +8,14 @@
  * - Two fingers: the measurement between two days.
  * The reading stays after the finger lifts; × or a tap on the chart clears it.
  */
-import { CalendarDays, Maximize2, X, type LucideIcon } from 'lucide-react-native';
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -21,7 +28,7 @@ import { CustomRangeSheet } from '@/components/HeroParts';
 import { TxnRow } from '@/components/history/TxnRow';
 import { TxnDetailSheet } from '@/components/TxnDetailSheet';
 
-import { useIntraday } from './useIntraday';
+import { HOME_HOURLY_DAYS, useIntraday } from './useIntraday';
 import {
   benchmarkChange,
   chartEvents,
@@ -30,12 +37,15 @@ import {
   measure,
   periodStats,
   readPoint,
+  weekChart,
+  weeksBack,
   type ChartMode,
   type HomeChart,
   type HomeRange,
 } from '@/data/view/chart';
 import type { HistoryItem, PortfolioView } from '@/data/view/portfolioView';
 import { MAIN_BENCHMARK } from '@/data/benchmarks';
+import { addDays, trDayStart } from '@/domain';
 import { useAnimatedNumber } from '@/lib/useAnimatedNumber';
 import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -54,7 +64,13 @@ import {
   Text,
   type LiveStatus,
 } from '@/ui';
-import { CURRENCY_SYMBOL, formatDate, formatPercent, upperTR } from '@/utils/format';
+import {
+  CURRENCY_SYMBOL,
+  formatDate,
+  formatDayMonthShort,
+  formatPercent,
+  upperTR,
+} from '@/utils/format';
 
 const RANGES: HomeRange[] = ['1G', '1H', '1A', '3A', '6A', '1Y', 'YB', 'Tümü'];
 export const RANGE_LABEL: Record<HomeRange, string> = {
@@ -139,13 +155,23 @@ export function PortfolioChartCard({
   const [detail, setDetail] = useState<HistoryItem | null>(null);
   const [list, setList] = useState<{ title: string; items: HistoryItem[] } | null>(null);
 
-  const intraday = useIntraday(view, custom ? null : range);
+  // "1H": how many weeks back the card shows (‹ › under the chart).
+  const [back, setBack] = useState(0);
+  const intraday = useIntraday(view, custom ? null : range, HOME_HOURLY_DAYS);
+  // The days' own figures (comparisons are read on them), whatever the line is drawn from.
+  const daily = custom ? customChart(view, custom.from, custom.to) : homeChart(view, range);
+  const maxBack =
+    !custom && range === '1H' && intraday?.span === 'week' ? weeksBack(view, HOME_HOURLY_DAYS) : 0;
+  const shownBack = Math.min(back, maxBack);
   const chart = custom
-    ? customChart(view, custom.from, custom.to)
-    : homeChart(view, range, undefined, intraday);
+    ? daily
+    : shownBack > 0 && intraday
+      ? weekChart(view, intraday, shownBack)
+      : homeChart(view, range, undefined, intraday);
+  const weekLabel = `${formatDayMonthShort(trDayStart(addDays(view.today, -7 * (shownBack + 1))))} – ${formatDayMonthShort(trDayStart(addDays(view.today, -7 * shownBack)))}`;
   const events = chartEvents(chart, view.history);
   // The detailed intraday line arriving is a new shape (it grows out of the two-point one).
-  const dataKey = `${view.portfolio.id}|${custom ? `${custom.from}~${custom.to}` : range}|${mode}|${intraday ? 'i' : 'd'}`;
+  const dataKey = `${view.portfolio.id}|${custom ? `${custom.from}~${custom.to}` : range}|${shownBack}|${mode}|${intraday ? 'i' : 'd'}`;
   const [selState, setSelState] = useState<{ key: string; sel: ChartSelection }>({
     key: '',
     sel: NO_SELECTION,
@@ -180,7 +206,9 @@ export function PortfolioChartCard({
   const theme = chartTheme(colors, dark);
   const rangeLabel = custom
     ? `${formatDate(`${custom.from}T12:00:00Z`)} – ${formatDate(`${custom.to}T12:00:00Z`)}`
-    : RANGE_LABEL[range];
+    : shownBack > 0
+      ? weekLabel
+      : RANGE_LABEL[range];
 
   const onMarkers = (ids: string[]) => {
     const hit = events.filter((e) => ids.includes(markerId(e)));
@@ -260,6 +288,7 @@ export function PortfolioChartCard({
           <Headline
             view={view}
             chart={chart}
+            compare={range === '1H' && !custom ? chart : daily}
             mode={mode}
             reading={reading}
             rangeLabel={rangeLabel}
@@ -296,6 +325,36 @@ export function PortfolioChartCard({
           </Text>
         ) : null}
 
+        {maxBack > 0 ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: space.sm,
+            }}>
+            <IconButton
+              icon={ChevronLeft}
+              size={32}
+              variant="plain"
+              disabled={shownBack >= maxBack}
+              accessibilityLabel="Önceki hafta"
+              onPress={() => setBack(shownBack + 1)}
+            />
+            <Text variant="caption" tone="secondary" style={{ minWidth: 112, textAlign: 'center' }}>
+              {weekLabel}
+            </Text>
+            <IconButton
+              icon={ChevronRight}
+              size={32}
+              variant="plain"
+              disabled={shownBack === 0}
+              accessibilityLabel="Sonraki hafta"
+              onPress={() => setBack(shownBack - 1)}
+            />
+          </View>
+        ) : null}
+
         <View
           style={{
             flexDirection: 'row',
@@ -312,6 +371,7 @@ export function PortfolioChartCard({
               onPress={() => {
                 setCustom(null);
                 setRange(r);
+                setBack(0);
               }}
             />
           ))}
@@ -341,6 +401,7 @@ export function PortfolioChartCard({
 function Headline({
   view,
   chart,
+  compare,
   mode,
   reading,
   rangeLabel,
@@ -348,6 +409,8 @@ function Headline({
 }: {
   view: PortfolioView;
   chart: HomeChart;
+  /** The chart a benchmark is measured over (the days, when the line is hourly). */
+  compare: HomeChart;
   mode: ChartMode;
   reading: Reading;
   rangeLabel: string;
@@ -452,7 +515,7 @@ function Headline({
       </Row>
     );
   } else {
-    const bench = benchmarkChange(chart, view, MAIN_BENCHMARK);
+    const bench = benchmarkChange(compare, view, MAIN_BENCHMARK);
     label = `${upperTR(rangeLabel)} · GETİRİ`;
     big = <BigPercent value={chart.changeRatio} />;
     sub = (

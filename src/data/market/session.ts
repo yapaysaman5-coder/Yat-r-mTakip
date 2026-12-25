@@ -1,3 +1,4 @@
+import type { CandlePeriod } from '@/chart/core/candles';
 import type { Market } from '@/domain';
 
 import type { Instrument } from './instruments';
@@ -130,6 +131,95 @@ export function sessionAt(venue: Venue, t: number): SessionInfo {
         venue,
       };
   }
+}
+
+/** Friday 22:00 UTC at or after `t`'s week: the currency week's close. */
+function fxWeekClose(t: number): number {
+  const d = new Date(t);
+  const toFriday = (5 - d.getUTCDay() + 7) % 7;
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + toFriday, 22);
+}
+
+/** When the exchange closes on a day (yyyy-mm-dd); null when it does not trade that day. */
+function closeOn(venue: 'BIST' | 'NYSE', day: string): number | null {
+  // 11:00 in Istanbul and 11:00–12:00 in New York are inside every session.
+  const probe = Date.parse(`${day}T${venue === 'BIST' ? '08' : '16'}:00:00Z`);
+  const s = sessionAt(venue, probe);
+  return s.open ? (s.closesAt ?? null) : null;
+}
+
+/**
+ * When the candle forming at `t` closes (the price tag's countdown). Null when there is none:
+ * the market is shut (or, for a week or a month, its last session is over), or the asset is a
+ * fund with one price a day. Days are Istanbul days for coins and currencies (as the app
+ * draws them) and sessions for the exchanges; four hours are UTC blocks, as exchanges cut
+ * them; New York's hours start at half past.
+ */
+export function barClosesAt(venue: Venue, period: CandlePeriod, t: number): number | null {
+  if (venue === 'TEFAS') return null;
+  const ist = local(t, 3);
+  const y = new Date(ist.midnight + 3 * HOUR).getUTCFullYear();
+  const m = new Date(ist.midnight + 3 * HOUR).getUTCMonth();
+  const nextMonth = Date.UTC(y, m + 1, 1) - 3 * HOUR;
+  const tomorrow = ist.midnight + DAY;
+  const next = (step: number, offset = 0) => (Math.floor((t - offset) / step) + 1) * step + offset;
+
+  if (venue === 'CRYPTO') {
+    if (period === 'hour') return next(HOUR);
+    if (period === 'hour4') return next(4 * HOUR);
+    if (period === 'day') return tomorrow;
+    if (period === 'week') return ist.midnight + (7 - ((ist.weekday + 6) % 7)) * DAY;
+    return nextMonth;
+  }
+
+  if (venue === 'FX') {
+    if (period === 'month') {
+      // The month's last weekday, ending at Istanbul midnight or the week's close.
+      let end = nextMonth;
+      while ([0, 6].includes(local(end - 12 * HOUR, 3).weekday)) end -= DAY;
+      const close = Math.min(end, fxWeekClose(end - 12 * HOUR));
+      return t < close ? close : null;
+    }
+    if (!sessionAt('FX', t).open) return null;
+    const week = fxWeekClose(t);
+    if (period === 'week') return week;
+    const end = period === 'hour' ? next(HOUR) : period === 'hour4' ? next(4 * HOUR) : tomorrow;
+    return Math.min(end, week);
+  }
+
+  const offset = venue === 'BIST' ? 3 : newYorkOffsetHours(t);
+  if (period === 'week' || period === 'month') {
+    const now = local(t, offset);
+    const today = Date.parse(`${now.day}T00:00:00Z`);
+    // From the period's last calendar day back to its last session.
+    let last =
+      period === 'week'
+        ? today + (5 - ((now.weekday + 6) % 7) - 1) * DAY
+        : Date.UTC(new Date(today).getUTCFullYear(), new Date(today).getUTCMonth() + 1, 0);
+    for (let i = 0; i < 10; i++, last -= DAY) {
+      const day = new Date(last);
+      if (day.getUTCDay() === 0 || day.getUTCDay() === 6) continue;
+      const close = closeOn(venue, day.toISOString().slice(0, 10));
+      if (close !== null) return t < close ? close : null;
+    }
+    return null;
+  }
+
+  const s = sessionAt(venue, t);
+  if (!s.open || s.closesAt === undefined) return null;
+  if (period === 'day') return s.closesAt;
+  const half = venue === 'NYSE' ? 30 * MIN : 0;
+  return Math.min(s.closesAt, next(period === 'hour' ? HOUR : 4 * HOUR, half));
+}
+
+/** The time left: "12:05", "3:04:05", from a day on "5g 7sa". */
+export function countdownText(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  if (total >= 86_400) return `${Math.floor(total / 86_400)}g ${Math.floor(total / 3600) % 24}sa`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(total / 3600);
+  const rest = `${two(Math.floor(total / 60) % 60)}:${two(total % 60)}`;
+  return h ? `${h}:${rest}` : rest;
 }
 
 /**
