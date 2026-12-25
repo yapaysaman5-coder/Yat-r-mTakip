@@ -11,6 +11,7 @@ import { loadQuotes } from '../repo/market';
 import { getPortfolio, listPortfolios } from '../repo/portfolios';
 import { buildPortfolioView, type PortfolioView } from '../view/portfolioView';
 import { loadPortfolioData } from './load';
+import { quoteNeeds } from './quoteNeeds';
 
 /**
  * Checks the alarms and the other notifications (docs/01 §6.20): in the background every
@@ -105,19 +106,9 @@ export async function checkNotifications(
 
   // Fresh prices first (background): the alarms' assets, and what the portfolios hold.
   if (deps.refresh && (assetIds.length || portfolioIds.size)) {
-    const ids = new Set(assetIds);
-    for (const pid of portfolioIds) {
-      const v = await loadView(pid);
-      for (const h of v?.holdings ?? []) {
-        if (h.quantity <= 0) continue;
-        ids.add(h.assetId);
-        if (h.currency !== 'TRY') ids.add(`FX:${h.currency}TRY`);
-      }
-    }
-    const instruments = [...ids].flatMap((id) => {
-      const inst = instrumentFor(id);
-      return inst ? [inst] : [];
-    });
+    const held: (PortfolioView | null)[] = [];
+    for (const pid of portfolioIds) held.push(await loadView(pid));
+    const instruments = quoteNeeds(held, assetIds);
     if (instruments.length) await deps.refresh(instruments).catch(() => undefined);
   }
 

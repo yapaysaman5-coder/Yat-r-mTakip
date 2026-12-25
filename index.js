@@ -15,5 +15,7 @@ if (Platform.OS === 'web') {
 } else {
   // The alarm check is defined before anything else: Android may start the app only to run it.
   require('./src/notify/notifier');
+  // The home screen widget's task, for the same reason.
+  if (Platform.OS === 'android') require('./src/widget/register').registerWidgets();
   require('expo-router/entry');
 }

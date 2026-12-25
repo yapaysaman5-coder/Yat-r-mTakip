@@ -141,7 +141,7 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 | **İzleme listesi** | Sahip olunmayan ama takip edilen varlıklar | P1 |
 | **Hedef dağılım ve dengeleme** | "BIST %50 / ABD %30 / Kripto %20" hedefi koyup sapmayı görme | P2 |
 | **Fiyat alarmları ve günlük özet bildirimi** | Yapıldı (23 Aralık 2026, §6.20). Uygulama kapalıyken yaklaşık 15 dakikada bir denetlenir | ✓ |
-| **Ana ekran widget'ı** | iOS/Android widget | P2 |
+| **Ana ekran widget'ı** | Android widget (§6.28, yapıldı); iOS yok | P2 |
 | **Temettü takvimi** | Yapıldı (23 Aralık 2026, §6.22): BIST kâr payı takvimi ve kaydedilmemiş temettü önerisi | ✓ |
 | **Ek varlık türleri** | Gram altın, döviz, TEFAS fonları, mevduat, manuel fiyatlı özel varlık | P2 |
 | **Yurt dışı hisse vergi raporu** | FIFO + Yİ-ÜFE endekslemesi ile beyan yardımcısı (§6.27, yapıldı) | P2 |
@@ -1191,6 +1191,31 @@ ettirilmesi ekranda yazar.
   Bağlantı yoksa toplam gösterilmez, **Tekrar dene** çıkar.
 
 Hesap ve kaynaklar: `docs/02-HESAPLAMA-MOTORU.md` §22.
+
+
+### 6.28 Android Ana Ekran Widget'ı (25 Aralık 2026)
+
+Ekleme: ana ekranda boş yere uzun bas › **Widget'lar** › Yatırım Takip. İki seçenek:
+
+- **Portföy toplamı** (2×2): portföy adı, toplam değer, bugünkü değişim (tutar ve yüzde),
+  son fiyatın saati.
+- **Portföy ve varlıklar** (4×2): ek olarak en büyük 4 varlık ve günlük yüzdeleri (yeterince
+  genişse değerleri de). İkisi de elle büyütülüp küçültülebilir; içerik boyuta uyar.
+
+Kurallar:
+
+- Portföy ekranında seçili portföy ve para birimi (₺/$) gösterilir.
+- **Tutarları gizle** açıksa ya da "tutarlar gizli başlasın" seçiliyse yalnız yüzdeler
+  gösterilir; tutarlar çizime hiç girmez. Uygulama kilidi widget'ı kapatmaz.
+- Tema uygulamadakiyle aynıdır; "Sistem" seçiliyse telefonun gece/gündüzünü izler.
+- Uygulama açıkken rakamlar değiştikçe güncellenir. Kapalıyken Android yaklaşık 30 dakikada
+  bir uyandırır (pil tasarrufunda gecikebilir): önce kayıtlı fiyatlarla çizer, sonra güncel
+  fiyatı çeker. Bu yüzden fiyatın saati widget'ta yazar.
+- Dokununca uygulama açılır.
+
+Kod: `src/widget/`, `src/data/service/widget.ts`, `src/data/view/widgetView.ts`; kitaplık
+`react-native-android-widget`. Önizleme görselleri (`assets/images/widget-*.png`) örnek
+rakamlıdır.
 
 
 ## 7. Grafik Tasarımı

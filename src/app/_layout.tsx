@@ -27,6 +27,7 @@ import { usePortfolioStore } from '@/state/portfolio';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { Button, EmptyState, toast, ToastHost } from '@/ui';
+import { startWidgetSync } from '@/widget/sync';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -41,6 +42,9 @@ export default function RootLayout() {
   const fontsReady = fontsLoaded || !!fontError;
   const dataStatus = usePortfolioStore((s) => s.status);
   const init = usePortfolioStore((s) => s.init);
+  // The home screen widgets follow what the app shows, from the start.
+  useEffect(() => startWidgetSync(), []);
+
   const ready = fontsReady && (dataStatus === 'ready' || dataStatus === 'error');
 
   useEffect(() => {

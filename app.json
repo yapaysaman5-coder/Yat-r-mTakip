@@ -67,6 +67,42 @@
           "configureAndroidBackup": false
         }
       ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+            "./node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Portfoy",
+              "label": "Portföy toplamı",
+              "description": "Toplam değer ve bugünkü değişim",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/images/widget-small.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "PortfoyGenis",
+              "label": "Portföy ve varlıklar",
+              "description": "Toplam ve en büyük 4 varlık",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/images/widget-wide.png",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       "./plugins/withBackupRules"
     ],
     "experiments": {

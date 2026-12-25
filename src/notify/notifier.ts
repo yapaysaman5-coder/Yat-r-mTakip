@@ -19,6 +19,7 @@ import { refreshQuotes } from '@/data/service/market';
 import { scanNews } from '@/data/service/news';
 import { currentEngine } from '@/state/portfolio';
 import { useSettings } from '@/state/settings';
+import { updateWidgets } from '@/widget/sync';
 
 /**
  * The phone side of the alarms (docs/01 §6.20, docs/03 §7.4):
@@ -162,6 +163,8 @@ if (native) {
   TaskManager.defineTask(CHECK_TASK, async () => {
     try {
       await runChecks({ fetch: true });
+      // The check fetched fresh prices: the home screen widgets may as well show them.
+      await updateWidgets();
       return BackgroundTask.BackgroundTaskResult.Success;
     } catch (e) {
       console.warn('alarm check failed', e);
