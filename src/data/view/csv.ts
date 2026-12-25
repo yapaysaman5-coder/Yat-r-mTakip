@@ -30,13 +30,13 @@ const HEADER = [
 
 const MARKET: Record<string, string> = HOLDING_MARKET_NAME;
 
-function number(n: number | undefined, decimals = 8): string {
+export function number(n: number | undefined, decimals = 8): string {
   if (n === undefined || !Number.isFinite(n)) return '';
   const fixed = n.toFixed(decimals).replace(/\.?0+$/, '');
   return (fixed === '-0' ? '0' : fixed).replace('.', ',');
 }
 
-function text(s: string | undefined): string {
+export function text(s: string | undefined): string {
   if (!s) return '';
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }

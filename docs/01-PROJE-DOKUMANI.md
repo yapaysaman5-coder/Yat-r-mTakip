@@ -144,7 +144,7 @@ Profesyonel uygulamalarda olan ama isteklerinizde geçmeyen özellikler aşağı
 | **Ana ekran widget'ı** | iOS/Android widget | P2 |
 | **Temettü takvimi** | Yapıldı (23 Aralık 2026, §6.22): BIST kâr payı takvimi ve kaydedilmemiş temettü önerisi | ✓ |
 | **Ek varlık türleri** | Gram altın, döviz, TEFAS fonları, mevduat, manuel fiyatlı özel varlık | P2 |
-| **Yurt dışı hisse vergi raporu** | FIFO + Yİ-ÜFE endekslemesi ile beyan yardımcısı | P2 |
+| **Yurt dışı hisse vergi raporu** | FIFO + Yİ-ÜFE endekslemesi ile beyan yardımcısı (§6.27, yapıldı) | P2 |
 
 ### Güvenlik ve Veri
 
@@ -1171,6 +1171,26 @@ portföy ekranında da "Excel / CSV'den aktar").
 - BES ve örnek portföye içe aktarılmaz.
 
 Önizleme: `docs/onizleme/ice-aktar/`.
+
+
+### 6.27 Vergi Raporu (25 Aralık 2026)
+
+Ayarlar › Veri ve Geçmiş › K/Z sekmesinden açılır. Yılın **ABD borsasındaki** hisse/ETF
+satışları ve temettüleri için beyan hazırlığıdır; beyanname değildir, mali müşavire teyit
+ettirilmesi ekranda yazar.
+
+- Üstte beyan edilecek tutar, satış kazancı, brüt temettü, yurt dışında kesilen vergi ve
+  (2025, 2026) resmî dilimlerle **tahmini** vergi, mahsup ve ödenecek tutar. Tahmin, başka
+  beyan geliri olmadığını varsayar.
+- Her eşleşen satış: alış/satış günü ve kuru, TL maliyet ve bedel, endeksleme, kazanç.
+- Temettüler: brüt, kesilen vergi, kur; vergisi yazılmamışsa uyarı.
+- **CSV olarak paylaş** (mali müşavir için).
+- Tüm kendi portföyleri girer (her biri ayrı hesap gibi); örnek portföy ve BES girmez.
+- Girmeyenler: BİST satışları, yatırım fonları, kripto, altın, döviz, sabit getiri.
+- Kurlar ilk açılışta Merkez Bankası'ndan gün gün alınır (saniyede bir istek) ve saklanır.
+  Bağlantı yoksa toplam gösterilmez, **Tekrar dene** çıkar.
+
+Hesap ve kaynaklar: `docs/02-HESAPLAMA-MOTORU.md` §22.
 
 
 ## 7. Grafik Tasarımı

@@ -1238,3 +1238,53 @@ olanlar arasından).
 **Örnek.** THYAO 312,40; seviye 331,14 → yükselişte çalar, uzaklık `331,14 ÷ 312,40 − 1 =
 +%6,00`. Fiyat 331,20 olunca çalar ve (tekrar kapalıysa) kapanır.
 
+## 22. Vergi Raporu (25 Aralık 2026)
+
+Kod: `src/domain/tax.ts`, `src/domain/ppi.ts`, `src/data/service/tax.ts`. Türkiye'de yerleşik
+gerçek kişinin yabancı hisse gelirleri içindir.
+
+**Kaynaklar** (25 Aralık 2026'da okundu):
+
+- GİB, *Diğer Kazanç ve İratların Vergilendirilmesi Rehberi* (Şubat 2026): yurt dışı borsa
+  kazancı beyana tabi, istisna yok; aynı yıl zarar mahsubu; endeksleme (Örnek 14); Yİ-ÜFE
+  tablosu 2007–2025.
+- GİB, *Menkul Sermaye İradı Rehberi* (2026) ve "Menkul Sermaye İradı" sayfası: beyan
+  sınırı 2025 18.000 TL, 2026 22.000 TL (aşılırsa tamamı); vergisi kesilmiş gelirlerde
+  330.000 / 400.000 TL; yabancı parayla tahsil edilen irat tahsil günü kuruyla çevrilir.
+- GİB özelgesi E-34566971-120-41183 (19.12.2025): ABD temettüsü beyanı, satış kazancı
+  beyanı, GVK 123 mahsubu, apostilli 1042-S yeterliliği, anlaşma oranı en çok %20.
+- GİB, *GVK Geçici 67 Rehberi* (2026): BİST hisselerinde stopaj %0 ve beyanname yok; FIFO
+  (stopaj matrahı için).
+- GİB, 2026 gelir vergisi tarifesi (332 Seri No.lu Tebliğ): 190.000 / 400.000 / 1.000.000 /
+  5.300.000 TL. 2025: 158.000 / 330.000 / 800.000 / 4.300.000 TL.
+
+**Eşleştirme.** Her portföyde satış, en eski alıştan düşülür (bölünme adedi çarpar, maliyet ve
+alış günü aynı kalır). Alış komisyonu maliyete girer; satış komisyonu satılan adetlere
+oranlanır. Beyan için FIFO'yu zorunlu kılan ayrı bir metin bulunamadı; uygulama bunu
+ekranda söyler.
+
+**Kur.** İşlem günü (İstanbul) için TCMB arşiv dosyasındaki **döviz alış**
+(`kurlar/YYYYAA/GGAAYYYY.xml`); dosya yoksa önceki yayımlanan gün. İşlemde kayıtlı kur
+(piyasa kaynağından) vergide kullanılmaz.
+
+**Endeksleme.** `artış = Yİ-ÜFE(satıştan önceki ay) ÷ Yİ-ÜFE(alıştan önceki ay) − 1`.
+`artış ≥ %10` ise `endeksli maliyet = TL maliyet × (1 + artış)`. 2026 ayları, Aralık 2025
+seviyesine TCMB'nin aylık değişimleri zincirlenerek bulunur; yuvarlama yüzünden %10'a
+0,1 puandan yakın artış uyarılır. Endeksleme kazancı zarara çeviriyorsa satır uyarılır.
+
+**Toplamlar.**
+
+```
+satış kazancı   = Σ (satış bedeli TL − satış komisyonu TL − (endeksli) maliyet TL)
+beyan satış     = max(0, satış kazancı)
+beyan temettü   = brüt temettü TL > sınır ? brüt temettü TL : 0
+beyan           = beyan satış + beyan temettü
+vergi           = tarife(beyan)
+mahsup          = min(yurt dışında kesilen vergi, vergi × beyan temettü ÷ beyan)
+ödenecek        = vergi − mahsup
+```
+
+**Örnek** (2026). Alış 15.01.2025, 6 adet, maliyet 38.132,64 TL; satış 11.06.2026, bedel
+81.035,28 TL. Yİ-ÜFE Mayıs 2026 ÷ Aralık 2024 − 1 = %45,6 → endeksli maliyet 55.520,64 TL;
+kazanç 25.514,64 TL.
+

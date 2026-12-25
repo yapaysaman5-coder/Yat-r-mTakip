@@ -6,17 +6,18 @@ import {
   ClipboardList,
   Database,
   EyeOff,
+  House,
   Info,
   Layers,
   LineChart,
   Newspaper,
   Palette,
+  ReceiptText,
   RotateCcw,
   ShieldCheck,
   Vibrate,
   Wifi,
   type LucideIcon,
-  House,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -112,6 +113,13 @@ export default function SettingsScreen() {
       </Group>
 
       <Group title="VERİ">
+        <ListRow
+          title="Vergi raporu"
+          subtitle="ABD hisse kazancı ve temettü için yıllık hazırlık"
+          leading={icon(ReceiptText, colors.accent, colors.accentSoft)}
+          showChevron
+          onPress={() => router.push('/vergi')}
+        />
         <ListRow
           title="Veri ve Yedekleme"
           subtitle="Yedekle, geri yükle, Excel/CSV aktarımı, örnek portföy"

@@ -1,4 +1,5 @@
-import { Trophy } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { ReceiptText, Trophy } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -9,7 +10,7 @@ import { trDay } from '@/domain';
 import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, radius, space } from '@/theme/tokens';
-import { Card, ChangeBadge, Chip, EmptyState, Money, Text } from '@/ui';
+import { Card, ChangeBadge, Chip, EmptyState, IconWell, ListRow, Money, Text } from '@/ui';
 import { formatMoney, formatPercent } from '@/utils/format';
 
 import { TxnRow } from './TxnRow';
@@ -19,19 +20,40 @@ import { TxnRow } from './TxnRow';
  * holding period; the year's total and the share of winning sales on top.
  */
 export function Realized() {
+  const router = useRouter();
   const { colors } = useTheme();
   const view = usePortfolioView();
   const [year, setYear] = useState<string | null>(null);
   const [selected, setSelected] = useState<HistoryItem | null>(null);
   const r = buildRealized(view);
 
+  // Foreign dividends alone also need the report, so it is offered without any sale.
+  const taxRow = (
+    <Card style={{ paddingVertical: space.xs }}>
+      <ListRow
+        title="Vergi raporu"
+        subtitle="ABD hisse satışı ve temettü: TL kazanç, endeksleme"
+        leading={
+          <IconWell background={colors.accentSoft} size={34}>
+            <ReceiptText size={17} color={colors.accent} strokeWidth={2.4} />
+          </IconWell>
+        }
+        showChevron
+        onPress={() => router.push('/vergi')}
+      />
+    </Card>
+  );
+
   if (r.items.length === 0) {
     return (
-      <EmptyState
-        icon={Trophy}
-        title="Henüz satış yok"
-        message="Bir varlığı sattığında alış maliyeti, satış tutarı, kâr/zarar ve elde tutma süresi burada listelenir."
-      />
+      <View style={{ gap: space.lg }}>
+        <EmptyState
+          icon={Trophy}
+          title="Henüz satış yok"
+          message="Bir varlığı sattığında alış maliyeti, satış tutarı, kâr/zarar ve elde tutma süresi burada listelenir."
+        />
+        {taxRow}
+      </View>
     );
   }
 
@@ -101,6 +123,8 @@ export function Realized() {
           />
         </View>
       </Card>
+
+      {taxRow}
 
       <TxnDetailSheet item={selected} onClose={() => setSelected(null)} />
       <Card padding={0} style={{ paddingHorizontal: space.lg, paddingVertical: space.xs }}>
