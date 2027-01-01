@@ -89,6 +89,15 @@ export function zoomAt(
   return clamped;
 }
 
+/**
+ * The zoom factor of a sideways drag on the time axis: to the right fits more candles in, to
+ * the left spreads them apart (chosen by the person using the app, 1 January 2027).
+ */
+export function axisDragFactor(dx: number): number {
+  'worklet';
+  return Math.exp(-dx / 160);
+}
+
 /** Move the window by `dx` pixels (a finger moving right shows earlier points). */
 export function panBy(vp: Viewport, dx: number, plot: Rect, limits: ViewportLimits): Viewport {
   'worklet';

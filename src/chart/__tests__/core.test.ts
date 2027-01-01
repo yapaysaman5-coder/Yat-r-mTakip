@@ -50,6 +50,7 @@ import {
   xOf,
   zoomAt,
   keepViewport,
+  axisDragFactor,
 } from '../core/viewport';
 
 /** Records what a path builder would be told. */
@@ -123,6 +124,19 @@ describe('scale', () => {
 });
 
 describe('viewport', () => {
+  it('dragging the time axis: right fits more candles in, left spreads them', () => {
+    const plot = { x: 0, y: 0, width: 100, height: 100 };
+    const limits = { count: 500, minSpan: 10, rightRoom: 0, edge: 0 };
+    const vp = { from: 300, to: 400 };
+    const span = (dx: number) => {
+      const next = zoomAt(vp, 100, axisDragFactor(dx), plot, limits);
+      return next.to - next.from;
+    };
+    expect(span(80)).toBeGreaterThan(100);
+    expect(span(-80)).toBeLessThan(100);
+    expect(span(0)).toBeCloseTo(100);
+  });
+
   const limits = { count: 101, minSpan: 10, rightRoom: 5, edge: 0 };
 
   it('maps indices to pixels', () => {

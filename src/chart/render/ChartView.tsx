@@ -62,16 +62,17 @@ import { markersAt } from '../core/markers';
 import { timeMarks, type TimeMarks } from '../core/timeAxis';
 import type { ChartModel, Viewport } from '../core/types';
 import {
+  axisDragFactor,
   clampViewport,
-  keepViewport,
   fitAll,
+  keepViewport,
   lastPoints,
   nearestIndex,
   panBy,
+  type ViewportLimits,
   visibleIndices,
   xOf,
   zoomAt,
-  type ViewportLimits,
 } from '../core/viewport';
 import { drawChart } from './draw';
 import { pricesOf } from './drawLayer';
@@ -785,13 +786,13 @@ export function ChartView({
         return;
       }
       if (axis === 2) {
-        // Right spreads the bars apart, left fits more in; the right edge stays put.
+        // Right fits more bars in, left spreads them apart; the right edge stays put.
         const { plot } = plotOf();
         vp.set(
           zoomAt(
             panStart.get(),
             plot.x + plot.width,
-            Math.exp(e.translationX / 160),
+            axisDragFactor(e.translationX),
             plot,
             limitsSV.get(),
           ),

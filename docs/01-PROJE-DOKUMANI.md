@@ -782,7 +782,8 @@ göstergeler 28–35; eksenler, imleç ayarları, alışlar ve çizim paneli 36�
 - **Eksenleri sürükleme (22 Aralık 2026):** Sağdaki değer eksenini **yukarı** sürüklemek
   ölçeği açar (hareketler daha uzun görünür), **aşağı** sürüklemek sıkıştırır; gösterge
   panellerinin eksenleri de ayrı ayrı sürüklenir. Alttaki zaman eksenini **sağa** sürüklemek
-  mumları açar, **sola** sürüklemek daha çok mum sığdırır (sağ kenar yerinde kalır). Eksene
+  daha çok mum sığdırır, **sola** sürüklemek mumları açar (sağ kenar yerinde kalır; yön 1 Ocak
+  2027'de kullanıcının isteğiyle ters çevrildi). Eksene
   **çift dokunmak** o panelin otomatik ölçeğine döner; grafiğin içine çift dokunmak her şeyi
   sıfırlar. Açılmış ölçek pencereyle birlikte kaymaya devam eder.
 - **Grafik hareketi: Sabit / Oynak (22 Aralık 2026):** Grafik ayarlarından seçilir, bütün
@@ -1200,14 +1201,21 @@ Ekleme: ana ekranda boş yere uzun bas › **Widget'lar** › Yatırım Takip. �
 - **Portföy toplamı** (2×2): portföy adı, toplam değer, bugünkü değişim (tutar ve yüzde),
   son fiyatın saati.
 - **Portföy ve varlıklar** (4×2): ek olarak en büyük 4 varlık ve günlük yüzdeleri (yeterince
-  genişse değerleri de). İkisi de elle büyütülüp küçültülebilir; içerik boyuta uyar.
+  genişse değerleri de).
+
+İkisi de elle büyütülüp küçültülebilir, **tek sıra yüksekliğine kadar** (1 Ocak 2027). Alçak
+boyda yalnız rakamlar kalır (ad ve saat gizlenir); büyük boyda yazılar büyür; sığmadığında
+değişim hapında yalnız yüzde yazar.
 
 Kurallar:
 
 - Portföy ekranında seçili portföy ve para birimi (₺/$) gösterilir.
-- **Tutarları gizle** açıksa ya da "tutarlar gizli başlasın" seçiliyse yalnız yüzdeler
-  gösterilir; tutarlar çizime hiç girmez. Uygulama kilidi widget'ı kapatmaz.
-- Tema uygulamadakiyle aynıdır; "Sistem" seçiliyse telefonun gece/gündüzünü izler.
+- **Tutarları gizle** açıksa, "tutarlar gizli başlasın" seçiliyse ya da **uygulama kilidi**
+  açıksa yalnız yüzdeler gösterilir; tutarlar çizime hiç girmez (ana ekran kilidin arkasında
+  değildir).
+- Görünüm uygulamanın ana kartıyla aynıdır: seçili temanın geçişli rengi, beyaz rakamlar,
+  yön için ▲▼ (1 Ocak 2027'de beyaz zemin kaldırıldı). "Sistem" seçiliyse telefonun
+  gece/gündüzünü izler.
 - Uygulama açıkken rakamlar değiştikçe güncellenir. Kapalıyken Android yaklaşık 30 dakikada
   bir uyandırır (pil tasarrufunda gecikebilir): önce kayıtlı fiyatlarla çizer, sonra güncel
   fiyatı çeker. Bu yüzden fiyatın saati widget'ta yazar.

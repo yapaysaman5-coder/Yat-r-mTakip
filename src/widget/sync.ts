@@ -40,6 +40,7 @@ const shown = (s: ReturnType<typeof useSettings.getState>) =>
   [
     s.privacyMode,
     s.startHidden,
+    s.lockEnabled,
     s.displayCurrency,
     s.activePortfolioId,
     s.themePreference,

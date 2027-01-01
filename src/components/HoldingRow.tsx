@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { Holding } from '@/data/view/portfolioView';
-import { SwipeAction } from '@/components/SwipeAction';
+import { SWIPE_START, SwipeAction } from '@/components/SwipeAction';
 import { haptics } from '@/lib/haptics';
 import { useSettings } from '@/state/settings';
 import { useColors } from '@/theme/ThemeProvider';
@@ -88,6 +88,8 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
 
   return (
     <ReanimatedSwipeable
+      dragOffsetFromLeft={SWIPE_START}
+      dragOffsetFromRight={-SWIPE_START}
       ref={swipe}
       friction={1.6}
       leftThreshold={40}

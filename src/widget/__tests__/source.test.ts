@@ -25,11 +25,17 @@ const drawn = () => JSON.stringify(drawWidget(SNAP, { width: 360, height: 170 })
 
 describe('drawing the widget', () => {
   it('hides amounts chosen hidden after the figures were read', () => {
-    useSettings.setState({ privacyMode: false, startHidden: false });
+    useSettings.setState({ privacyMode: false, startHidden: false, lockEnabled: false });
     expect(drawn()).toContain('₺125.400');
     useSettings.setState({ privacyMode: true });
     expect(drawn()).not.toContain('₺');
     useSettings.setState({ privacyMode: false, startHidden: true });
     expect(drawn()).not.toContain('₺');
+  });
+
+  it('hides amounts while the app lock is on: the home screen is not behind it', () => {
+    useSettings.setState({ privacyMode: false, startHidden: false, lockEnabled: true });
+    expect(drawn()).not.toContain('₺');
+    expect(drawn()).toContain('%1,01');
   });
 });

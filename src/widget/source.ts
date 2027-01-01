@@ -8,10 +8,13 @@ import { useSettings } from '@/state/settings';
 
 import { widgetRepresentation, type WidgetSize } from './PortfolioWidget';
 
-/** "Start with amounts hidden" covers the home screen too. */
+/**
+ * Tutarları gizle, "start with amounts hidden", or the app lock: what is locked away in the
+ * app must not be readable on the home screen.
+ */
 function amountsHidden(): boolean {
   const s = useSettings.getState();
-  return s.privacyMode || s.startHidden;
+  return s.privacyMode || s.startHidden || s.lockEnabled;
 }
 
 /** The widget's figures and look, from the database and the settings. */

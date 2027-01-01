@@ -5,7 +5,7 @@ import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { SwipeAction } from '@/components/SwipeAction';
+import { SWIPE_START, SwipeAction } from '@/components/SwipeAction';
 import { txnVisual } from '@/components/txnVisual';
 import type { HistoryItem } from '@/data/view/portfolioView';
 import { tr } from '@/i18n/tr';
@@ -91,6 +91,8 @@ export function TxnRow({
   if (!swipeable) return row;
   return (
     <ReanimatedSwipeable
+      dragOffsetFromLeft={SWIPE_START}
+      dragOffsetFromRight={-SWIPE_START}
       ref={swipe}
       friction={1.6}
       leftThreshold={40}
