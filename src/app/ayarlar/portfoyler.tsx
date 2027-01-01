@@ -107,6 +107,7 @@ export default function PortfoliosScreen() {
                 borderTopColor: colors.border,
               }}>
               <PressableScale
+                highlight
                 onPress={() => select(p.id)}
                 haptic="selection"
                 accessibilityRole="button"

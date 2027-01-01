@@ -269,7 +269,7 @@ function PlanBody({ plan }: { plan: InvestmentPlan }) {
               key={o.assetId}
               onPress={() => router.push(`/varlik/${encodeURIComponent(o.assetId)}`)}
               haptic="selection"
-              scaleTo={0.985}
+              highlight
               accessibilityRole="button"
               style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text variant="callout">{o.symbol}</Text>
@@ -327,7 +327,7 @@ function Goals({ goals }: { goals: Goal[] }) {
             key={g.id}
             onPress={() => router.push(`/plan/hedef?id=${g.id}`)}
             haptic="selection"
-            scaleTo={0.985}
+            highlight
             accessibilityRole="button"
             accessibilityLabel={`${g.name}: olasılık ${pctText(p)}`}
             style={{

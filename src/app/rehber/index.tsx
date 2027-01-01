@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { EvidenceBadge } from '@/components/science/bits';
 import { GUIDE, GUIDE_CATEGORIES, shortCite, type GuideCategory } from '@/science/guide';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { Card, Chip, PressableScale, Screen, StackHeader, Text } from '@/ui';
 
 /**
@@ -56,9 +56,10 @@ export default function GuideScreen() {
           key={g.id}
           onPress={() => router.push(`/rehber/${g.id}`)}
           haptic="selection"
-          scaleTo={0.985}
+          highlight
           accessibilityRole="button"
-          accessibilityLabel={g.title}>
+          accessibilityLabel={g.title}
+          style={{ borderRadius: radius.lg }}>
           <Card style={{ gap: space.sm }}>
             <View
               style={{

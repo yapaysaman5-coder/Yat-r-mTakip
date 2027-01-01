@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useDividendSuggestions } from '@/state/dividends';
 import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { Card, IconWell, PressableScale, Text } from '@/ui';
 
 /** Portföy: "TUPRS ve AYGAZ temettüsü kayıtlarında yok" → Temettüler (docs/01 §6.22). */
@@ -26,9 +26,11 @@ export function DividendNudge() {
 
   return (
     <PressableScale
+      highlight
       accessibilityRole="button"
       accessibilityLabel={`${list.length} temettü kayıtlarında yok, gözden geçir`}
-      onPress={() => router.push('/temettu')}>
+      onPress={() => router.push('/temettu')}
+      style={{ borderRadius: radius.lg }}>
       <Card style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
         <IconWell background={colors.accent2Soft} size={40}>
           <HandCoins size={19} color={colors.accent2} strokeWidth={2.4} />

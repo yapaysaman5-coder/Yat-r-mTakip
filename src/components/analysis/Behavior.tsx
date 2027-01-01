@@ -249,7 +249,7 @@ function AfterSalesCard({ view, history }: { view: PortfolioView; history: Asset
               x.item.assetId && router.push(`/varlik/${encodeURIComponent(x.item.assetId)}`)
             }
             haptic="selection"
-            scaleTo={0.985}
+            highlight
             accessibilityRole="button"
             accessibilityLabel={`${x.item.symbol} satışı, ${formatDate(x.item.ts)}`}
             style={{

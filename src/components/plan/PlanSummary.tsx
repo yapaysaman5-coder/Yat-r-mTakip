@@ -7,7 +7,7 @@ import { PLAN_CLASS_NAME, planCheck } from '@/data/view/planView';
 import { usePortfolioView } from '@/state/portfolio';
 import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { Card, IconWell, PressableScale, SectionHeader, Text } from '@/ui';
 import { formatPercent } from '@/utils/format';
 
@@ -35,9 +35,10 @@ export function PlanSummary() {
     <PressableScale
       onPress={() => router.push('/plan')}
       haptic="selection"
-      scaleTo={0.985}
+      highlight
       accessibilityRole="button"
-      accessibilityLabel="Yatırım planı ve hedefler">
+      accessibilityLabel="Yatırım planı ve hedefler"
+      style={{ borderRadius: radius.lg }}>
       <Card style={{ gap: space.md }}>
         <View
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

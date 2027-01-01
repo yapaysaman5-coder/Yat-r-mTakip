@@ -81,6 +81,7 @@ export default function DividendsScreen() {
     const yieldPct = r.price ? Number(r.gross) / r.price : null;
     return (
       <PressableScale
+        highlight
         key={`${r.code}|${r.date}`}
         accessibilityRole="button"
         accessibilityLabel={`${r.code} ${formatDate(`${r.date}T12:00:00Z`)} hisse başı ${r.gross} lira brüt`}

@@ -149,21 +149,33 @@ export default function PortfolioScreen() {
                 backgroundColor: view.isDemo ? colors.accent2 : colors.accent,
               }}
             />
-            <Text variant="subhead" style={{ marginLeft: 2 }} numberOfLines={1}>
-              {view.portfolio.name}
-            </Text>
+            {/* Scrolled, the balance takes the name's place: both do not fit on one line. */}
+            {compact && !view.empty ? null : (
+              <Text variant="subhead" style={{ marginLeft: 2 }} numberOfLines={1}>
+                {view.portfolio.name}
+              </Text>
+            )}
             <ChevronDown size={18} color={colors.textSecondary} strokeWidth={2.4} />
           </PressableScale>
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
             {compact && !view.empty ? (
-              <View style={{ alignItems: 'flex-end' }}>
-                <Money value={summary.totalValue} currency={view.currency} variant="numM" />
+              <Animated.View entering={FadeIn.duration(180)} style={{ alignItems: 'flex-end' }}>
+                <Money
+                  value={summary.totalValue}
+                  currency={view.currency}
+                  variant="numM"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                />
                 {summary.dailyChangeRatio !== null ? (
-                  <Text variant="caption" tone={summary.dailyChange >= 0 ? 'up' : 'down'}>
+                  <Text
+                    variant="caption"
+                    tone={summary.dailyChange >= 0 ? 'up' : 'down'}
+                    numberOfLines={1}>
                     {formatPercent(summary.dailyChangeRatio, { sign: 'always' })} bugün
                   </Text>
                 ) : null}
-              </View>
+              </Animated.View>
             ) : null}
           </View>
           <IconButton
@@ -486,7 +498,7 @@ function BudgetCard({ summary }: { summary: Summary }) {
       <PressableScale
         onPress={() => setOpen((o) => !o)}
         haptic="selection"
-        scaleTo={0.98}
+        highlight
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`Net K/Z ayrıntıları, ${open ? 'gizle' : 'göster'}`}

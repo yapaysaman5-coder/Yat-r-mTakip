@@ -66,7 +66,7 @@ export function WatchRow({
       onPress={onPress}
       onLongPress={onLongPress}
       haptic="selection"
-      scaleTo={0.985}
+      highlight
       accessibilityRole="button"
       accessibilityLabel={inst.name}
       accessibilityHint="Grafiğini açar. Basılı tutup sürükleyince taşır, bırakınca seçenekler açılır"
@@ -172,6 +172,7 @@ export function WatchSearchSheet({
             const inList = watched.some((w) => w.instrument.id === r.id);
             return (
               <PressableScale
+                highlight
                 key={r.id}
                 onPress={() => (inList ? undefined : add(r))}
                 haptic="selection"

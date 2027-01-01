@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { usePortfolioStore } from '@/state/portfolio';
 import { useWealth } from '@/state/wealth';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { Card, Money, PressableScale, SectionHeader, Text } from '@/ui';
 
 /**
@@ -26,9 +26,11 @@ export function NetWorthCard() {
   if (!loaded || !net) return null;
   return (
     <PressableScale
+      highlight
       accessibilityRole="button"
       accessibilityLabel="Toplam servet, ayrıntılar"
-      onPress={() => router.push('/servet')}>
+      onPress={() => router.push('/servet')}
+      style={{ borderRadius: radius.lg }}>
       <Card style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <SectionHeader title="TOPLAM SERVET" style={{ flex: 1 }} />

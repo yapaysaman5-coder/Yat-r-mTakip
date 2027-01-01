@@ -465,6 +465,7 @@ export default function AssetScreen() {
               const v = txnVisual(r.type, colors);
               return (
                 <PressableScale
+                  highlight
                   key={r.id}
                   onPress={() => setSelected(r)}
                   haptic="selection"

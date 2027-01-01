@@ -320,6 +320,7 @@ function GroupHeader({
         borderTopColor: colors.border,
       }}>
       <PressableScale
+        highlight
         onPress={() => {
           if (!ignorePress()) void toggle(group.id);
         }}

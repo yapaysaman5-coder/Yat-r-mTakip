@@ -104,7 +104,7 @@ function CostRow({
     <PressableScale
       onPress={onPress}
       haptic="selection"
-      scaleTo={0.985}
+      highlight
       accessibilityRole="button"
       accessibilityLabel={`${holding.symbol}, maliyet ${money(cost)}, ayrıntı`}
       style={{ paddingVertical: space.md, gap: space.sm }}>

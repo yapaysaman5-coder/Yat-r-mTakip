@@ -43,7 +43,7 @@ export function Card({
   };
   if (onPress) {
     return (
-      <PressableScale onPress={onPress} scaleTo={0.98} style={[base, style]}>
+      <PressableScale onPress={onPress} highlight style={[base, style]}>
         {children}
       </PressableScale>
     );

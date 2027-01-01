@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { besStatus, besSummary } from '@/data/view/besView';
 import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { Card, IconWell, PressableScale, Text } from '@/ui';
 import { formatDate, formatMoney, formatNumber } from '@/utils/format';
 
@@ -22,9 +22,10 @@ export function BesCard() {
     <PressableScale
       onPress={() => router.push('/bes')}
       haptic="selection"
-      scaleTo={0.985}
+      highlight
       accessibilityRole="button"
-      accessibilityLabel="Bireysel emeklilik ayrıntıları">
+      accessibilityLabel="Bireysel emeklilik ayrıntıları"
+      style={{ borderRadius: radius.lg }}>
       <Card style={{ gap: space.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <IconWell background={colors.accentSoft}>

@@ -66,7 +66,7 @@ export function Statement() {
                   key={m.month}
                   onPress={() => setOpen(m)}
                   haptic="selection"
-                  scaleTo={0.985}
+                  highlight
                   accessibilityRole="button"
                   accessibilityLabel={`${monthName(m.month)} ekstresi`}
                   style={{

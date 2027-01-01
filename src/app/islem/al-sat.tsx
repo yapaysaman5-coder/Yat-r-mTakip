@@ -259,6 +259,7 @@ export default function TradeScreen() {
       />
 
       <PressableScale
+        highlight
         onPress={() => setPicking(true)}
         haptic="selection"
         accessibilityRole="button"

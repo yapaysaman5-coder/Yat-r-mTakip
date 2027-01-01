@@ -66,7 +66,7 @@ export default function GuideEntryScreen() {
         <PressableScale
           onPress={() => router.push(g.link!.href as never)}
           haptic="selection"
-          scaleTo={0.98}
+          highlight
           accessibilityRole="link"
           accessibilityLabel={`Portföyünde ölç: ${g.link.label}`}
           style={{
@@ -98,7 +98,7 @@ export default function GuideEntryScreen() {
             disabled={!s.url}
             onPress={() => s.url && open(s.url)}
             haptic="selection"
-            scaleTo={0.99}
+            highlight
             accessibilityRole={s.url ? 'link' : 'text'}
             style={{
               flexDirection: 'row',
@@ -126,9 +126,10 @@ export default function GuideEntryScreen() {
               key={r.id}
               onPress={() => router.replace(`/rehber/${r.id}`)}
               haptic="selection"
-              scaleTo={0.985}
+              highlight
               accessibilityRole="button"
-              accessibilityLabel={r.title}>
+              accessibilityLabel={r.title}
+              style={{ borderRadius: radius.lg }}>
               <Card
                 padding="md"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

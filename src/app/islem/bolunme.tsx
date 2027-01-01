@@ -110,6 +110,7 @@ export default function SplitScreen() {
   return (
     <Screen header={<StackHeader title="Bölünme / Bedelsiz" />}>
       <PressableScale
+        highlight
         onPress={() => setPicking(true)}
         haptic="selection"
         accessibilityRole="button"

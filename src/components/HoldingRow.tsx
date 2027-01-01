@@ -1,9 +1,6 @@
 import { Pencil, ShoppingCart, Trash2, TrendingDown } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -12,12 +9,13 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { Holding } from '@/data/view/portfolioView';
-import { SWIPE_START, SwipeAction } from '@/components/SwipeAction';
+import { SwipeableRow } from '@/components/SwipeableRow';
 import { haptics } from '@/lib/haptics';
 import { useSettings } from '@/state/settings';
 import { useColors } from '@/theme/ThemeProvider';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { AssetAvatar, ChangeBadge, Money, PressableScale, Sparkline, Text } from '@/ui';
+import { ROW_BLEED, ROW_INSET, ROW_RADIUS } from '@/ui/press';
 import { formatMoney, formatNumber, formatPrice, formatQuantity } from '@/utils/format';
 
 export interface HoldingActions {
@@ -39,7 +37,6 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
   const colors = useColors();
   const changeDisplay = useSettings((s) => s.changeDisplay);
   const cycle = useSettings((s) => s.cycleChangeDisplay);
-  const swipe = useRef<SwipeableMethods>(null);
 
   const value = holding.valueTRY;
   const dailyAmount = holding.dailyChangeTRY;
@@ -81,58 +78,41 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
       ? `${formatMoney(holding.quantity, { decimals: 0 })} anapara`
       : `${formatQuantity(holding.quantity, 2)} nominal · ${formatNumber(holding.price * 100, { minDecimals: 2, maxDecimals: 2 })}`;
   const title = fixed ? holding.name : holding.symbol;
-  const run = (fn: () => void) => () => {
-    swipe.current?.close();
-    fn();
-  };
-
   return (
-    <ReanimatedSwipeable
-      dragOffsetFromLeft={SWIPE_START}
-      dragOffsetFromRight={-SWIPE_START}
-      ref={swipe}
-      friction={1.6}
-      leftThreshold={40}
-      rightThreshold={40}
-      overshootLeft={false}
-      overshootRight={false}
-      onSwipeableWillOpen={() => haptics.selection()}
-      renderLeftActions={() => (
-        <View style={{ flexDirection: 'row' }}>
-          <SwipeAction
-            icon={Pencil}
-            label="Düzenle"
-            color={colors.accent}
-            bg={colors.accentSoft}
-            onPress={run(actions.onDetail)}
-          />
-          <SwipeAction
-            icon={ShoppingCart}
-            label="Al"
-            color={colors.up}
-            bg={colors.upSoft}
-            onPress={run(actions.onBuy)}
-          />
-        </View>
-      )}
-      renderRightActions={() => (
-        <View style={{ flexDirection: 'row' }}>
-          <SwipeAction
-            icon={TrendingDown}
-            label="Sat"
-            color={colors.down}
-            bg={colors.downSoft}
-            onPress={run(actions.onSell)}
-          />
-          <SwipeAction
-            icon={Trash2}
-            label="Sil"
-            color={colors.textOnAccent}
-            bg={colors.down}
-            onPress={run(actions.onDelete)}
-          />
-        </View>
-      )}>
+    <SwipeableRow
+      background={colors.surface}
+      left={[
+        {
+          icon: Pencil,
+          label: 'Düzenle',
+          color: colors.accent,
+          bg: colors.accentSoft,
+          onPress: actions.onDetail,
+        },
+        {
+          icon: ShoppingCart,
+          label: 'Al',
+          color: colors.up,
+          bg: colors.upSoft,
+          onPress: actions.onBuy,
+        },
+      ]}
+      right={[
+        {
+          icon: TrendingDown,
+          label: 'Sat',
+          color: colors.down,
+          bg: colors.downSoft,
+          onPress: actions.onSell,
+        },
+        {
+          icon: Trash2,
+          label: 'Sil',
+          color: colors.textOnAccent,
+          bg: colors.down,
+          onPress: actions.onDelete,
+        },
+      ]}>
       <PressableScale
         onPress={actions.onDetail}
         onLongPress={() => {
@@ -141,7 +121,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
         }}
         delayLongPress={350}
         haptic="selection"
-        scaleTo={0.985}
+        highlight
         accessibilityRole="button"
         accessibilityLabel={`${holding.symbol}, ${holding.name}${holding.stale ? ', fiyat bulunamadı' : ''}`}
         accessibilityHint="Ayrıntı için dokun, işlemler için basılı tut veya yana kaydır"
@@ -150,18 +130,17 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
           alignItems: 'center',
           gap: space.md,
           paddingVertical: space.md,
-          backgroundColor: colors.surface,
         }}>
         <Animated.View
           pointerEvents="none"
           style={[
             {
               position: 'absolute',
-              left: -space.sm,
-              right: -space.sm,
-              top: 2,
-              bottom: 2,
-              borderRadius: radius.md,
+              left: -ROW_BLEED,
+              right: -ROW_BLEED,
+              top: ROW_INSET,
+              bottom: ROW_INSET,
+              borderRadius: ROW_RADIUS,
             },
             flashStyle,
           ]}
@@ -201,6 +180,6 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
           )}
         </View>
       </PressableScale>
-    </ReanimatedSwipeable>
+    </SwipeableRow>
   );
 }

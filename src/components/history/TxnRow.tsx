@@ -1,15 +1,10 @@
 import { Pencil, Trash2 } from 'lucide-react-native';
-import { useRef } from 'react';
 import { View } from 'react-native';
-import ReanimatedSwipeable, {
-  type SwipeableMethods,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { SWIPE_START, SwipeAction } from '@/components/SwipeAction';
+import { SwipeableRow } from '@/components/SwipeableRow';
 import { txnVisual } from '@/components/txnVisual';
 import type { HistoryItem } from '@/data/view/portfolioView';
 import { tr } from '@/i18n/tr';
-import { haptics } from '@/lib/haptics';
 import { useColors } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { ChangeBadge, IconWell, Money, PressableScale, Text } from '@/ui';
@@ -38,7 +33,6 @@ export function TxnRow({
   background?: string;
 }) {
   const colors = useColors();
-  const swipe = useRef<SwipeableMethods>(null);
   const v = txnVisual(txn.type, colors);
   const label = txn.isAuto ? `${tr.txn[txn.type]} (${tr.txn.auto})` : tr.txn[txn.type];
   const title = txn.symbol ? `${label} · ${txn.symbol}` : label;
@@ -47,15 +41,11 @@ export function TxnRow({
       ? `${formatQuantity(txn.quantity)} × ${formatPrice(txn.price, txn.currency)} · `
       : '';
   const swipeable = !!txn.source && (onEdit || onDelete);
-  const run = (fn?: () => void) => () => {
-    swipe.current?.close();
-    fn?.();
-  };
 
   const row = (
     <PressableScale
       haptic="selection"
-      scaleTo={0.985}
+      highlight
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
@@ -65,7 +55,8 @@ export function TxnRow({
         alignItems: 'center',
         gap: space.md,
         paddingVertical: space.md,
-        backgroundColor: background ?? colors.surface,
+        // A swipeable row gets its colour from the wrapper, under its rounded backdrop.
+        backgroundColor: swipeable ? undefined : (background ?? colors.surface),
       }}>
       <IconWell background={v.bg} size={40}>
         <v.icon size={19} color={v.color} strokeWidth={2.4} />
@@ -90,43 +81,35 @@ export function TxnRow({
 
   if (!swipeable) return row;
   return (
-    <ReanimatedSwipeable
-      dragOffsetFromLeft={SWIPE_START}
-      dragOffsetFromRight={-SWIPE_START}
-      ref={swipe}
-      friction={1.6}
-      leftThreshold={40}
-      rightThreshold={40}
-      overshootLeft={false}
-      overshootRight={false}
-      onSwipeableWillOpen={() => haptics.selection()}
-      renderLeftActions={
+    <SwipeableRow
+      background={background ?? colors.surface}
+      left={
         onEdit
-          ? () => (
-              <SwipeAction
-                icon={Pencil}
-                label="Düzenle"
-                color={colors.accent}
-                bg={colors.accentSoft}
-                onPress={run(onEdit)}
-              />
-            )
+          ? [
+              {
+                icon: Pencil,
+                label: 'Düzenle',
+                color: colors.accent,
+                bg: colors.accentSoft,
+                onPress: onEdit,
+              },
+            ]
           : undefined
       }
-      renderRightActions={
+      right={
         onDelete
-          ? () => (
-              <SwipeAction
-                icon={Trash2}
-                label="Sil"
-                color={colors.textOnAccent}
-                bg={colors.down}
-                onPress={run(onDelete)}
-              />
-            )
+          ? [
+              {
+                icon: Trash2,
+                label: 'Sil',
+                color: colors.textOnAccent,
+                bg: colors.down,
+                onPress: onDelete,
+              },
+            ]
           : undefined
       }>
       {row}
-    </ReanimatedSwipeable>
+    </SwipeableRow>
   );
 }

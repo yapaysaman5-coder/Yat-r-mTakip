@@ -329,6 +329,17 @@ Kilit Ekranı (Face ID)
 - Her eşik geçişinde hafif titreşim verilir (haptic).
 - Aynı kaydırma hareketleri Geçmiş ekranındaki işlem satırlarında da geçerlidir.
 
+**Görünüm ve geçiş (1 Ocak 2027):**
+
+- Basınca satır yerinden oynamaz ve opak kalır; üstünde köşeleri yuvarlak yumuşak bir vurgu
+  belirip söner. Aynı davranış bütün liste satırları ve dokunulabilir kartlar için geçerlidir;
+  küçük düğme ve çipler hafifçe yaylanır.
+- Kaydırırken tuşlar ayrı, yuvarlak köşeli düğmeler olarak belirip büyür (dıştaki önce); satır
+  da aynı köşelerle ayrı bir karta dönüşür. Dururken tuşlar tamamen görünmezdir.
+- Açık satıra dokunmak yalnız kapatır; başka bir satır açılınca önceki kapanır.
+- Sayfa kaydırılınca üst çubukta portföy düğmesi yalnız noktasına küçülür, bakiye tek satırda
+  görünür.
+
 ### 6.3 Varlık Detay Ekranı
 
 ```

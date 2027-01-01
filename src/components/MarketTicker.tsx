@@ -33,7 +33,7 @@ export function MarketTicker() {
       <PressableScale
         onPress={() => router.push('/(tabs)/izleme')}
         haptic="selection"
-        scaleTo={0.99}
+        highlight
         accessibilityRole="button"
         accessibilityLabel="İzleme listesi"
         style={{

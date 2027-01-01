@@ -164,6 +164,7 @@ export default function DividendScreen() {
   return (
     <Screen header={<StackHeader title={editing ? 'Temettüyü Düzenle' : 'Temettü'} />}>
       <PressableScale
+        highlight
         onPress={() => setPicking(true)}
         haptic="selection"
         accessibilityRole="button"

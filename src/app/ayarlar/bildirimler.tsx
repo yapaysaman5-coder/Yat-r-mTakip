@@ -122,6 +122,7 @@ export default function NotificationsScreen() {
                     borderTopColor: colors.border,
                   }}>
                   <PressableScale
+                    highlight
                     style={{ flex: 1 }}
                     onPress={() =>
                       router.push(`/varlik/${encodeURIComponent(a.assetId ?? '')}` as never)

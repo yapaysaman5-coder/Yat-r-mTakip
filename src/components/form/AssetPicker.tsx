@@ -353,6 +353,7 @@ export function AssetPicker({
             const q = qty(a.id);
             return (
               <PressableScale
+                highlight
                 key={a.id}
                 onPress={() => pick(a)}
                 haptic="selection"
@@ -497,6 +498,7 @@ function OnlineResults({
                 .join(' · ');
               return (
                 <PressableScale
+                  highlight
                   key={`${c.source}:${c.ref}`}
                   onPress={() => onPick(c)}
                   disabled={blocked}
@@ -532,6 +534,7 @@ function OnlineResults({
             ) : null}
             {result.candidates.length === 0 && plainSymbol && !stored.has(`CRYPTO:${symbol}`) ? (
               <PressableScale
+                highlight
                 onPress={onPickWithoutPrice}
                 haptic="selection"
                 accessibilityRole="button"

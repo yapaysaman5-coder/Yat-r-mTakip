@@ -65,7 +65,7 @@ export function ListRow({
       <PressableScale
         onPress={onPress}
         haptic="selection"
-        scaleTo={0.985}
+        highlight
         accessibilityRole="button"
         style={[rowStyle, style]}>
         {content}

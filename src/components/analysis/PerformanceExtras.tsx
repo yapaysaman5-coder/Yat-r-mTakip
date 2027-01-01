@@ -75,7 +75,7 @@ export function AssetResultsCard() {
       key={r.assetId}
       onPress={() => router.push(`/varlik/${encodeURIComponent(r.assetId)}`)}
       haptic="selection"
-      scaleTo={0.985}
+      highlight
       accessibilityRole="button"
       accessibilityLabel={`${r.symbol}, toplam ${formatMoney(r.total, { sign: 'always', decimals: 0 })}`}
       style={{

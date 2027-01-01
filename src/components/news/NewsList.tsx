@@ -55,6 +55,7 @@ export function NewsRow({
   const Icon = item.disclosure ? FileText : Newspaper;
   return (
     <PressableScale
+      highlight
       onPress={() => onOpen(item)}
       haptic="selection"
       accessibilityRole="link"

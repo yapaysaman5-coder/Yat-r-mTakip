@@ -63,6 +63,7 @@ export function PeriodPicker({
   return (
     <View style={{ gap: space.sm }}>
       <PressableScale
+        highlight
         onPress={() => setOpen(!open)}
         haptic="selection"
         accessibilityRole="button"
@@ -271,6 +272,7 @@ export function CompareSearchSheet({
             const off = isFixed || added;
             return (
               <PressableScale
+                highlight
                 key={r.id}
                 onPress={async () => {
                   if (off) return;

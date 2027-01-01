@@ -18,7 +18,7 @@ export function ScienceLink({ id }: { id: string }) {
     <PressableScale
       onPress={() => router.push(`/rehber/${id}`)}
       haptic="selection"
-      scaleTo={0.98}
+      highlight
       accessibilityRole="link"
       accessibilityLabel={`Bilim Rehberi: ${entry.title}`}
       style={{

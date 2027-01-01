@@ -316,6 +316,7 @@ function WhatIfBody() {
           {/* What to compare with: every benchmark and the added instruments. */}
           <View style={{ borderRadius: radius.md, backgroundColor: colors.surfaceAlt }}>
             <PressableScale
+              highlight
               onPress={() => setPanelOpen(!panelOpen)}
               haptic="selection"
               accessibilityRole="button"
@@ -514,6 +515,7 @@ function WhatIfBody() {
 
       <Card padding={0} style={{ paddingVertical: space.sm }}>
         <PressableScale
+          highlight
           onPress={() => setLeagueOpen(!leagueOpen)}
           haptic="selection"
           accessibilityRole="button"
@@ -548,7 +550,7 @@ function WhatIfBody() {
               key={b.key}
               onPress={() => setDetail(b)}
               haptic="selection"
-              scaleTo={0.985}
+              highlight
               accessibilityRole="button"
               accessibilityLabel={`${b.name} ayrıntısı`}
               style={{
@@ -758,7 +760,7 @@ function RiskMeter({ level, onPress }: { level: number | null; onPress: () => vo
     <PressableScale
       onPress={onPress}
       haptic="selection"
-      scaleTo={0.98}
+      highlight
       accessibilityRole="button"
       accessibilityLabel={
         level === null
