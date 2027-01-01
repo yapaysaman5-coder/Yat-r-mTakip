@@ -1,7 +1,6 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import {
   BarChart3,
-  BookOpen,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -44,7 +43,6 @@ import {
   ChangeBadge,
   Chip,
   EmptyState,
-  IconButton,
   Money,
   PressableScale,
   Screen,
@@ -89,7 +87,6 @@ const tone = (r: number | null) =>
  * Dağılım and Davranış. Links: `?bolum=davranis`.
  */
 export default function AnalysisScreen() {
-  const router = useRouter();
   const { bolum } = useLocalSearchParams<{ bolum?: string }>();
   const fromLink = (b?: string) =>
     b && (SECTIONS as string[]).includes(b) ? (b as Section) : null;
@@ -104,18 +101,7 @@ export default function AnalysisScreen() {
   const [info, setInfo] = useState<{ key: MetricKey; value: string } | null>(null);
   const open = (key: MetricKey, value: string) => setInfo({ key, value });
   const view = usePortfolioView();
-  const header = (
-    <TabHeader
-      title="Analiz"
-      right={
-        <IconButton
-          icon={BookOpen}
-          accessibilityLabel="Bilim Rehberi"
-          onPress={() => router.push('/rehber')}
-        />
-      }
-    />
-  );
+  const header = <TabHeader title="Analiz" />;
 
   if (view.empty) {
     return (

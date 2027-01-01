@@ -693,26 +693,32 @@ kart), **ısı haritası** (kutu = ağırlık, renk = bugünkü veya toplam değ
 ### 6.12 Bilim Paketi: Davranış Aynası ve Bilim Rehberi
 
 Amaç: dünyada bilimsel olarak test edilmiş yatırım bilgisini, kişinin **kendi portföyü üzerinde
-ölçerek** göstermek. Her ölçümün altında okunuşu (renkli kutu) ve dayandığı araştırmaya giden
-“Bilim: …” bağlantısı vardır. Hiçbir yerde al/sat önerisi yoktur. Formüller:
+ölçerek** göstermek. Hiçbir yerde al/sat önerisi yoktur. Formüller:
 [02-HESAPLAMA-MOTORU.md §16](02-HESAPLAMA-MOTORU.md#16-bilim-paketi-11-kasım-2026).
 
 > 23 Aralık 2026: "Beceri mi şans mı?" (PSR, MinTRL, alpha t), portföy sağlığı (risk katkısı,
 > çeşitlendirme oranı), korelasyon matrisi ve Fama–French faktör analizi kaldırıldı; faktör
 > verisi artık indirilmiyor, telefonda saklanan eski faktör satırları şema 8 ile silinir.
-> Davranış ve Bilim Rehberi bir sonraki turda sadeleşecek.
+>
+> 1 Ocak 2027: Davranış, beş uzun kart yerine **tek kartta dört soru** oldu; Bilim Rehberi 24
+> bulgudan 14'e indi.
 
-- **Analiz › Davranış:**
-  - *Yatkınlık etkisi:* kârdakileri ve zarardakileri satma oranı (PGR / PLR), fark ve t istatistiği.
-  - *Aldıkların ve sattıkların:* işlemlerden 1 ay, 3 ay, 6 ay ve 1 yıl sonra fiyat değişimi.
-  - *Sattıktan sonra ne oldu?:* satılan adetlerin bugünkü değeri ve son satışların 3 ay sonrası.
-  - *Zamanlama farkı:* para ağırlıklı ve zaman ağırlıklı getiri farkı.
-  - *İşlem sıklığı ve maliyet:* aylık işlem, devir hızı, yıllık maliyet oranı, 20 yıllık maliyet payı.
-- **Bilim Rehberi** (`/rehber`; Analiz başlığındaki kitap simgesi ve Ayarlar › Yatırım Bilimi):
-  - 24 bulgu, 5 konu: Davranış, Getiri, Risk, Maliyet, Plan.
-  - Her kartta bulgu, “Ne anlama geliyor?”, kanıt düzeyi (güçlü / orta / tartışmalı) ve tam kaynakça
-    (DOI bağlantılı).
-  - Uygulamada ölçülen bulgularda “Portföyünde ölç” düğmesi ilgili ölçüme gider.
+- **Analiz › Davranış:** dört soru, her biri tek satırda cevaplanır. Satıra dokununca kısa
+  açıklama, rakamlar ve araştırma bağlantısı açılır; aynı anda tek soru açık kalır.
+
+  | Soru | Kısa cevap örneği |
+  |---|---|
+  | Kârı erken mi satıyorsun? | Hayır · Evet · Belli değil, şans da olabilir |
+  | Sattıkların sonra ne yaptı? | Bugün ₺4.200 daha ederdi · Satışın ₺900 korudu |
+  | Zamanlaman işe yaradı mı? | Evet, +1,8 puan · Hayır, −2,0 puan · Pek fark etmedi |
+  | Çok mu işlem yapıyorsun? | Az · Orta · Çok, masraf toplamıyla |
+
+  Ölçülecek veri yoksa cevap “Henüz veri yetmiyor” olur. Tutarlar gizliyken cevaplarda para
+  yazmaz. Sattıklarınla aldıklarının karşılaştırması ve son satışların listesi ikinci sorunun
+  ayrıntısındadır. PGR, PLR, t ve XIRR gibi terimler ekranda geçmez.
+- **Bilim Rehberi** (`/rehber`; Ayarlar › Yatırım Bilimi): yalnızca uygulamadaki bir ölçüme ya
+  da kişinin planına bağlı **14 bulgu**. Her birinde bulgu, “Ne anlama geliyor?”, kanıt düzeyi
+  (güçlü / orta / tartışmalı), tam kaynakça ve varsa “Portföyünde ölç” düğmesi bulunur.
 
 ### 6.13 Yatırım Planı ve Hedefler
 

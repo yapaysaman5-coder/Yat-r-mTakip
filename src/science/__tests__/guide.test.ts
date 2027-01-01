@@ -22,7 +22,17 @@ describe('Bilim Rehberi', () => {
       expect(g.claim.length).toBeGreaterThan(20);
       expect(g.meaning.length).toBeGreaterThan(20);
     }
-    expect(GUIDE.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('keeps only findings the app ties to a measurement or a plan of one’s own', () => {
+    const linked = new Set<string>();
+    for (const f of readdirSync(SRC, { recursive: true }).filter((f) => f.endsWith('.tsx'))) {
+      for (const m of readFileSync(join(SRC, f), 'utf8').matchAll(/<ScienceLink id="([^"]+)"/g)) {
+        linked.add(m[1]);
+      }
+    }
+    expect(GUIDE.filter((g) => !g.link && !linked.has(g.id)).map((g) => g.id)).toEqual([]);
+    expect(GUIDE).toHaveLength(14);
   });
 
   it('links only to screens that exist', () => {
@@ -50,7 +60,7 @@ describe('Bilim Rehberi', () => {
   });
 
   it('gives no personal buy or sell instructions', () => {
-    const text = GUIDE.map((g) => `${g.claim} ${g.body} ${g.meaning}`).join(' ');
+    const text = GUIDE.map((g) => `${g.claim} ${g.meaning}`).join(' ');
     expect(text).not.toMatch(/\b(almalısın|satmalısın|al(ın)?\s*!|sat(ın)?\s*!)/i);
   });
 });

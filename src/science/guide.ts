@@ -28,7 +28,6 @@ export interface GuideEntry {
   title: string;
   /** One sentence: the finding. */
   claim: string;
-  body: string;
   /** What it means in practice, as general knowledge. */
   meaning: string;
   evidence: Evidence;
@@ -60,7 +59,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Kazananı erken satmak, kaybedeni tutmak',
     claim:
       'Yatırımcılar kârdaki hisseleri, zarardakilere göre belirgin biçimde daha kolay satar (yatkınlık etkisi).',
-    body: 'Odean, 10.000 aracı kurum hesabını inceledi: satış yapılan günlerde kârdaki pozisyonların %14,8’i satılırken zarardakilerin yalnızca %9,8’i satılmıştı. Borsa İstanbul’da 283.913 yatırımcıyla yapılan bir çalışma da her yatırımcı türünde aynı eğilimi buldu; sık işlem yapanlarda ve kurumsal yatırımcılarda daha zayıftı. Zarar etmenin acısını ertelemek ve kârı “cebe koyma” isteği bu davranışın en yaygın açıklaması.',
     meaning:
       'Satış kararında alış fiyatı değil, varlığın bundan sonraki beklentisi belirleyicidir. Uygulama bu eğilimi senin satışların üzerinde ölçer.',
     evidence: 'güçlü',
@@ -78,14 +76,13 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://ideas.repec.org/a/eee/beexfi/v35y2022ics2214635022000351.html',
       },
     ],
-    link: { label: 'Davranış › Yatkınlık', href: ANALIZ('davranis') },
+    link: { label: 'Davranış › Kârı erken mi satıyorsun?', href: ANALIZ('davranis') },
   },
   {
     id: 'asiri-islem',
     category: 'davranis',
     title: 'Çok işlem, az getiri',
     claim: 'En sık işlem yapan bireysel yatırımcılar, piyasanın belirgin biçimde gerisinde kaldı.',
-    body: '66.465 hanenin 1991–1996 hesaplarında, en çok işlem yapan beşte birlik grup yılda net %11,4 kazanırken piyasa %17,9 getirdi. Fark büyük ölçüde komisyon ve alış-satış makasından geliyordu; seçilen hisseler kötü değildi, işlem sayısı fazlaydı.',
     meaning:
       'Her işlemin bir maliyeti var ve bu maliyet bileşik olarak birikir. Uygulama portföy devir hızını ve maliyetlerin getiriden aldığı payı gösterir.',
     evidence: 'güçlü',
@@ -95,7 +92,7 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1111/0022-1082.00226',
       },
     ],
-    link: { label: 'Davranış › İşlem sıklığı', href: ANALIZ('davranis') },
+    link: { label: 'Davranış › Çok mu işlem yapıyorsun?', href: ANALIZ('davranis') },
   },
   {
     id: 'aldigin-sattigin',
@@ -103,7 +100,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Satılan, alınandan iyi gitti',
     claim:
       'Bireysel yatırımcıların sattıkları hisseler, sonraki bir yılda yerine aldıklarından daha iyi performans gösterdi.',
-    body: 'Odean, bir hisseyi satıp kısa süre içinde başka bir hisse alan yatırımcıları izledi. Satılan hisseler, alınanları sonraki 12 ayda ortalama 3,2 puan, 24 ayda 3,6 puan geçti. Yani işlem maliyetleri bir yana, değişikliğin kendisi de kayıptı.',
     meaning:
       'Bir varlığı başka biriyle değiştirmek, ikisinin sonraki getirileri arasındaki farka yapılan bir bahistir. Uygulama aldıklarınla sattıklarının sonraki seyrini yan yana koyar.',
     evidence: 'güçlü',
@@ -113,7 +109,7 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1257/aer.89.5.1279',
       },
     ],
-    link: { label: 'Davranış › Aldıkların ve sattıkların', href: ANALIZ('davranis') },
+    link: { label: 'Davranış › Sattıkların sonra ne yaptı?', href: ANALIZ('davranis') },
   },
   {
     id: 'davranis-farki',
@@ -121,9 +117,8 @@ export const GUIDE: GuideEntry[] = [
     title: 'Fonun getirisi ≠ yatırımcının getirisi',
     claim:
       'Yatırımcılar, para giriş-çıkış zamanlamaları yüzünden yatırdıkları fonların getirisinin gerisinde kalıyor.',
-    body: 'Morningstar her yıl fonların zaman ağırlıklı getirisini, yatırımcıların para ağırlıklı getirisiyle karşılaştırır. 2024 sonuna kadarki 10 yılda ABD’de yatırımcılar yılda yaklaşık %7,0 kazanırken fonları %8,2 getirdi: yılda 1,2 puanlık fark. Yükselişten sonra alıp düşüşten sonra satmak bu farkı yaratıyor.',
     meaning:
-      'Zaman ağırlıklı getiri (TWR) seçimlerini, para ağırlıklı getiri (XIRR) zamanlamanı da içerir. İkisi arasındaki fark, paranın giriş-çıkış zamanlamasının etkisidir.',
+      'Seçimlerinin getirisi paranın ne zaman girip çıktığını saymaz, senin getirin sayar. İkisi arasındaki fark zamanlamanın etkisidir.',
     evidence: 'güçlü',
     sources: [
       {
@@ -131,7 +126,7 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://www.morningstar.com/lp/mind-the-gap',
       },
     ],
-    link: { label: 'Davranış › Zamanlama farkı', href: ANALIZ('davranis') },
+    link: { label: 'Davranış › Zamanlaman işe yaradı mı?', href: ANALIZ('davranis') },
   },
   {
     id: 'kayiptan-kacinma',
@@ -139,7 +134,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Kayıp, kazançtan iki kat acıtır',
     claim:
       'İnsanlar aynı büyüklükteki kaybı, kazancın yaklaşık iki katı şiddetle hisseder (kayıptan kaçınma).',
-    body: 'Kahneman ve Tversky’nin beklenti teorisi, kararların toplam servete göre değil bir referans noktasına göre verildiğini ve kayıpların daha ağır bastığını gösterdi. Sonraki ölçümlerde kayıp katsayısı yaklaşık 2,25 bulundu. Yatkınlık etkisi ve düşüşte panikle satış bu eğilimle açıklanır.',
     meaning:
       'Bir yatırımın alış fiyatı, geleceği açısından bir anlam taşımaz; ama zihin onu referans alır. Düşüş grafiği ve risk ölçüleri, kaybı önceden görünür kılmak içindir.',
     evidence: 'güçlü',
@@ -155,30 +149,12 @@ export const GUIDE: GuideEntry[] = [
     ],
   },
   {
-    id: 'sik-bakmak',
-    category: 'davranis',
-    title: 'Sık bakmak riski büyütür',
-    claim:
-      'Portföyünü sık değerlendiren biri, aynı yatırımı daha riskli algılar ve daha temkinli davranır (miyopik kayıptan kaçınma).',
-    body: 'Benartzi ve Thaler, kısa aralıklarla bakıldığında hisse senetlerinin çok daha sık “zararda” göründüğünü ve bunun yatırımcıyı hisseden uzaklaştırdığını gösterdi. Günlük bakışta yükseliş ve düşüş günleri neredeyse eşit; yıllık bakışta yükselen yıllar belirgin biçimde fazla.',
-    meaning:
-      'Kısa vadeli dalgalanma, uzun vadeli sonucu pek az anlatır. Uygulamanın dönem seçicileri (1G–Tümü) aynı portföyü farklı ufuklardan görmek için vardır.',
-    evidence: 'orta',
-    sources: [
-      {
-        text: 'Benartzi, S. & Thaler, R. H. (1995). Myopic loss aversion and the equity premium puzzle. Quarterly Journal of Economics, 110(1).',
-        url: 'https://doi.org/10.2307/2118511',
-      },
-    ],
-  },
-  {
     id: 'asiri-guven',
     category: 'davranis',
     title: 'Aşırı güven işlem sayısını artırır',
     claim: 'Kendine daha çok güvenen yatırımcılar daha çok işlem yapar ve bu getirilerini düşürür.',
-    body: 'Barber ve Odean, 35.000 hanede erkeklerin kadınlardan %45 daha fazla işlem yaptığını buldu. İşlem yapmak erkeklerin yıllık net getirisini 2,65 puan, kadınlarınkini 1,72 puan düşürdü. Çalışma cinsiyetin değil, aşırı güvenin bir göstergesi olarak tasarlanmıştı.',
     meaning:
-      'Bir işlemin gerekçesi, maliyetini karşılayacak kadar güçlü olmalı. İşlem sıklığı kartı, aylık işlem sayını ve devir hızını gösterir.',
+      'Bir işlemin gerekçesi, maliyetini karşılayacak kadar güçlü olmalı. Davranış sekmesi aylık işlem sayını ve portföyünün yılda ne kadarının el değiştirdiğini gösterir.',
     evidence: 'güçlü',
     sources: [
       {
@@ -186,24 +162,7 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1162/003355301556400',
       },
     ],
-    link: { label: 'Davranış › İşlem sıklığı', href: ANALIZ('davranis') },
-  },
-  {
-    id: 'dikkat',
-    category: 'davranis',
-    title: 'Gündemdeki hisseyi almak',
-    claim:
-      'Bireysel yatırımcılar, haberlerde çıkan, işlem hacmi patlayan ya da sert hareket eden hisselerin net alıcısıdır.',
-    body: 'Binlerce hisse arasından seçim yapmak zordur; dikkat çeken hisseler kısa listeye girer. Barber ve Odean, bu “dikkat çeken” günlerde bireysel yatırımcıların sattığından çok aldığını gösterdi. Kurumsal yatırımcılarda aynı eğilim görülmedi.',
-    meaning:
-      'Bir hissenin gündemde olması, onun iyi bir yatırım olduğu anlamına gelmez; çoğu zaman fiyat haberi çoktan yansıtmıştır.',
-    evidence: 'orta',
-    sources: [
-      {
-        text: 'Barber, B. M. & Odean, T. (2008). All that glitters: The effect of attention and news on the buying behavior of individual and institutional investors. Review of Financial Studies, 21(2).',
-        url: 'https://doi.org/10.1093/rfs/hhm079',
-      },
-    ],
+    link: { label: 'Davranış › Çok mu işlem yapıyorsun?', href: ANALIZ('davranis') },
   },
 
   // ── Getiri ───────────────────────────────────────────────────────────────
@@ -213,7 +172,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Endeksi yenmek zor',
     claim:
       'Aktif yönetilen hisse fonlarının büyük çoğunluğu, uzun vadede kendi endeksinin gerisinde kalıyor.',
-    body: 'S&P’nin SPIVA raporlarına göre ABD büyük şirket fonlarının yaklaşık %90’ı, 2024 sonuna kadarki 15 yılda S&P 500’ün gerisinde kaldı. Sharpe’ın aritmetiği nedenini açıklar: tüm aktif yatırımcılar toplamda piyasanın kendisidir; maliyetlerden önce ortalama piyasa getirisini, maliyetlerden sonra daha azını alırlar.',
     meaning:
       'Bir portföyün başarısı, aynı riskteki basit bir endeks alternatifiyle karşılaştırılarak ölçülür. Analiz › Karşılaştır bunu senin para giriş-çıkışlarınla yapar.',
     evidence: 'güçlü',
@@ -230,29 +188,11 @@ export const GUIDE: GuideEntry[] = [
     link: { label: 'Analiz › Karşılaştır', href: ANALIZ('whatif') },
   },
   {
-    id: 'az-hisse',
-    category: 'getiri',
-    title: 'Getiriyi az sayıda hisse taşır',
-    claim:
-      'ABD borsasının 1926’dan bu yana yarattığı net servetin tamamı, hisselerin yaklaşık %4’ünden geldi.',
-    body: 'Bessembinder, 1926–2016 arasında işlem gören tüm ABD hisselerini inceledi. Hisselerin yarıdan fazlası, ömrü boyunca bir aylık hazine bonosundan daha az getirdi. Net servet artışının tamamını yaklaşık %4’lük küçük bir grup sağladı. Tek tek hisse getirileri çok çarpık dağılır.',
-    meaning:
-      'Az sayıda hisseden oluşan bir portföyün, o küçük kazanan grubu kaçırma olasılığı yüksektir. Bu, çeşitlendirmenin getiri tarafındaki gerekçesidir.',
-    evidence: 'güçlü',
-    sources: [
-      {
-        text: 'Bessembinder, H. (2018). Do stocks outperform Treasury bills? Journal of Financial Economics, 129(3).',
-        url: 'https://doi.org/10.1016/j.jfineco.2018.06.004',
-      },
-    ],
-  },
-  {
     id: 'uzun-vade',
     category: 'getiri',
     title: '125 yılın reel getirileri',
     claim:
       'Dünya hisse senetleri 1900–2024 arasında enflasyondan arındırılmış olarak yılda %5,2 getirdi; tahviller %1,7, bonolar %0,5.',
-    body: 'Dimson, Marsh ve Staunton’un 35 ülkeyi kapsayan veri seti, uzun vadede hisse primini açıkça gösteriyor. Ama aynı veri, onlarca yıl süren zayıf dönemlerin de olduğunu gösterir: bu yüzyılın ilk çeyreğinde dünya hisselerinin reel getirisi yılda %3,5’te kaldı.',
     meaning:
       'Hedef planlamadaki varsayımlar bu uzun dönem verilerine yakın seçildi ve reel (bugünün lirasıyla) ifade edilir. Gelecek geçmişi tekrarlamak zorunda değildir.',
     evidence: 'güçlü',
@@ -264,129 +204,14 @@ export const GUIDE: GuideEntry[] = [
     ],
     link: { label: 'Plan › Hedefler', href: '/plan' },
   },
-  {
-    id: 'beceri-sans',
-    category: 'getiri',
-    title: 'Beceriyi kanıtlamak yıllar ister',
-    claim:
-      'Birkaç yıllık iyi bir getiri, beceriyi şanstan ayırmaya çoğu zaman yetmez; gereken süre istatistikle hesaplanabilir.',
-    body: 'Getiriler gürültülüdür: yıllık %20 oynaklıktaki bir portföyün yılda 5 puanlık fazla getirisini istatistiksel olarak kanıtlamak onlarca yıl alabilir. Bailey ve López de Prado’nun Olasılıksal Sharpe Oranı (PSR), getirinin çarpıklığını ve basıklığını da hesaba katarak “gerçek Sharpe sıfırın üstünde mi?” sorusuna bir olasılık verir; Asgari Kayıt Uzunluğu (MinTRL) ise %95 güven için gereken süreyi.',
-    meaning:
-      'Kısa bir dönemdeki başarı da başarısızlık da büyük ölçüde şans olabilir. Performans sekmesi bu olasılıkları senin verinle hesaplar.',
-    evidence: 'güçlü',
-    sources: [
-      {
-        text: 'Bailey, D. H. & López de Prado, M. (2012). The Sharpe ratio efficient frontier. Journal of Risk, 15(2).',
-        url: 'https://ssrn.com/abstract=1821643',
-      },
-    ],
-  },
-  {
-    id: 'faktorler',
-    category: 'getiri',
-    title: 'Getirinin çoğu birkaç faktörle açıklanır',
-    claim:
-      'Hisse portföylerinin getiri farklarının büyük kısmı piyasa, büyüklük, değer, kârlılık, yatırım ve momentum faktörleriyle açıklanır.',
-    body: 'Fama ve French önce üç, sonra beş faktörlü modeli geliştirdi; Carhart momentumu ekledi. Bir fonun “alfa” sandığı getirinin önemli bir kısmı, çoğu zaman bu faktörlere maruz kalmaktan gelir. Değer ve büyüklük primleri son 15–20 yılda zayıfladı; faktörler bir getiri garantisi değil, bir ölçme aracıdır.',
-    meaning:
-      'Faktör analizi, ABD hisselerinin hangi “tarzda” olduğunu gösterir: büyük mü küçük mü, değer mi büyüme mi. Bir tavsiye değil, bir röntgendir.',
-    evidence: 'orta',
-    sources: [
-      {
-        text: 'Fama, E. F. & French, K. R. (1993). Common risk factors in the returns on stocks and bonds. Journal of Financial Economics, 33(1).',
-        url: 'https://doi.org/10.1016/0304-405X(93)90023-5',
-      },
-      {
-        text: 'Fama, E. F. & French, K. R. (2015). A five-factor asset pricing model. Journal of Financial Economics, 116(1).',
-        url: 'https://doi.org/10.1016/j.jfineco.2014.10.010',
-      },
-      {
-        text: 'Carhart, M. M. (1997). On persistence in mutual fund performance. Journal of Finance, 52(1).',
-        url: 'https://doi.org/10.1111/j.1540-6261.1997.tb03808.x',
-      },
-      {
-        text: 'Kenneth R. French Data Library (veri kaynağı).',
-        url: 'https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html',
-      },
-    ],
-  },
-  {
-    id: 'momentum',
-    category: 'getiri',
-    title: 'Momentum: yükselen bir süre daha yükselir',
-    claim:
-      'Son 3–12 ayda en çok yükselen hisseler, sonraki aylarda da en çok düşenlerden daha iyi gitme eğiliminde oldu.',
-    body: 'Jegadeesh ve Titman’ın bulgusu birçok ülkede ve varlık sınıfında tekrarlandı. Ama momentum ani ve sert çöküşler yaşayabilir; ayrıca sık işlem gerektirdiği için maliyeti yüksektir. Yatkınlık etkisi (kazananı erken satmak) momentumun bir nedeni olarak da önerilmiştir.',
-    meaning:
-      'Faktör analizindeki momentum yüklemesi, ABD hisselerinin son bir yılda yükselenlere mi düşenlere mi benzediğini gösterir.',
-    evidence: 'orta',
-    sources: [
-      {
-        text: 'Jegadeesh, N. & Titman, S. (1993). Returns to buying winners and selling losers. Journal of Finance, 48(1).',
-        url: 'https://doi.org/10.1111/j.1540-6261.1993.tb04702.x',
-      },
-    ],
-  },
 
   // ── Risk ─────────────────────────────────────────────────────────────────
-  {
-    id: 'cesitlendirme',
-    category: 'risk',
-    title: 'Çeşitlendirme: tek bedava öğle yemeği',
-    claim:
-      'Birlikte hareket etmeyen varlıkları bir araya getirmek, getiriyi azaltmadan toplam dalgalanmayı düşürür.',
-    body: 'Markowitz, portföy riskinin tek tek varlıkların riskinden değil, birbirleriyle nasıl hareket ettiklerinden (korelasyon) belirlendiğini gösterdi. Önemli olan varlık sayısı değil, risk katkısıdır: ağırlığı %20 olan oynak bir varlık, riskin yarısını taşıyabilir. Çeşitlendirme oranı 1’den ne kadar büyükse, çeşitlendirmeden o kadar fayda sağlanıyordur.',
-    meaning:
-      'Portföy sağlığı kartı her varlığın riske katkısını, korelasyonları ve “etkin pozisyon sayısını” gösterir.',
-    evidence: 'güçlü',
-    sources: [
-      {
-        text: 'Markowitz, H. (1952). Portfolio selection. Journal of Finance, 7(1).',
-        url: 'https://doi.org/10.1111/j.1540-6261.1952.tb01525.x',
-      },
-    ],
-  },
-  {
-    id: 'korelasyon-krizde',
-    category: 'risk',
-    title: 'Krizde korelasyonlar yükselir',
-    claim:
-      'Sakin dönemlerde ayrı hareket eden varlıklar, sert düşüşlerde birlikte düşme eğilimindedir.',
-    body: 'Uluslararası piyasalar üzerine yapılan çalışmalar, piyasa çöküşlerinde ülke borsaları arasındaki korelasyonun belirgin biçimde arttığını buldu. Bu yüzden geçmiş korelasyonlar, çeşitlendirmenin faydasını sakin dönemlerde olduğundan büyük gösterebilir.',
-    meaning:
-      'Korelasyon matrisi son bir yılın ölçümüdür; zor bir dönemde değerler 1’e yaklaşabilir. Hisse dışı varlıklar (nakit, mevduat, altın) bu yüzden ayrıca önemlidir.',
-    evidence: 'orta',
-    sources: [
-      {
-        text: 'Longin, F. & Solnik, B. (2001). Extreme correlation of international equity markets. Journal of Finance, 56(2).',
-        url: 'https://doi.org/10.1111/0022-1082.00340',
-      },
-    ],
-  },
-  {
-    id: 'piyango',
-    category: 'risk',
-    title: 'Piyango benzeri hisseler',
-    claim:
-      'Bir ay içinde çok sert tek günlük yükselişler yaşayan hisseler, sonraki ay ortalamada daha düşük getirdi.',
-    body: 'Bali, Çakıcı ve Whitelaw, yatırımcıların küçük bir olasılıkla büyük kazanç sunan “piyango” hisselerine fazla ödeme yaptığını ve bunun sonraki getirileri düşürdüğünü gösterdi. Büyük bir kazanç olasılığı, beklenen getiriden daha çekici görünebiliyor.',
-    meaning:
-      'Bir varlığın geçmişteki sıçramaları, gelecekte de sıçrayacağı anlamına gelmez; oynaklık riskin kendisidir.',
-    evidence: 'orta',
-    sources: [
-      {
-        text: 'Bali, T. G., Cakici, N. & Whitelaw, R. F. (2011). Maxing out: Stocks as lotteries and the cross-section of expected returns. Journal of Financial Economics, 99(2).',
-        url: 'https://doi.org/10.1016/j.jfineco.2010.08.014',
-      },
-    ],
-  },
   {
     id: 'yerel-agirlik',
     category: 'risk',
     title: 'Yerel ağırlık (ev yanlılığı)',
     claim:
       'Yatırımcılar, servetlerinin büyük kısmını kendi ülkelerinin hisselerine yatırır; çeşitlendirmenin ima ettiğinden çok daha fazla.',
-    body: 'French ve Poterba, ABD, Japonya ve İngiltere’deki yatırımcıların hisse portföylerinin büyük çoğunluğunu kendi ülkelerinde tuttuğunu ve bunun, yerel piyasalar hakkında aşırı iyimser beklentilerle açıklanabileceğini gösterdi. Tanıdık olanı daha güvenli algılamak bu eğilimin en yaygın açıklamasıdır.',
     meaning:
       'Dağılım sekmesindeki piyasa ve para birimi kırılımı, portföyünün ne kadarının tek bir ülkeye ve tek bir para birimine bağlı olduğunu gösterir.',
     evidence: 'güçlü',
@@ -403,7 +228,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Nominal kazanç, reel kayıp olabilir',
     claim:
       'Yüksek enflasyonda bir yatırımın TL olarak artması, alım gücünün arttığı anlamına gelmez.',
-    body: 'Fisher’in ayrımına göre reel getiri, nominal getiriden enflasyonun etkisi çıkarılarak bulunur: (1 + nominal) ÷ (1 + enflasyon) − 1. Yıllık %50 enflasyonda %40 nominal getiri, yaklaşık %7 reel kayıptır. Türkiye gibi yüksek enflasyonlu ekonomilerde portföyleri TÜFE ve mevduatla karşılaştırmak bu yüzden temeldir.',
     meaning:
       'Analiz › Karşılaştır’da TÜFE ve mevduat seçenekleri, aynı parayı enflasyona ve faize yatırmış olsaydın ne olacağını gösterir.',
     evidence: 'güçlü',
@@ -418,7 +242,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Küçük maliyetler büyük farklar yaratır',
     claim:
       'Yıllık %1’lik bir maliyet, 30 yılda nihai servetin yaklaşık %26’sını alır; çünkü maliyet de bileşik işler.',
-    body: 'Matematik basit: her yıl servetin %1’i giderse 30 yıl sonra kalan oran 0,99³⁰ ≈ 0,74’tür. French, ABD’de yatırımcıların 1980–2006 arasında piyasayı yenmeye çalışmak için her yıl toplam piyasa değerinin yaklaşık %0,67’sini harcadığını hesapladı; toplamda bu harcama piyasa getirisinden pay almaktan başka bir şey üretmez.',
     meaning:
       'Davranış sekmesi komisyon ve hesap ücretlerinin yıllık oranını ve 20 yıllık birikimli etkisini gösterir.',
     evidence: 'güçlü',
@@ -428,23 +251,7 @@ export const GUIDE: GuideEntry[] = [
         url: 'https://doi.org/10.1111/j.1540-6261.2008.01373.x',
       },
     ],
-    link: { label: 'Davranış › Maliyet yükü', href: ANALIZ('davranis') },
-  },
-  {
-    id: 'toplu-para',
-    category: 'maliyet',
-    title: 'Toplu yatırım mı, parça parça mı?',
-    claim:
-      'Elde toplu para varken, onu hemen yatırmak geçmişte vakaların yaklaşık üçte ikisinde parça parça yatırmaktan iyi sonuç verdi.',
-    body: 'Vanguard’ın ABD, İngiltere ve Avustralya verileriyle yaptığı analizlerde toplu yatırım, 12 aya yayılan kademeli yatırımı vakaların yaklaşık %68’inde geçti; çünkü piyasalar çoğu dönemde yükselir ve bekleyen para nakitte kalır. Kademeli yatırımın değeri, kötü bir zamanlamanın yaratacağı pişmanlığı azaltmasıdır.',
-    meaning:
-      'Bu bir olasılık bulgusudur, garanti değildir. Düzenli maaştan yapılan aylık yatırım ise bir tercih değil, paranın geliş biçimidir; bu karşılaştırma onun için geçerli değildir.',
-    evidence: 'orta',
-    sources: [
-      {
-        text: 'Vanguard Research (2023). Cost averaging: Invest now or temporarily hold your cash?',
-      },
-    ],
+    link: { label: 'Davranış › Çok mu işlem yapıyorsun?', href: ANALIZ('davranis') },
   },
 
   // ── Plan ─────────────────────────────────────────────────────────────────
@@ -454,7 +261,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Yeniden dengeleme: kural koy, takvime bağla',
     claim:
       'Yeniden dengelemenin amacı getiriyi artırmak değil, riski planlanan düzeyde tutmaktır; yılda bir-iki kontrol ve ~5 puanlık bant makul bir kuraldır.',
-    body: 'Vanguard’ın analizine göre hiç dengelenmeyen bir portföy zamanla hisse ağırlığı artarak planlanandan daha riskli hale gelir. Çok sık dengelemek ise risk açısından pek bir şey katmadan maliyet ve vergi yükü getirir. Yıllık ya da altı aylık kontrolle, hedeften 5 puandan fazla sapan varlık sınıflarını düzeltmek makul bir denge sunar. Yeni parayı eksik kalan sınıfa yönlendirmek, satış yapmadan dengeleme sağlar.',
     meaning:
       'Yatırım planı ekranı hedeflerini, bantlarını ve sapmaları gösterir; yeni parayı nereye koyarsan planına yaklaşacağını hesaplar.',
     evidence: 'orta',
@@ -471,7 +277,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Önceden verilen karar daha iyi uygulanır',
     claim:
       'Kararı önceden ve otomatik hale getirmek, insanların uzun vadeli hedeflerine uymasını belirgin biçimde artırır.',
-    body: 'Thaler ve Benartzi’nin “Yarın Daha Çok Biriktir” programında, gelecekteki maaş artışlarından tasarrufu önceden kabul eden çalışanların tasarruf oranı 40 ayda %3,5’ten %13,6’ya çıktı. Karar anında değil sakin bir anda verilen kurallar, panik ve coşku anlarında rehberlik eder.',
     meaning:
       'Yazılı bir yatırım planı (hedef dağılım, bantlar, gözden geçirme takvimi) bu önceden bağlanmanın bir biçimidir.',
     evidence: 'güçlü',
@@ -489,7 +294,6 @@ export const GUIDE: GuideEntry[] = [
     title: 'Hedefe tek sayı değil, olasılık',
     claim:
       'Getiriler belirsiz olduğu için bir hedefe ulaşma, tek bir tahminle değil bir olasılık ve aralıkla ifade edilmelidir.',
-    body: 'Monte Carlo simülasyonu binlerce olası piyasa yolu üretir ve her birinde hedefe ulaşılıp ulaşılmadığına bakar. “%7 getiriyle 10 yılda X olur” gibi tek sayılı hesaplar, ortalama getiriyle bile hedefin kaçırılabileceğini gizler. Sonuç, varsayımlar kadar iyidir: getiri ve oynaklık varsayımları değiştikçe olasılık da değişir.',
     meaning:
       'Hedef planlama ekranı, seçtiğin varsayımlarla hedefe ulaşma olasılığını ve %10–%90 aralığını bugünün lirasıyla gösterir.',
     evidence: 'güçlü',

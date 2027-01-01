@@ -1,17 +1,17 @@
 import { useRouter } from 'expo-router';
-import { ScanFace } from 'lucide-react-native';
+import { ChevronDown, ScanFace } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
-import {
-  CardTitle,
-  Footnote,
-  MeterRow,
-  ScienceLink,
-  Stat,
-  Stats,
-  Verdict,
-} from '@/components/science/bits';
+import { MeterRow, ScienceLink, Stat, Stats } from '@/components/science/bits';
 import type { AssetHistory } from '@/data/service/assetHistory';
+import {
+  behaviorQuestions,
+  type BehaviorQuestion,
+  type QuestionKey,
+  type QuestionTone,
+} from '@/data/view/behaviorQuestions';
 import {
   activity,
   afterSales,
@@ -19,352 +19,328 @@ import {
   buysVsSells,
   disposition,
   TURNOVER_BANDS,
+  type Activity,
+  type AfterSaleSummary,
+  type BehaviorGap,
+  type BuysVsSells,
+  type Disposition,
 } from '@/data/view/behaviorView';
 import type { PortfolioView } from '@/data/view/portfolioView';
 import { useAnalysis, usePortfolioView } from '@/state/portfolio';
 import { useAssetHistory } from '@/state/science';
+import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
-import { AssetAvatar, Card, PressableScale, Skeleton, Text } from '@/ui';
-import { formatDate, formatMoney, formatNumber, formatPercent } from '@/utils/format';
+import { AssetAvatar, Card, Money, PressableScale, Skeleton, Text } from '@/ui';
+import { formatDate, formatMoney, formatNumber, formatPercent, MASK } from '@/utils/format';
 
 const pct = (r: number | null, decimals = 1, sign = true) =>
   r === null ? '—' : formatPercent(r, { decimals, sign: sign ? 'always' : 'auto' });
-const pts = (r: number | null) =>
-  r === null
-    ? '—'
-    : `${formatNumber(r * 100, { minDecimals: 1, maxDecimals: 1, sign: 'always' })} puan`;
 const tone = (r: number | null) =>
   r === null || Math.abs(r) < 0.0005 ? 'primary' : r > 0 ? 'up' : 'down';
 const HORIZON = { 30: '1 ay', 91: '3 ay', 182: '6 ay', 365: '1 yıl' } as const;
 
 /**
- * Davranış Aynası (docs/01-PROJE-DOKUMANI.md §6.12): the person's own trades measured with
- * methods from behavioural-finance research. Measurements and their reading, never advice.
+ * Davranış Aynası (docs/01-PROJE-DOKUMANI.md §6.12): the person's own trades, measured with
+ * methods from behavioural-finance research, as four questions. A tap opens the numbers and
+ * the research. Measurements, never advice.
  */
 export function Behavior() {
-  const { colors } = useTheme();
   const view = usePortfolioView();
   const history = useAssetHistory(view);
+  return history ? <Mirror view={view} history={history} /> : <Skeleton height={340} />;
+}
+
+function Mirror({ view, history }: { view: PortfolioView; history: AssetHistory }) {
+  const { colors } = useTheme();
+  const privacy = useSettings((s) => s.privacyMode);
+  const metrics = useAnalysis().metrics;
+  const [open, setOpen] = useState<QuestionKey | null>(null);
+
+  const facts = {
+    disposition: disposition(view, history),
+    afterSales: afterSales(view, history),
+    gap: behaviorGap(metrics),
+    activity: activity(view),
+  };
+  const details: Record<QuestionKey, ReactNode> = {
+    disposition: <SoldEarly d={facts.disposition} />,
+    afterSales: <SinceSold s={facts.afterSales} compared={buysVsSells(view, history)} />,
+    timing: <Timing g={facts.gap} days={metrics?.days ?? 0} />,
+    activity: <HowMuch a={facts.activity} />,
+  };
+
   return (
-    <View style={{ gap: space.lg }}>
-      <Card variant="alt" style={{ gap: space.sm }}>
+    <Card padding={0} style={{ paddingHorizontal: space.lg, paddingVertical: space.sm }}>
+      <View style={{ paddingVertical: space.sm, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <ScanFace size={18} color={colors.accent} strokeWidth={2.4} />
           <Text variant="title3">Davranış Aynası</Text>
         </View>
         <Text variant="footnote" tone="secondary">
-          İşlemlerin, davranış finansı araştırmalarında kullanılan yöntemlerle ölçülür. Bunlar öneri
-          değil, ölçümdür; her kartın altında dayandığı araştırma var.
+          İşlemlerinden ölçülür; öneri değildir.
         </Text>
-      </Card>
-      {history ? (
-        <>
-          <DispositionCard view={view} history={history} />
-          <BuysVsSellsCard view={view} history={history} />
-          <AfterSalesCard view={view} history={history} />
-        </>
-      ) : (
-        <Skeleton height={220} />
-      )}
-      <TimingCard />
-      <ActivityCard view={view} />
+      </View>
+      {behaviorQuestions(facts, { hidden: privacy }).map((q) => (
+        <Question
+          key={q.key}
+          q={q}
+          open={open === q.key}
+          onToggle={() => setOpen(open === q.key ? null : q.key)}>
+          {details[q.key]}
+        </Question>
+      ))}
+    </Card>
+  );
+}
+
+function Question({
+  q,
+  open,
+  onToggle,
+  children,
+}: {
+  q: BehaviorQuestion;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const ink: Record<QuestionTone, string> = {
+    good: colors.up,
+    watch: colors.warning,
+    neutral: colors.textSecondary,
+    none: colors.textTertiary,
+  };
+  const answer = q.answer ?? 'Henüz veri yetmiyor';
+  return (
+    <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+      <PressableScale
+        highlight
+        onPress={onToggle}
+        haptic="selection"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${q.question} ${answer}`}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.md,
+          paddingVertical: space.md,
+        }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ink[q.tone] }} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="footnote" tone="secondary">
+            {q.question}
+          </Text>
+          <Text variant="bodyStrong" color={q.tone === 'none' ? ink.none : undefined}>
+            {answer}
+          </Text>
+        </View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+          <ChevronDown size={18} color={colors.textTertiary} strokeWidth={2.4} />
+        </View>
+      </PressableScale>
+      {open ? (
+        <Animated.View
+          entering={FadeIn.duration(220)}
+          style={{ gap: space.md, paddingBottom: space.lg }}>
+          {children}
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
 
-function DispositionCard({ view, history }: { view: PortfolioView; history: AssetHistory }) {
+const Explain = ({ children }: { children: ReactNode }) => (
+  <Text variant="footnote" tone="secondary">
+    {children}
+  </Text>
+);
+
+function SoldEarly({ d }: { d: Disposition }) {
   const { colors } = useTheme();
-  const d = disposition(view, history);
-  const gains = d.realizedGains + d.paperGains;
-  const losses = d.realizedLosses + d.paperLosses;
-  let verdict: { tone: 'up' | 'warning' | 'neutral'; title: string; text: string };
-  if (d.saleDays === 0) {
-    verdict = {
-      tone: 'neutral',
-      title: 'Henüz satış yok',
-      text: 'Yatkınlık etkisi satış günlerinde ölçülür: o gün sattıkların ile elinde tuttukların karşılaştırılır.',
-    };
-  } else if (!d.enough) {
-    verdict = {
-      tone: 'neutral',
-      title: 'Henüz yeterli gözlem yok',
-      text: `Satış günlerinde ${gains} kâr ve ${losses} zarar gözlemi var; güvenilir bir okuma için en az 5’er gerekir.`,
-    };
-  } else if (d.difference! > 0 && (d.t ?? 0) >= 2) {
-    verdict = {
-      tone: 'warning',
-      title: 'Kârdakileri belirgin biçimde daha kolay satıyorsun',
-      text: `Fark ${pts(d.difference)}, istatistiksel olarak anlamlı (t = ${formatNumber(d.t!, { maxDecimals: 1 })}). Araştırmalardaki yatkınlık etkisiyle aynı yönde.`,
-    };
-  } else if (d.difference! > 0) {
-    verdict = {
-      tone: 'neutral',
-      title: 'Kârdakileri biraz daha kolay satıyorsun',
-      text: `Fark ${pts(d.difference)}; ama şansla açıklanabilecek büyüklükte (t = ${formatNumber(d.t ?? 0, { maxDecimals: 1 })}).`,
-    };
-  } else {
-    verdict = {
-      tone: 'up',
-      title: 'Yatkınlık etkisi görülmüyor',
-      text: 'Zarardaki pozisyonları en az kârdakiler kadar kolay satıyorsun.',
-    };
-  }
+  const measured = d.enough && d.difference !== null;
   const max = Math.max(0.2, d.pgr ?? 0, d.plr ?? 0);
+  const chance = measured && d.difference! > 0 && (d.t ?? 0) < 2;
   return (
-    <Card style={{ gap: space.md }}>
-      <CardTitle title="YATKINLIK ETKİSİ" right={`${d.saleDays} satış günü`} />
-      <MeterRow
-        label="Kârdakileri satma oranı (PGR)"
-        value={pct(d.pgr, 1, false)}
-        ratio={(d.pgr ?? 0) / max}
-        color={colors.up}
-      />
-      <MeterRow
-        label="Zarardakileri satma oranı (PLR)"
-        value={pct(d.plr, 1, false)}
-        ratio={(d.plr ?? 0) / max}
-        color={colors.down}
-      />
-      <Verdict {...verdict} />
-      <Footnote>
-        Satış yaptığın her gün, elindeki her pozisyon ortalama maliyetine göre kâr ya da zarar
-        sayılır: satılanlar “gerçekleşen”, tutulanlar “kâğıt üzerinde”. Odean’ın (1998) 10.000
-        hesaplık çalışmasında PGR %14,8, PLR %9,8 idi.
-      </Footnote>
-      <ScienceLink id="yatkinlik" />
-    </Card>
-  );
-}
-
-function BuysVsSellsCard({ view, history }: { view: PortfolioView; history: AssetHistory }) {
-  const { colors } = useTheme();
-  const rows = buysVsSells(view, history);
-  const measured = [...rows].reverse().find((r) => r.difference !== null);
-  if (!rows.some((r) => r.boughtCount > 0 || r.soldCount > 0)) return null;
-  return (
-    <Card style={{ gap: space.md }}>
-      <CardTitle title="ALDIKLARIN VE SATTIKLARIN" right="işlem sonrası" />
-      <View style={{ flexDirection: 'row', paddingBottom: 2 }}>
-        <Text variant="overline" tone="tertiary" style={{ flex: 1 }}>
-          SÜRE
-        </Text>
-        {['ALINAN', 'SATILAN', 'FARK'].map((h) => (
-          <Text key={h} variant="overline" tone="tertiary" align="right" style={{ width: 84 }}>
-            {h}
-          </Text>
-        ))}
-      </View>
-      {rows.map((r, i) => (
-        <View
-          key={r.horizon}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingTop: i ? space.sm : 0,
-            borderTopWidth: i ? 1 : 0,
-            borderTopColor: colors.border,
-          }}>
-          <Text variant="subhead" style={{ flex: 1 }}>
-            {HORIZON[r.horizon]}
-          </Text>
-          <Text variant="numS" tone={tone(r.bought)} align="right" style={{ width: 84 }}>
-            {pct(r.bought)}
-            <Text variant="caption" tone="tertiary">
-              {r.boughtCount ? ` ·${r.boughtCount}` : ''}
-            </Text>
-          </Text>
-          <Text variant="numS" tone={tone(r.sold)} align="right" style={{ width: 84 }}>
-            {pct(r.sold)}
-            <Text variant="caption" tone="tertiary">
-              {r.soldCount ? ` ·${r.soldCount}` : ''}
-            </Text>
-          </Text>
-          <Text variant="numS" tone={tone(r.difference)} align="right" style={{ width: 84 }}>
-            {r.difference === null ? '—' : pts(r.difference).replace(' puan', ' p')}
-          </Text>
-        </View>
-      ))}
+    <>
+      <Explain>
+        {measured
+          ? `Satış yaptığın günlerde elindeki kârlı pozisyonların ${pct(d.pgr, 0, false)}, zararlıların ${pct(d.plr, 0, false)} kadarını sattın.${chance ? ' Gözlem az olduğundan bu fark şans eseri de olabilir.' : ''}`
+          : d.saleDays === 0
+            ? 'Satış yaptıkça ölçülür: o gün sattıkların ile elinde tuttukların karşılaştırılır.'
+            : `Okuma için satış günlerinde en az 5’er kâr ve zarar gözlemi gerekiyor; şimdilik ${d.realizedGains + d.paperGains} kâr, ${d.realizedLosses + d.paperLosses} zarar var.`}
+      </Explain>
       {measured ? (
-        <Verdict
-          tone={measured.difference! < 0 ? 'warning' : 'up'}
-          title={
-            measured.difference! < 0
-              ? `Sattıkların, aldıklarından ${HORIZON[measured.horizon]}da daha iyi gitti`
-              : `Aldıkların, sattıklarından ${HORIZON[measured.horizon]}da daha iyi gitti`
-          }
-          text={`Ortalama fark ${pts(measured.difference)} (${measured.boughtCount} alış, ${measured.soldCount} satış). Az sayıda işlemde sonuç şansa çok bağlıdır.`}
-        />
-      ) : (
-        <Verdict
-          tone="neutral"
-          title="Karşılaştırma için zaman gerekiyor"
-          text="Alışlarının ve satışlarının üzerinden en az bir ay geçince fiyatların sonraki seyri burada karşılaştırılır."
-        />
-      )}
-      <Footnote>
-        Fiyat değişimi TL olarak, işlem fiyatından itibaren ölçülür (bölünmeler dahil). Sağdaki
-        küçük sayı ölçülen işlem adedi. Odean (1999): satılan hisseler, yerine alınanları sonraki 12
-        ayda ortalama 3,2 puan geçti.
-      </Footnote>
-      <ScienceLink id="aldigin-sattigin" />
-    </Card>
+        <>
+          <MeterRow
+            label="Kârdakilerden sattığın"
+            value={pct(d.pgr, 1, false)}
+            ratio={(d.pgr ?? 0) / max}
+            color={colors.up}
+          />
+          <MeterRow
+            label="Zarardakilerden sattığın"
+            value={pct(d.plr, 1, false)}
+            ratio={(d.plr ?? 0) / max}
+            color={colors.down}
+          />
+        </>
+      ) : null}
+      <ScienceLink id="yatkinlik" />
+      <ScienceLink id="kayiptan-kacinma" />
+    </>
   );
 }
 
-function AfterSalesCard({ view, history }: { view: PortfolioView; history: AssetHistory }) {
+function SinceSold({ s, compared }: { s: AfterSaleSummary; compared: BuysVsSells[] }) {
   const { colors } = useTheme();
   const router = useRouter();
-  const s = afterSales(view, history);
-  if (s.sales.length === 0) return null;
-  const diff = s.heldDifference;
+  // The longest wait both buys and sales have already lived through.
+  const longest = [...compared].reverse().find((r) => r.difference !== null);
   return (
-    <Card style={{ gap: space.md }}>
-      <CardTitle title="SATTIKTAN SONRA NE OLDU?" right={`${s.sales.length} satış`} />
-      <Verdict
-        tone={Math.abs(diff) < 1 ? 'neutral' : diff > 0 ? 'warning' : 'up'}
-        title={
-          Math.abs(diff) < 1
-            ? 'Sattıkların bugün aynı değerde'
-            : diff > 0
-              ? `Satmasaydın bugün ${formatMoney(diff, { decimals: 0 })} daha fazla ederdi`
-              : `Satman ${formatMoney(-diff, { decimals: 0 })} kayıptan korudu`
-        }
-        text="Sattığın adetlerin bugünkü değeri, satıştan eline geçen tutarla karşılaştırılır (temettüler ve satıştan sonra o parayla yaptıkların hariç)."
-      />
-      {s.measured3m > 0 ? (
-        <Text variant="footnote" tone="secondary">
-          Satıştan 3 ay sonra sattıkların ortalama {pct(s.avg3m)} değişti; aynı sürede portföyün{' '}
-          {pct(s.portfolio3m)}.
-        </Text>
+    <>
+      <Explain>
+        {s.sales.length === 0
+          ? 'Bir satış yapınca, sattığın varlığın sonraki seyri burada izlenir.'
+          : 'Sattığın adetlerin bugünkü değeri, eline geçen tutarla karşılaştırılır (temettüler ve o parayla sonra yaptıkların hariç).'}
+      </Explain>
+      {longest ? (
+        <Stats>
+          <Stat
+            label={`Aldıkların, ${HORIZON[longest.horizon]} sonra`}
+            value={pct(longest.bought)}
+            tone={tone(longest.bought)}
+            sub={`${longest.boughtCount} alış ortalaması`}
+          />
+          <Stat
+            label={`Sattıkların, ${HORIZON[longest.horizon]} sonra`}
+            value={pct(longest.sold)}
+            tone={tone(longest.sold)}
+            sub={`${longest.soldCount} satış ortalaması`}
+          />
+        </Stats>
       ) : null}
-      {s.sales.slice(0, 5).map((x, i) => {
-        const after = x.after[91] ?? x.after[30];
-        const label =
-          x.after[91] !== null ? '3 ay sonra' : x.after[30] !== null ? '1 ay sonra' : '';
-        return (
-          <PressableScale
-            key={x.item.id}
-            onPress={() =>
-              x.item.assetId && router.push(`/varlik/${encodeURIComponent(x.item.assetId)}`)
-            }
-            haptic="selection"
-            highlight
-            accessibilityRole="button"
-            accessibilityLabel={`${x.item.symbol} satışı, ${formatDate(x.item.ts)}`}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.md,
-              paddingTop: i ? space.md : 0,
-              borderTopWidth: i ? 1 : 0,
-              borderTopColor: colors.border,
-            }}>
-            <AssetAvatar symbol={x.item.symbol ?? '?'} market={x.item.market ?? 'bist'} size={32} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="callout">{x.item.symbol}</Text>
-              <Text variant="caption" tone="secondary">
-                {formatDate(x.item.ts)} · {formatMoney(x.proceeds, { decimals: 0 })}
-              </Text>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 2 }}>
-              <Text variant="numS" tone={tone(after)}>
-                {after === null ? 'bekleniyor' : pct(after)}
-              </Text>
-              <Text variant="caption" tone="tertiary">
-                {label || 'henüz 1 ay olmadı'}
-              </Text>
-            </View>
-          </PressableScale>
-        );
-      })}
-      <ScienceLink id="kayiptan-kacinma" />
-    </Card>
+      {s.sales.length ? (
+        <View>
+          {s.sales.slice(0, 5).map((x, i) => {
+            const after = x.after[91] ?? x.after[30];
+            const label =
+              x.after[91] !== null ? '3 ay sonra' : x.after[30] !== null ? '1 ay sonra' : '';
+            return (
+              <PressableScale
+                key={x.item.id}
+                highlight
+                onPress={() =>
+                  x.item.assetId && router.push(`/varlik/${encodeURIComponent(x.item.assetId)}`)
+                }
+                haptic="selection"
+                accessibilityRole="button"
+                accessibilityLabel={`${x.item.symbol} satışı, ${formatDate(x.item.ts)}`}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.md,
+                  paddingVertical: space.sm,
+                  borderTopWidth: i ? 1 : 0,
+                  borderTopColor: colors.border,
+                }}>
+                <AssetAvatar
+                  symbol={x.item.symbol ?? '?'}
+                  market={x.item.market ?? 'bist'}
+                  size={32}
+                />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text variant="callout">{x.item.symbol}</Text>
+                  <Text variant="caption" tone="secondary">
+                    {formatDate(x.item.ts)} ·{' '}
+                    <Money value={x.proceeds} decimals={0} variant="caption" tone="secondary" />
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                  <Text variant="numS" tone={tone(after)}>
+                    {after === null ? 'bekleniyor' : pct(after)}
+                  </Text>
+                  <Text variant="caption" tone="tertiary">
+                    {label || 'henüz 1 ay olmadı'}
+                  </Text>
+                </View>
+              </PressableScale>
+            );
+          })}
+        </View>
+      ) : null}
+      <ScienceLink id="aldigin-sattigin" />
+    </>
   );
 }
 
-function TimingCard() {
-  const analysis = useAnalysis();
-  const g = behaviorGap(analysis.metrics);
-  if (g.gap === null) return null;
-  const small = Math.abs(g.gap) < 0.005;
+function Timing({ g, days }: { g: BehaviorGap; days: number }) {
+  const span = g.yearly ? 'yıllık' : `${days} günde`;
   return (
-    <Card style={{ gap: space.md }}>
-      <CardTitle
-        title="ZAMANLAMA FARKI"
-        right={g.yearly ? 'yıllık' : `${analysis.metrics?.days ?? 0} gün`}
-      />
-      <Stats>
-        <Stat
-          label="Para ağırlıklı"
-          value={pct(g.moneyWeighted)}
-          tone={tone(g.moneyWeighted)}
-          sub={g.yearly ? 'XIRR · senin getirin' : 'dönem · senin getirin'}
-        />
-        <Stat
-          label="Zaman ağırlıklı"
-          value={pct(g.timeWeighted)}
-          tone={tone(g.timeWeighted)}
-          sub="TWR · seçimlerin"
-        />
-      </Stats>
-      <Verdict
-        tone={small ? 'neutral' : g.gap > 0 ? 'up' : 'warning'}
-        title={
-          small
-            ? 'Para giriş-çıkışlarının zamanlaması getiriyi pek etkilemedi'
-            : g.gap > 0
-              ? `Zamanlaman getiriye ${pts(g.gap)} ekledi`
-              : `Zamanlaman getiriden ${pts(-g.gap)} götürdü`
-        }
-        text="Fark, paranın yükselişten önce mi sonra mı girdiğinden gelir. Morningstar’ın ölçümünde ABD’li fon yatırımcıları, 10 yılda bu yüzden yılda ortalama 1,2 puan kaybetti."
-      />
+    <>
+      <Explain>
+        {g.gap === null
+          ? 'En az iki günlük geçmiş olunca ölçülür.'
+          : 'İlk sayı paranın ne zaman girip çıktığını da sayar, ikincisi saymaz. Aradaki fark zamanlamanın etkisidir.'}
+      </Explain>
+      {g.gap === null ? null : (
+        <Stats>
+          <Stat
+            label="Senin getirin"
+            value={pct(g.moneyWeighted)}
+            tone={tone(g.moneyWeighted)}
+            sub={span}
+          />
+          <Stat
+            label="Seçimlerinin getirisi"
+            value={pct(g.timeWeighted)}
+            tone={tone(g.timeWeighted)}
+            sub={span}
+          />
+        </Stats>
+      )}
       <ScienceLink id="davranis-farki" />
-    </Card>
+    </>
   );
 }
 
-function ActivityCard({ view }: { view: PortfolioView }) {
-  const a = activity(view);
-  if (a.trades === 0) return null;
-  const levelTone = a.level === 'yüksek' ? 'warning' : a.level === 'orta' ? 'neutral' : 'up';
+function HowMuch({ a }: { a: Activity }) {
+  const privacy = useSettings((s) => s.privacyMode);
+  const costs = privacy ? `₺${MASK}` : formatMoney(a.commissions + a.accountFees, { decimals: 0 });
   return (
-    <Card style={{ gap: space.md }}>
-      <CardTitle title="İŞLEM SIKLIĞI VE MALİYET" right={`${a.trades} işlem`} />
-      <Stats>
-        <Stat
-          label="Aylık işlem"
-          value={formatNumber(a.tradesPerMonth, { maxDecimals: 1 })}
-          sub="alış + satış"
-        />
-        <Stat
-          label="Devir hızı (yıllık)"
-          value={a.turnover === null ? '—' : formatPercent(a.turnover, { decimals: 0 })}
-          sub={a.level ? `${a.level} · portföyün yılda ne kadarı el değiştirdi` : undefined}
-        />
-        <Stat
-          label="Yıllık maliyet oranı"
-          value={a.costRatio === null ? '—' : formatPercent(a.costRatio, { decimals: 2 })}
-          sub={`${formatMoney(a.commissions + a.accountFees, { decimals: 0 })} komisyon ve ücret`}
-        />
-        <Stat
-          label="20 yılda maliyet payı"
-          value={a.cost20y === null ? '—' : formatPercent(a.cost20y, { decimals: 1 })}
-          sub="bu oran sürseydi servetten giden"
-        />
-      </Stats>
-      {a.level ? (
-        <Verdict
-          tone={levelTone}
-          title={`Devir hızın ${a.level}`}
-          text={`Yıllık devir %${formatNumber(TURNOVER_BANDS.low * 100)} altı düşük, %${formatNumber(TURNOVER_BANDS.high * 100)} üstü yüksek sayılır (kaba bir ölçek). Barber ve Odean’ın çalışmasında en sık işlem yapanlar yılda %11,4, piyasa %17,9 getirdi.`}
-        />
-      ) : null}
-      <Footnote>
-        Devir hızı: yıl içindeki alış ve satışlardan küçük olanın ortalama portföy değerine oranı
-        (fonlarda kullanılan tanım). {a.years < 1 ? 'Bir yıldan kısa geçmiş yıllığa çevrildi.' : ''}
-      </Footnote>
+    <>
+      <Explain>
+        {a.trades === 0
+          ? 'İlk alış ya da satışla ölçülür.'
+          : `Portföyün yılda %${formatNumber(TURNOVER_BANDS.low * 100)} altı el değiştiriyorsa az, %${formatNumber(TURNOVER_BANDS.high * 100)} üstü çok sayılır (kaba bir ölçek).${a.years < 1 ? ' Bir yıldan kısa geçmiş yıllığa çevrildi.' : ''}`}
+      </Explain>
+      {a.trades === 0 ? null : (
+        <Stats>
+          <Stat
+            label="Aylık işlem"
+            value={formatNumber(a.tradesPerMonth, { maxDecimals: 1 })}
+            sub={`toplam ${a.trades} alış ve satış`}
+          />
+          <Stat
+            label="Yılda el değiştiren"
+            value={a.turnover === null ? '—' : formatPercent(a.turnover, { decimals: 0 })}
+            sub="portföyün bu kadarı"
+          />
+          <Stat
+            label="Yıllık masraf oranı"
+            value={a.costRatio === null ? '—' : formatPercent(a.costRatio, { decimals: 2 })}
+            sub={`${costs} komisyon ve ücret`}
+          />
+          <Stat
+            label="20 yılda giderdi"
+            value={a.cost20y === null ? '—' : formatPercent(a.cost20y, { decimals: 1 })}
+            sub="bu oran sürseydi, servetten"
+          />
+        </Stats>
+      )}
       <ScienceLink id="asiri-islem" />
-    </Card>
+    </>
   );
 }

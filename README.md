@@ -43,11 +43,9 @@ uygulaması.
   - Lig tablosu ve dokun-kaydır grafikle karşılaştırma
 - **Fonlar ve BES:** TEFAS'taki yatırım ve emeklilik fonları (günlük fiyat, kategori, risk, getiriler); BES portföyü: katkı payı, devlet katkısı ve hak edişi, fon değişimi, emekliliğe yol, “Çıkarsam ne alırım?”
 - **Bilim Paketi:** Ölçüm + okunuş + kaynak; öneri yok
-  - Davranış Aynası: yatkınlık etkisi (Odean 1998), aldıkların/sattıkların, zamanlama farkı, işlem sıklığı ve maliyet
-  - Beceri mi şans mı?: Olasılıksal Sharpe (PSR), gereken kayıt süresi (MinTRL), alpha t istatistiği
-  - Portföy sağlığı: riske katkı, çeşitlendirme oranı, korelasyon matrisi; Fama–French 5 faktör + momentum
+  - Davranış Aynası: dört soru (kârı erken satma, sattıklarının sonrası, zamanlama, işlem sıklığı ve masraf)
   - Yatırım planı ve hedefler: hedef dağılım, sapma bandı, yeni parayla dengeleme, Monte Carlo hedef olasılığı (bugünün lirasıyla)
-  - Bilim Rehberi: 24 bulgu, kanıt düzeyi ve DOI'li kaynakça
+  - Bilim Rehberi: 14 bulgu, kanıt düzeyi ve DOI'li kaynakça
 - **Temalar:** 4 tema: Okyanus (mavi), Gece, Gün, Kraliyet. Hepsi WCAG AA kontrast testinden geçer
 - **Gizlilik:** Veriler telefonda kalır (SQLite), gizlilik modu, parmak izi kilidi (Faz 10)
 - **Yedekleme:** Tek dosya JSON yedek, paylaş menüsüyle Drive'a veya e-postaya; denetimli geri yükleme

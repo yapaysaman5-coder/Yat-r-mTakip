@@ -26,9 +26,8 @@ export default function GuideScreen() {
           <Text variant="title3">Araştırmalar ne diyor?</Text>
         </View>
         <Text variant="footnote" tone="secondary">
-          Hakemli dergilerde yayımlanmış ve uzun süreli kamuya açık çalışmalardan {GUIDE.length}{' '}
-          bulgu. Her kartta kaynak, kanıtın gücü ve uygulamanın bunu senin portföyünde nerede
-          ölçtüğü var.
+          Uygulamanın senin portföyünde ölçtüğü ya da planında kullandığı {GUIDE.length} bulgu; her
+          birinin kaynağı ve kanıtının gücüyle.
         </Text>
         <Text variant="caption" tone="tertiary">
           Genel bilgi amaçlıdır; kişiye özel yatırım tavsiyesi değildir.

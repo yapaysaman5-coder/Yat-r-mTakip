@@ -47,11 +47,6 @@ export default function GuideEntryScreen() {
         </Text>
       </View>
 
-      <Card style={{ gap: space.md }}>
-        <SectionHeader title="BULGU" />
-        <Text variant="body">{g.body}</Text>
-      </Card>
-
       <Card variant="alt" style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Lightbulb size={16} color={colors.accent2} strokeWidth={2.4} />

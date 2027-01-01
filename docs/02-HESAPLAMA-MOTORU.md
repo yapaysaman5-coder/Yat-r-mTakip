@@ -562,6 +562,15 @@ Yıllık maliyet oranı  = (komisyonlar + hesap ücretleri) ÷ ortalama değer �
 
 Devir: %30 altı düşük, %30–%100 orta, üstü yüksek (kaba ölçek).
 
+**Dört sorunun kısa cevapları.** Ekranda bu ölçümler tek cümleyle söylenir:
+
+| Soru | Cevap kuralı | Veri yetmiyor |
+|---|---|---|
+| Kârı erken mi satıyorsun? | Fark ≤ 0: Hayır · Fark > 0 ve t ≥ 2: Evet · diğer: Belli değil | 5 kâr ve 5 zarar gözlemi yok |
+| Sattıkların sonra ne yaptı? | Bugünkü değer − satış tutarı (1 ₺ altı: aynı) | Satış yok |
+| Zamanlaman işe yaradı mı? | Zamanlama farkı × 100 puan (±0,5 puan altı: fark etmedi) | Fark hesaplanamıyor |
+| Çok mu işlem yapıyorsun? | Devir düzeyi + komisyon ve ücret toplamı | Alış ya da satış yok |
+
 ### 16.3–16.4 Beceri mi Şans mı?, Portföy Sağlığı (kaldırıldı)
 
 23 Aralık 2026'da kaldırıldı: olasılıksal Sharpe (PSR), MinTRL, alpha t istatistiği, riske
