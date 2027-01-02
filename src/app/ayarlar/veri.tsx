@@ -19,18 +19,14 @@ import { getDatabase } from '@/data/database';
 import { lastOpenReport } from '@/data/db/openReport';
 import { removeDemo, seedDemo } from '@/data/demo/seed';
 import { usesMockPrices } from '@/data/market';
+import { BACKUP_ERRORS } from '@/components/backupErrors';
 import {
   AUTO_KEEP,
   AUTO_PREFIX,
   SAFETY_PREFIX,
   type StoredBackup,
 } from '@/data/service/autoBackup';
-import {
-  parseBackup,
-  type BackupError,
-  type BackupFile,
-  type BackupSummary,
-} from '@/data/service/backup';
+import { parseBackup, type BackupFile, type BackupSummary } from '@/data/service/backup';
 import { dataStats, wipeAll, type DataStats } from '@/data/service/maintenance';
 import { csvFileName, transactionsCsv } from '@/data/view/csv';
 import { phoneBackupStore, pickBackupFile, shareBackupFile } from '@/lib/backupFile';
@@ -61,16 +57,6 @@ import {
   Toggle,
 } from '@/ui';
 import { formatDate, formatDateTime, formatNumber } from '@/utils/format';
-
-const BACKUP_ERRORS: Record<BackupError, string> = {
-  NOT_JSON: 'Bu dosya bir yedek dosyası değil (okunamadı).',
-  NOT_A_BACKUP: 'Bu dosya Yatırım Takip yedeği değil.',
-  NEWER_VERSION: 'Yedek, uygulamanın daha yeni bir sürümüyle alınmış. Önce uygulamayı güncelle.',
-  MALFORMED: 'Yedek dosyası bozuk görünüyor; hiçbir şey değiştirilmedi.',
-  INVALID_RECORDS: 'Yedekte geçersiz bir kayıt var; hiçbir şey değiştirilmedi.',
-  INCONSISTENT:
-    'Yedekteki kayıtlar tutarsız (eldekinden fazla satış gibi); hiçbir şey değiştirilmedi.',
-};
 
 export default function DataScreen() {
   const router = useRouter();

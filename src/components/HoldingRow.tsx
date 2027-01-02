@@ -76,7 +76,8 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
   // A deposit reads as its principal; a bill or bond as nominal at its price per 100.
   const fixed = holding.market === 'fixed';
   const subtitle = !fixed
-    ? `${amount} · ${formatPrice(holding.price, holding.currency)}`
+    ? // Two lines: side by side they are cut on a narrow phone.
+      `${amount}\n${formatPrice(holding.price, holding.currency)}`
     : holding.symbol === 'MEVDUAT'
       ? `${formatMoney(holding.quantity, { decimals: 0 })} anapara`
       : `${formatQuantity(holding.quantity, 2)} nominal · ${formatNumber(holding.price * 100, { minDecimals: 2, maxDecimals: 2 })}`;
@@ -140,7 +141,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: space.md,
+          gap: space.sm,
           paddingVertical: space.md,
         }}>
         <Animated.View
@@ -173,8 +174,8 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
             </Text>
           )}
         </View>
-        <Sparkline values={holding.spark} color={trendColor} width={52} height={26} />
-        <View style={{ alignItems: 'flex-end', gap: 4, minWidth: 108 }}>
+        <Sparkline values={holding.spark} color={trendColor} width={40} height={26} />
+        <View style={{ alignItems: 'flex-end', gap: 4, minWidth: 96 }}>
           <Money value={value} variant="numM" />
           {changeDisplay === 'dailyAmount' ? (
             <ChangeBadge

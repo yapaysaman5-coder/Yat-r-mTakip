@@ -46,7 +46,12 @@ export function MetricTile({
         gap: 4,
       }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+        {/* Three a row, a two-word name takes two lines rather than being cut. */}
+        <Text
+          variant="caption"
+          tone="secondary"
+          numberOfLines={compact && label.includes(' ') ? 2 : 1}
+          style={{ flexShrink: 1 }}>
           {label}
         </Text>
         <Info size={12} color={colors.textTertiary} strokeWidth={2.2} />

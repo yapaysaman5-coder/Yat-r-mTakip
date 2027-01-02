@@ -476,7 +476,7 @@ export default function TradeScreen() {
                   options={[
                     {
                       key: 'cash',
-                      label: `Portföy nakdi (${amounts.formatMoney(preview.cashBefore.toNumber(), { decimals: 0 })})`,
+                      label: `Nakit (${amounts.formatMoney(preview.cashBefore.toNumber(), { decimals: 0 })})`,
                     },
                     { key: 'external', label: 'Dışarıdan yeni para' },
                   ]}

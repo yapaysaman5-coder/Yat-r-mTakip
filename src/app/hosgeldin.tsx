@@ -3,9 +3,12 @@ import { Archive, Globe, LineChart, ShieldCheck, Sparkles } from 'lucide-react-n
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { BACKUP_ERRORS } from '@/components/backupErrors';
 import { getDatabase, MAIN_PORTFOLIO_ID } from '@/data/database';
 import type { StoredBackup } from '@/data/service/autoBackup';
+import { parseBackup, type BackupFile, type BackupSummary } from '@/data/service/backup';
 import { PORTFOLIO_REASON, renameOwnPortfolio } from '@/data/service/portfolios';
+import { pickBackupFile } from '@/lib/backupFile';
 import { readStoredBackup, restoreBackup, storedBackups } from '@/state/backup';
 import { usePortfolioStore } from '@/state/portfolio';
 import { useSettings } from '@/state/settings';
@@ -36,6 +39,8 @@ export default function WelcomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState<StoredBackup | null>(null);
   const [restoring, setRestoring] = useState(false);
+  // A file the person chose themselves (Drive, e-posta), shown before it is used.
+  const [picked, setPicked] = useState<{ backup: BackupFile; summary: BackupSummary } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -50,13 +55,11 @@ export default function WelcomeScreen() {
     };
   }, []);
 
-  const restoreFound = async () => {
-    if (!found || restoring) return;
+  const continueWith = async (read: () => Promise<BackupFile>) => {
+    if (restoring) return;
     setRestoring(true);
     try {
-      const parsed = await readStoredBackup(found.name);
-      if (!parsed.ok) throw new Error('Yedek dosyası okunamadı.');
-      await restoreBackup(parsed.backup);
+      await restoreBackup(await read());
       setOnboarded(true);
       router.replace('/');
       toast.show({ message: 'Yedek geri yüklendi', tone: 'success' });
@@ -66,6 +69,36 @@ export default function WelcomeScreen() {
       setRestoring(false);
     }
   };
+
+  const restoreFound = () =>
+    continueWith(async () => {
+      const parsed = await readStoredBackup(found!.name);
+      if (!parsed.ok) throw new Error(BACKUP_ERRORS[parsed.error]);
+      return parsed.backup;
+    });
+
+  const pickFile = async () => {
+    try {
+      const file = await pickBackupFile();
+      if (!file) return;
+      const parsed = parseBackup(file.text);
+      if (!parsed.ok) toast.show({ message: BACKUP_ERRORS[parsed.error], tone: 'danger' });
+      else setPicked({ backup: parsed.backup, summary: parsed.summary });
+    } catch {
+      toast.show({ message: 'Dosya açılamadı', tone: 'danger' });
+    }
+  };
+
+  // The chosen file wins over the one found on the phone.
+  const offer = picked
+    ? {
+        title: 'Seçtiğin yedek',
+        summary: picked.summary,
+        use: () => continueWith(async () => picked.backup),
+      }
+    : found?.summary
+      ? { title: 'Önceki yedeğin bulundu', summary: found.summary, use: restoreFound }
+      : null;
 
   const finish = async (next: 'record' | 'demo') => {
     if (main && name.trim() !== main.name) {
@@ -143,34 +176,46 @@ export default function WelcomeScreen() {
                 </View>
               ))}
             </Card>
-            {found?.summary ? (
+            {offer ? (
               <Card style={{ gap: space.md }}>
                 <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
                   <IconWell background={colors.accent2Soft} size={40}>
                     <Archive size={19} color={colors.accent2} strokeWidth={2.4} />
                   </IconWell>
                   <View style={{ flex: 1 }}>
-                    <Text variant="callout">Önceki yedeğin bulundu</Text>
+                    <Text variant="callout">{offer.title}</Text>
                     <Text variant="caption" tone="secondary">
-                      {formatDateTime(found.summary.exportedAt)} · {found.summary.portfolios}{' '}
-                      portföy, {formatNumber(found.summary.transactions)} kayıt
+                      {offer.summary.exportedAt
+                        ? `${formatDateTime(offer.summary.exportedAt)} · `
+                        : ''}
+                      {offer.summary.portfolios} portföy, {formatNumber(offer.summary.transactions)}{' '}
+                      kayıt
                     </Text>
                   </View>
                 </View>
                 <Button
                   label="Yedekten devam et"
                   fullWidth
-                  onPress={restoreFound}
+                  onPress={offer.use}
                   disabled={restoring}
                 />
               </Card>
             ) : null}
-            <Button
-              label={found ? 'Yeni başla' : 'Başla'}
-              variant={found ? 'secondary' : 'primary'}
-              fullWidth
-              onPress={() => setStep(1)}
-            />
+            <View style={{ gap: space.sm }}>
+              <Button
+                label={offer ? 'Yeni başla' : 'Başla'}
+                variant={offer ? 'secondary' : 'primary'}
+                fullWidth
+                onPress={() => setStep(1)}
+              />
+              <Button
+                label={offer ? 'Başka bir yedek dosyası seç' : 'Yedeğim var'}
+                variant="ghost"
+                fullWidth
+                onPress={pickFile}
+                disabled={restoring}
+              />
+            </View>
           </>
         ) : null}
 
