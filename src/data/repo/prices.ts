@@ -100,16 +100,13 @@ export async function latestCloses(
   const out: Record<string, { date: string; close: number }[]> = Object.fromEntries(
     assetIds.map((id) => [id, []]),
   );
-  if (assetIds.length === 0) return out;
-  const rows = await db.all<{ asset_id: string; date: string; close: number }>(
-    `SELECT asset_id, date, close FROM (
-       SELECT asset_id, date, close,
-              ROW_NUMBER() OVER (PARTITION BY asset_id ORDER BY date DESC) AS rn
-       FROM price_daily WHERE asset_id IN (${placeholders(assetIds.length)})
-     ) WHERE rn <= ? ORDER BY asset_id, date`,
-    [...assetIds, n],
-  );
-  for (const r of rows) out[r.asset_id].push({ date: r.date, close: r.close });
+  for (const id of assetIds) {
+    const rows = await db.all<{ date: string; close: number }>(
+      'SELECT date, close FROM price_daily WHERE asset_id = ? ORDER BY date DESC LIMIT ?',
+      [id, n],
+    );
+    out[id] = rows.reverse();
+  }
   return out;
 }
 

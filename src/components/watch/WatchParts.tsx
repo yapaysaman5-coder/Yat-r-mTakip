@@ -79,7 +79,8 @@ export function WatchRow({
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: space.md,
+        // Tight: on a 360 dp phone the name and the status need the room.
+        gap: space.sm,
         paddingVertical: space.md,
       }}>
       <AssetAvatar
@@ -88,7 +89,7 @@ export function WatchRow({
         size={38}
       />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong" numberOfLines={1}>
+        <Text variant="bodyStrong" numberOfLines={2}>
           {inst.name}
         </Text>
         {since !== null && item.addedAt ? (
@@ -107,8 +108,8 @@ export function WatchRow({
           </Text>
         )}
       </View>
-      {spark.length > 1 ? <Sparkline values={spark} color={trend} width={48} height={24} /> : null}
-      <View style={{ alignItems: 'flex-end', gap: 4, minWidth: 96 }}>
+      {spark.length > 1 ? <Sparkline values={spark} color={trend} width={40} height={24} /> : null}
+      <View style={{ alignItems: 'flex-end', gap: 4, minWidth: 80 }}>
         <Text variant="numM">{quote ? formatInstrumentPrice(inst, quote.price) : '—'}</Text>
         {ratio !== null ? <ChangeBadge value={ratio} /> : null}
       </View>

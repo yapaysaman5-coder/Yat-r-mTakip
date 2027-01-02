@@ -12,7 +12,7 @@ import { tr } from '@/i18n/tr';
 import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, space } from '@/theme/tokens';
-import { Card, Chip, Money, Sheet, Text, TextField } from '@/ui';
+import { Button, Card, Chip, Money, Sheet, Text, TextField } from '@/ui';
 import { formatDate, formatMonthYear, upperTR } from '@/utils/format';
 
 import { TxnRow } from './TxnRow';
@@ -85,6 +85,9 @@ const fold = (s: string) => s.toLocaleLowerCase('tr');
  * İşlemler (docs/01-PROJE-DOKUMANI.md §6.5): every record by month, with type chips, search
  * (symbol, record type, note), market and period filters, and swipe to edit or delete.
  */
+/** Months drawn at first and on each "show older": years of records would stall the screen. */
+const MONTHS_PER_PAGE = 6;
+
 export function Transactions({
   searching,
   onCloseSearch,
@@ -103,6 +106,7 @@ export function Transactions({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [selected, setSelected] = useState<HistoryItem | null>(null);
+  const [months, setMonths] = useState(MONTHS_PER_PAGE);
   if (view.empty) return <EmptyPortfolio />;
 
   const range = periodDays(period, view.today, custom);
@@ -256,7 +260,7 @@ export function Transactions({
           {q ? `“${query.trim()}” için kayıt yok.` : 'Bu filtrede kayıt yok.'}
         </Text>
       ) : null}
-      {[...groups.entries()].map(([month, txns]) => {
+      {[...groups.entries()].slice(0, months).map(([month, txns]) => {
         const net = txns.reduce((s, t) => s + t.amountTRY, 0);
         return (
           <View key={month} style={{ gap: space.sm }}>
@@ -294,6 +298,13 @@ export function Transactions({
           </View>
         );
       })}
+      {groups.size > months ? (
+        <Button
+          label="Daha eskileri göster"
+          variant="secondary"
+          onPress={() => setMonths((m) => m + MONTHS_PER_PAGE)}
+        />
+      ) : null}
     </View>
   );
 }

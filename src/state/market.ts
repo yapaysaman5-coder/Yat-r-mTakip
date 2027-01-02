@@ -213,8 +213,14 @@ async function flushStream() {
     await storeStreamPrices(await getDatabase(), [...needs.instruments.values()], batch, {
       now: new Date(now),
     });
-    useMarketStore.setState({ online: true, lastUpdate: now, watchlist: await readWatchlist() });
-    reloadPortfolio();
+    const watched = useMarketStore.getState().watchlist.some((w) => batch.has(w.instrument.id));
+    useMarketStore.setState({
+      online: true,
+      lastUpdate: now,
+      ...(watched ? { watchlist: await readWatchlist() } : {}),
+    });
+    const holdings = usePortfolioStore.getState().view?.holdings ?? [];
+    if (holdings.some((h) => h.quantity > 0 && batch.has(h.assetId))) reloadPortfolio();
   } catch (e) {
     console.warn('stream update failed', e);
   }

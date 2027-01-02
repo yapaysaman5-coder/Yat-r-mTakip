@@ -605,7 +605,13 @@ function Readout({
     mode === 'return' ? (
       <Pct value={v} />
     ) : (
-      <Money value={v} variant="numS" colorize={colorize} sign={colorize ? 'always' : 'auto'} />
+      <Money
+        value={v}
+        variant="numS"
+        decimals={0}
+        colorize={colorize}
+        sign={colorize ? 'always' : 'auto'}
+      />
     );
 
   let title: string;
@@ -619,14 +625,17 @@ function Readout({
     if (p) {
       records = p.records.filter((r) => !r.isAuto);
       cells = [
-        { label: 'Değer', value: <Money value={p.value} variant="numS" /> },
-        { label: 'Net yatırılan', value: <Money value={p.netInvested} variant="numS" /> },
+        { label: 'Değer', value: <Money value={p.value} variant="numS" decimals={0} /> },
+        {
+          label: 'Net yatırılan',
+          value: <Money value={p.netInvested} variant="numS" decimals={0} />,
+        },
         {
           label: today ? 'Dünkü kapanıştan' : week ? 'O saat' : 'O gün',
           value: p.day ? (
-            <Money value={p.day.amount} variant="numS" colorize sign="always" />
+            <Money value={p.day.amount} variant="numS" decimals={0} colorize sign="always" />
           ) : today ? (
-            <Money value={p.sinceStart.amount} variant="numS" colorize sign="always" />
+            <Money value={p.sinceStart.amount} variant="numS" decimals={0} colorize sign="always" />
           ) : (
             <Dash />
           ),
@@ -634,7 +643,9 @@ function Readout({
         },
         {
           label: 'Dönem K/Z',
-          value: <Money value={p.sinceStart.amount} variant="numS" colorize sign="always" />,
+          value: (
+            <Money value={p.sinceStart.amount} variant="numS" decimals={0} colorize sign="always" />
+          ),
         },
         {
           label: 'Dönem getirisi',
@@ -649,7 +660,10 @@ function Readout({
     if (m) {
       cells = [
         { label: 'Getiri', value: m.ratio === null ? <Dash /> : <Pct value={m.ratio} /> },
-        { label: 'K/Z', value: <Money value={m.amount} variant="numS" colorize sign="always" /> },
+        {
+          label: 'K/Z',
+          value: <Money value={m.amount} variant="numS" decimals={0} colorize sign="always" />,
+        },
         {
           label: 'Yıllık hız',
           value: m.annual === null ? <Dash /> : <Pct value={m.annual} />,
@@ -667,7 +681,10 @@ function Readout({
     if (st) {
       cells = [
         today
-          ? { label: 'Dünkü kapanış', value: <Money value={chart.base.value} variant="numS" /> }
+          ? {
+              label: 'Dünkü kapanış',
+              value: <Money value={chart.base.value} variant="numS" decimals={0} />,
+            }
           : { label: 'Dönem başı', value: modeCell(st.open, false) },
         { label: 'En yüksek', value: modeCell(st.high, false), note: short(st.highIndex) },
         { label: 'En düşük', value: modeCell(st.low, false), note: short(st.lowIndex) },
@@ -681,7 +698,15 @@ function Readout({
         today
           ? {
               label: 'Değişim',
-              value: <Money value={chart.changeAmount} variant="numS" colorize sign="always" />,
+              value: (
+                <Money
+                  value={chart.changeAmount}
+                  variant="numS"
+                  decimals={0}
+                  colorize
+                  sign="always"
+                />
+              ),
             }
           : {
               label: week ? 'Düşen saat' : 'Düşen gün',

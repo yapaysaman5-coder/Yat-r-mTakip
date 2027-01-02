@@ -208,7 +208,7 @@ function Heatmap({ tiles }: { tiles: ReturnType<typeof distribution>['tiles'] })
       </View>
       <Text variant="caption" tone="tertiary">
         Kutu büyüklüğü = pozisyonun değeri. Renk ={' '}
-        {change === 'daily' ? 'bugünkü' : 'maliyete göre toplam'} değişim; koyu renk büyük hareket.
+        {change === 'daily' ? 'bugünkü' : 'maliyete göre toplam'} değişim; belirgin renk büyük hareket.
         Dokununca varlık detayı.
       </Text>
     </Card>

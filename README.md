@@ -48,7 +48,8 @@ uygulaması.
   - Bilim Rehberi: 14 bulgu, kanıt düzeyi ve DOI'li kaynakça
 - **Temalar:** 4 tema: Okyanus (mavi), Gece, Gün, Kraliyet. Hepsi WCAG AA kontrast testinden geçer
 - **Gizlilik:** Veriler telefonda kalır (SQLite), gizlilik modu, parmak izi kilidi (Faz 10)
-- **Yedekleme:** Tek dosya JSON yedek, paylaş menüsüyle Drive'a veya e-postaya; denetimli geri yükleme
+- **Sonradan eklenenler:** tam ekran grafik (çizim ve göstergeler), fiyat alarmları, temettü takvimi, yurt dışı kazanç vergi raporu, dosyadan işlem aktarma, mevduat/bono/tahvil, Android widget, haberler
+- **Yedekleme:** Tek dosya JSON yedek, otomatik yedek, paylaş menüsüyle Drive'a veya e-postaya; denetimli geri yükleme
 - **Piyasa verisi:** Yahoo, Binance, CoinGecko, İş Yatırım ve TCMB; anahtar gerekmez, istekler doğrudan telefondan gider. Kaynak hata verirse yedeğe geçer
 
 ## Geliştirme
@@ -69,7 +70,7 @@ npm run test:live  # Piyasa kaynaklarını gerçek isteklerle dener (internet ge
 **APK'yı GitHub'dan indirin (bilgisayar gerekmez):**
 
 1. Telefonda şu sayfayı açın: <https://github.com/yapaysaman5-coder/Yat-r-mTakip/releases/tag/android-latest>
-2. `YatirimTakip-<numara>.apk` dosyasına dokunup indirin (≈ 40 MB). Doğrudan bağlantı: <https://github.com/yapaysaman5-coder/Yat-r-mTakip/releases/download/android-latest/YatirimTakip-6.apk> (numara her derlemede artar, güncel dosya için sayfayı kullanın).
+2. `YatirimTakip-<numara>.apk` dosyasına dokunup indirin (≈ 40 MB). Numara her derlemede artar; güncel dosya hep bu sayfadadır.
 3. İndirilen dosyayı açın. Android "bilinmeyen uygulamaları yükle" izni isterse tarayıcınıza izin verin, sonra **Yükle**'ye dokunun.
 4. Yeni bir sürüm çıktığında aynı sayfadan indirip kurun. Eski sürümün üzerine güncelleme olarak kurulur.
 
