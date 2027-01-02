@@ -1,14 +1,21 @@
 import { Sparkles } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useColors } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Text } from '@/ui';
 
 /** Honest label on screens that show the example portfolio or still use illustrative data. */
-export function PreviewNote({ text = 'Örnek portföy · kurgusal fiyatlar' }: { text?: string }) {
+export function PreviewNote({
+  text = 'Örnek portföy · kurgusal fiyatlar',
+  onPress,
+}: {
+  text?: string;
+  /** Makes the label a way out of the example portfolio. */
+  onPress?: () => void;
+}) {
   const colors = useColors();
-  return (
+  const label = (
     <View
       style={{
         flexDirection: 'row',
@@ -25,5 +32,16 @@ export function PreviewNote({ text = 'Örnek portföy · kurgusal fiyatlar' }: {
         {text}
       </Text>
     </View>
+  );
+  if (!onPress) return label;
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel={text}
+      style={{ alignSelf: 'flex-start' }}>
+      {label}
+    </Pressable>
   );
 }

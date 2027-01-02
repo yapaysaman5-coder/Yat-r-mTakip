@@ -119,7 +119,9 @@ export function TermsCard({
           }}>
           <CalendarCheck size={18} color={colors.accent} strokeWidth={2.4} />
           <Text variant="footnote" style={{ flex: 1 }}>
-            Vadesi doldu. Para hesabına geçtiyse nakde aktar; yeniden bağladıysan yeni mevduat ekle.
+            {t.kind === 'deposit'
+              ? 'Vadesi doldu. Önce nakde aktar; yeniden bağladıysan ardından yeni mevduat ekle.'
+              : 'Vadesi doldu. Önce nakde aktar; yeniden aldıysan ardından yenisini ekle.'}
           </Text>
           <Button
             label="Nakde aktar"

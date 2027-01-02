@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { PreviewNote } from '@/components/PreviewNote';
 import { useSubmitLock } from '@/components/form/useSubmitLock';
 import { cashTime } from '@/data/trade';
 import { trDay, type Transaction } from '@/domain';
@@ -117,6 +118,9 @@ export default function CashFormScreen() {
 
   return (
     <Screen header={<StackHeader title={editing ? 'Kaydı Düzenle' : title} />}>
+      {view.isDemo ? (
+        <PreviewNote text="Örnek portföydesin: bu kayıt örnekle birlikte silinir." />
+      ) : null}
       <SegmentedControl
         value={type}
         onChange={(t) => {

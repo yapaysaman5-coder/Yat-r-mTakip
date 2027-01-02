@@ -222,7 +222,9 @@ export function exitEstimates(summary: BesSummary, contract: BesContract, today:
     };
   };
   const out: ExitEstimate[] = [scenario('bugun', 'Bugün çıksam', today)];
-  if (now.stage === 'erken') out.push(scenario('on-yil', '10. yıl dolunca', now.tenYears));
+  // Someone 56 before the 10th year retires on that day: one exit, not two.
+  if (now.stage === 'erken' && now.tenYears < now.retirement)
+    out.push(scenario('on-yil', '10. yıl dolunca', now.tenYears));
   if (now.stage !== 'emeklilik') out.push(scenario('emeklilik', 'Emeklilikte', now.retirement));
   return out;
 }

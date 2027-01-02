@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { PreviewNote } from '@/components/PreviewNote';
 import { AssetPicker } from '@/components/form/AssetPicker';
 import {
   chosenDay,
@@ -167,6 +168,9 @@ export default function DividendScreen() {
 
   return (
     <Screen header={<StackHeader title={editing ? 'Temettüyü Düzenle' : 'Temettü'} />}>
+      {view.isDemo ? (
+        <PreviewNote text="Örnek portföydesin: bu kayıt örnekle birlikte silinir." />
+      ) : null}
       <PressableScale
         highlight
         onPress={() => setPicking(true)}

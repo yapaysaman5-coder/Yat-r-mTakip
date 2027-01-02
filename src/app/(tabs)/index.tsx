@@ -3,10 +3,10 @@ import {
   ArrowDownToLine,
   ArrowUpDown,
   ArrowUpFromLine,
-  Bell,
   ChevronDown,
   Eye,
   EyeOff,
+  Newspaper,
   PiggyBank,
   Settings,
   Wallet,
@@ -115,6 +115,7 @@ export default function PortfolioScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const refreshMarket = useMarketStore((s) => s.refreshNow);
   const reload = usePortfolioStore((s) => s.reload);
+  const own = usePortfolioStore((s) => s.portfolios.find((p) => p.kind === 'user'));
   const holdings = view.holdings
     .filter((h) => filter === 'all' || h.market === filter)
     .sort(SORTERS[holdingSort]);
@@ -201,7 +202,7 @@ export default function PortfolioScreen() {
           />
           <View>
             <IconButton
-              icon={Bell}
+              icon={Newspaper}
               accessibilityLabel={newsUnread > 0 ? `Haberler, ${newsUnread} yeni` : 'Haberler'}
               onPress={() => router.push('/haberler')}
             />
@@ -232,7 +233,14 @@ export default function PortfolioScreen() {
       <PortfolioSheet visible={picker} onClose={() => setPicker(false)} />
       <HoldingMenu holding={menuFor} onClose={() => setMenuFor(null)} />
       <ConfirmHoldingDelete holding={deleting} onClose={() => setDeleting(null)} />
-      {view.isDemo ? <PreviewNote /> : null}
+      {!view.isDemo ? null : own ? (
+        <PreviewNote
+          text="Örnek portföy · kendi portföyüne dön"
+          onPress={() => void usePortfolioStore.getState().select(own.id)}
+        />
+      ) : (
+        <PreviewNote />
+      )}
       {view.empty ? <EmptyPortfolio /> : null}
       {view.empty ? <MarketTicker /> : null}
       {view.empty ? null : (

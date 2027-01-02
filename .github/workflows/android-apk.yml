@@ -10,6 +10,8 @@ on:
       - 'assets/**'
       - 'app.json'
       - 'app.config.ts'
+      - 'plugins/**'
+      - 'index.js'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android-apk.yml'

@@ -49,6 +49,13 @@ function timeLabel(time: number, now: number): string {
   return trDay(time) === trDay(now) ? clock : `${iso.slice(8, 10)}.${iso.slice(5, 7)} ${clock}`;
 }
 
+/** Longer than a weekend and a holiday: a price that stopped updating. */
+const OLD_PRICE_MS = 5 * 86_400_000;
+
+/** The newest price's time, marked when some holding's price has not moved for days. */
+const priceTime = (times: number[], now: number) =>
+  timeLabel(Math.max(...times), now) + (now - Math.min(...times) > OLD_PRICE_MS ? ' · eski' : '');
+
 /** The same figures with every amount taken out. */
 export function hideAmounts(snap: WidgetSnapshot): WidgetSnapshot {
   return {
@@ -88,6 +95,6 @@ export function widgetSnapshot(
           tone: toneOf(move),
         };
       }),
-    priceTime: times.length ? timeLabel(Math.max(...times), opts.now) : null,
+    priceTime: times.length ? priceTime(times, opts.now) : null,
   };
 }

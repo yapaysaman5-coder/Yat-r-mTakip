@@ -169,3 +169,16 @@ describe('home screen widget figures', () => {
     expect(snap!.portfolio).toBe('Örnek Portföy');
   });
 });
+
+describe('the widget’s price time', () => {
+  it('says when a held price is days older than the newest', async () => {
+    const db = await own();
+    await setPrice(db, 100, 99, Date.parse('2026-10-05T12:00:00Z'));
+    const snap = await loadWidgetSnapshot(
+      db,
+      { portfolioId: 'u', hidden: false, currency: 'TRY' },
+      { now: Date.parse('2026-10-20T12:00:00Z') },
+    );
+    expect(snap!.priceTime).toBe('05.10 15:00 · eski');
+  });
+});

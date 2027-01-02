@@ -169,6 +169,9 @@ function BesBody({ contract }: { contract: BesContract }) {
 
       <Card style={{ gap: space.md }}>
         <CardTitle title="FONLARIM" right="hedef dağılım = çizgi" />
+        <Text variant="caption" tone="tertiary">
+          Hedef, sözleşmeyi kurarken girdiğin dağılımdır; fon değişimi onu güncellemez.
+        </Text>
         {s.funds.length === 0 ? (
           <Text variant="footnote" tone="secondary">
             Henüz fon yok. İlk katkı payını ekle ya da sözleşmeden pay adetlerini gir.

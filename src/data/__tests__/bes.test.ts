@@ -89,6 +89,15 @@ describe('BES rules', () => {
     const older = { ...c, birthDate: '1960-01-01', startDate: '2016-01-01' };
     expect(besStatus(older, '2025-12-31')).toMatchObject({ vesting: 0.35, stage: 'erken' });
     expect(besStatus(older, '2026-01-01')).toMatchObject({ vesting: 1, stage: 'emeklilik' });
+    // One date, one row: the 10th year is the retirement then, not a second, taxed exit.
+    const summary = {
+      fundsValue: 1000,
+      cash: 0,
+      gain: 100,
+      state: { balance: 200, received: 150 },
+    };
+    const keys = exitEstimates(summary as never, older, '2025-06-01').map((e) => e.key);
+    expect(keys).toEqual(['bugun', 'emeklilik']);
   });
 
   it('keeps 29 February as the last day of February', () => {
