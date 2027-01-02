@@ -37,8 +37,8 @@ describe('TÜFE from TCMB', () => {
     expect(at('2026-10-31') / at('2026-09-30') - 1).toBeCloseTo(0.0258, 8);
     // Half-way through October about half of it (geometrically).
     expect(at('2026-10-16') / at('2026-09-30')).toBeCloseTo(1.0258 ** (16 / 31), 8);
-    // November is not published yet: flat.
-    expect(at('2026-11-09')).toBe(at('2026-10-31'));
+    // November is not published yet: estimated with the last month's rate (docs/02 §11).
+    expect(at('2026-11-09') / at('2026-10-31')).toBeCloseTo(1.0258 ** (9 / 30), 8);
     expect(cpiDaily(months, '2004-12-30', '2005-01-02').map((d) => d.date)).toEqual([
       '2005-01-01',
       '2005-01-02',

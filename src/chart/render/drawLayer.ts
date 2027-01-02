@@ -62,7 +62,9 @@ export function pricesOf(model: ChartModel): PriceSource {
   'worklet';
   const s = model.panes[0]?.series[0];
   if (!s) return { close: [] };
-  if (s.kind === 'candles') return { open: s.open, high: s.high, low: s.low, close: s.close };
+  if (s.kind === 'candles') {
+    return { open: s.open, high: s.high, low: s.low, close: s.close, starts: model.starts };
+  }
   return { close: seriesValues(s) };
 }
 

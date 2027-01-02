@@ -90,8 +90,20 @@ export function cpiDaily(months: readonly CpiMonth[], from: string, to: string) 
     level *= 1 + m.monthly;
   }
   const first = `${months[0].month}-01`;
+  // Months not published yet go on at the last month's rate (docs/02 §11; shown as an
+  // estimate): a flat index would call their inflation zero.
+  const rate = months[months.length - 1].monthly;
+  let month = months[months.length - 1].month;
   for (let day = from < first ? first : from; day <= to; day = addDays(day, 1)) {
-    out.push({ date: day, close: Number((byDay.get(day) ?? level).toPrecision(10)) });
+    while (day.slice(0, 7) > month) {
+      month = nextMonth(month);
+      const n = daysIn(month);
+      for (let d = 1; d <= n; d++) {
+        byDay.set(`${month}-${String(d).padStart(2, '0')}`, level * (1 + rate) ** (d / n));
+      }
+      level *= 1 + rate;
+    }
+    out.push({ date: day, close: Number(byDay.get(day)!.toPrecision(10)) });
   }
   return out;
 }

@@ -198,6 +198,8 @@ export interface TradeMark {
 export interface ChartModel {
   /** Epoch ms of each point, ascending. */
   times: readonly number[];
+  /** With candles over several points, each candle's first moment. */
+  starts?: readonly number[];
   interval: Interval;
   panes: Pane[];
   markers?: Marker[];

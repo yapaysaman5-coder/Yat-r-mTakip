@@ -104,6 +104,16 @@ export default function TaxScreen() {
             </Card>
           ) : null}
 
+          {report.missingPpi.length > 0 ? (
+            <Card style={{ gap: space.sm }}>
+              <Text variant="callout">
+                Yİ-ÜFE endeksi eksik ({report.missingPpi.join(', ')}): endeksleme yapılamadığı için
+                toplamlar hesaplanmadı. Henüz açıklanmamış bir ay ise açıklanınca hesaplanır.
+              </Text>
+              <Button label="Tekrar dene" variant="secondary" size="sm" onPress={tax.retry} />
+            </Card>
+          ) : null}
+
           <Summary report={report} unfinished={report.year >= Number(today.slice(0, 4))} />
 
           {report.sales.length > 0 ? (

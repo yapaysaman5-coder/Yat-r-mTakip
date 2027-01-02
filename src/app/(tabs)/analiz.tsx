@@ -30,6 +30,7 @@ import {
   type PeriodChoice,
   type ComparedSeries,
   type MonthReturn,
+  periodReturn,
 } from '@/data/view/analysisView';
 import { buildStatement, type MonthStatement } from '@/data/view/historyView';
 import { useMarketStore } from '@/state/market';
@@ -235,6 +236,7 @@ function WhatIfBody() {
   const BENCHMARKS = analysis.series;
   const VALUES = Object.fromEntries(BENCHMARKS.map((b) => [b.key, b.values]));
   const NET_INVESTED = analysis.netInvested;
+  const INVESTED = Object.fromEntries(BENCHMARKS.map((b) => [b.key, b.netInvested]));
   // One period for the chart, the league and the summary: a template or a chosen day.
   const [period, setPeriod] = useState<PeriodChoice>(ALL_TIME);
   const [leagueOpen, setLeagueOpen] = useState(true);
@@ -276,19 +278,28 @@ function WhatIfBody() {
   // period (money put in or taken out removed).
   const whole = period.kind === 'preset' ? period.period === 'Tümü' : inception;
   const lname = periodLabel(period);
-  const gain = (key: string) => periodGain(VALUES[key], NET_INVESTED, start, inception);
+  const gain = (key: string) => periodGain(VALUES[key], INVESTED[key], start, inception);
   const score = (key: string) => (whole ? VALUES[key][last] : gain(key));
   const me = score('me');
   const ranked = [...BENCHMARKS].sort((a, b) => score(b.key) - score(a.key));
   const myRank = ranked.findIndex((b) => b.key === 'me') + 1;
-  const netInvested = NET_INVESTED[last];
   const beaten = BENCHMARKS.filter((b) => b.key !== 'me' && score(b.key) < me).length;
   const best = ranked.find((b) => b.key !== 'me')!;
   // Real return only makes sense against TL inflation.
   const realReturn =
     VALUES.cpi && ccy === 'TRY' && whole ? VALUES.me[last] / VALUES.cpi[last] - 1 : null;
+  // The same time-weighted return the chart's "% Getiri" and the detail sheet show.
   const periodPct = (key: string) =>
-    rebasePercent(VALUES[key], NET_INVESTED, start, inception).at(-1) ?? 0;
+    periodReturn(
+      BENCHMARKS.find((b) => b.key === key)!,
+      start,
+      inception,
+    );
+  /** What is there now against the money still in (nothing once more came out than went in). */
+  const moneyReturn = (key: string) => {
+    const put = INVESTED[key][last];
+    return put > 0 ? VALUES[key][last] / put - 1 : null;
+  };
   const Chevron = panelOpen ? ChevronUp : ChevronDown;
 
   return (
@@ -572,7 +583,7 @@ function WhatIfBody() {
                 </Text>
                 <Text variant="caption" tone="secondary">
                   {whole
-                    ? `${pct(netInvested > 0 ? (value - netInvested) / netInvested : null)} getiri`
+                    ? `${pct(moneyReturn(b.key))} kazanç`
                     : `${pct(periodPct(b.key), 2)} · değer ${formatMoney(VALUES[b.key][last], { decimals: 0, currency: ccy })}`}
                 </Text>
               </View>
@@ -635,7 +646,7 @@ function WhatIfBody() {
           />
           {realReturn !== null ? (
             <Insight
-              text={`Enflasyona (TÜFE) göre reel getirin ${pct(realReturn)}${realReturn < 0 ? ': paranın alım gücü biraz azaldı.' : '.'}`}
+              text={`Enflasyona (TÜFE) göre reel getirin (son ay tahmini) ${pct(realReturn)}${realReturn < 0 ? ': paranın alım gücü biraz azaldı.' : '.'}`}
             />
           ) : null}
         </View>

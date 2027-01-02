@@ -1,8 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { positionOutcome, type Drawing } from '@/chart/core/drawings';
+import { supportFor } from '@/science/ucuzluk';
+
 import { adjustDays, mergeSplits } from '../splits';
+import { buildTaxReport } from '../tax';
 import type { Transaction } from '../types';
 import { dailyChange } from '../valuation';
+import { simulateWhatIf } from '../whatIf';
 
 const T = (t: Partial<Transaction> & Pick<Transaction, 'id' | 'type' | 'ts'>): Transaction => t;
 
@@ -84,5 +89,85 @@ describe('splits on a price chart', () => {
       { date: '2026-03-01', close: 100, open: 99, high: 101, low: 98 },
       { date: '2026-03-02', close: 101 },
     ]);
+  });
+});
+
+describe('a comparison that cannot pay a withdrawal', () => {
+  it('counts only the money it really paid out', () => {
+    const r = simulateWhatIf(
+      [10, 10, 10],
+      [
+        { index: 0, amount: 100 },
+        { index: 1, amount: -250 },
+      ],
+    );
+    expect(r.invested).toEqual([100, 0, 0]);
+    expect(r.values[2] - r.invested[2]).toBe(0);
+    expect(r.shortfall).toBe(150);
+  });
+});
+
+describe('foreign tax on dividends', () => {
+  it('is credited up to the treaty’s 20%, not what was withheld above it', () => {
+    const report = buildTaxReport({
+      year: 2026,
+      portfolios: [
+        [
+          T({
+            id: 'b',
+            type: 'BUY',
+            ts: '2025-01-10T15:00:00Z',
+            assetId: 'US:AAPL',
+            quantity: '10',
+            price: '100',
+          }),
+          T({
+            id: 'dv',
+            type: 'DIVIDEND',
+            ts: '2026-05-10T15:00:00Z',
+            assetId: 'US:AAPL',
+            amount: '100000',
+            tax: '30000',
+          }),
+        ],
+      ],
+      currencyOf: () => 'USD',
+      rate: () => 40,
+    });
+    expect(report.withheldTRY).toBe(1_200_000);
+    expect(report.estimate!.credit).toBe(800_000);
+  });
+});
+
+describe('Ucuzluk', () => {
+  it('is not claimed for gold, bond or bitcoin funds listed in the US', () => {
+    for (const id of ['US:GLD', 'US:SLV', 'US:TLT', 'US:BND', 'US:IBIT']) {
+      expect(supportFor('US', id).ok).toBe(false);
+    }
+    expect(supportFor('US', 'US:AAPL').ok).toBe(true);
+    expect(supportFor('US', 'US:SPY').ok).toBe(true);
+  });
+});
+
+describe('a position on longer candles', () => {
+  it('does not count the days of the entry’s own candle before the entry', () => {
+    const d = 86_400_000;
+    // Weekly candles (time: last day, start: first day); the entry is on day 9.
+    const times = [4 * d, 11 * d, 18 * d];
+    const starts = [0, 7 * d, 14 * d];
+    const long: Drawing = {
+      id: 'l',
+      kind: 'long',
+      points: [
+        { t: 9 * d, p: 100 },
+        { t: 18 * d, p: 100 },
+      ],
+      target: 120,
+      stop: 90,
+      color: 0,
+      createdAt: 0,
+    };
+    const prices = { close: [100, 100, 100], high: [101, 130, 101], low: [99, 99, 99], starts };
+    expect(positionOutcome(long, times, prices).state).toBe('open');
   });
 });

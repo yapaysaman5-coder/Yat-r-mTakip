@@ -88,6 +88,10 @@ export interface ComparedSeries {
   values: number[];
   /** Price level per day (for the portfolio: its internal unit value). */
   prices: number[];
+  /** Money still in per day: a comparison that could not pay a withdrawal paid out less. */
+  netInvested: number[];
+  /** Withdrawals a comparison could not have covered (0 for the portfolio). */
+  shortfall: number;
 }
 
 export interface MonthReturn {
@@ -183,16 +187,26 @@ export function buildAnalysis(
         );
   const indexedFlows = flows.flatMap((amount, index) => (amount !== 0 ? [{ index, amount }] : []));
 
-  const me: ComparedSeries = { key: 'me', name: 'Portföyüm', values, prices: unitValues };
+  const me: ComparedSeries = {
+    key: 'me',
+    name: 'Portföyüm',
+    values,
+    prices: unitValues,
+    netInvested,
+    shortfall: 0,
+  };
   const benchmarks: ComparedSeries[] = view.data.benchmarks
     .filter((b) => b.prices.length === n && n > 0)
     .map((b) => {
       const prices = b.prices.map((p, i) => p / rate(i));
+      const replay = simulateWhatIf(prices, indexedFlows);
       return {
         key: b.key,
         name: b.name,
         prices,
-        values: simulateWhatIf(prices, indexedFlows).values,
+        values: replay.values,
+        netInvested: replay.invested,
+        shortfall: replay.shortfall,
       };
     });
 
@@ -237,6 +251,21 @@ export function returnPath(s: ComparedSeries, start: number, inception: boolean)
   return s.prices.slice(start).map((p) => (base > 0 ? p / base - 1 : 0));
 }
 
+/**
+ * Money-weighted return over the whole span (modified Dietz), where XIRR has no answer: the
+ * gain against the money, each amount weighted by the share of the time it was in.
+ */
+function weightedReturn(flows: readonly number[], finalValue: number): number | null {
+  const days = flows.length;
+  let net = 0;
+  let average = 0;
+  flows.forEach((f, i) => {
+    net += f;
+    average += (f * (days - i)) / days;
+  });
+  return average > 0 ? (finalValue - net) / average : null;
+}
+
 function computeMetrics(view: PortfolioView): Metrics {
   const { dates, values, flows, unitValues } = view.series;
   const last = dates.length - 1;
@@ -256,7 +285,6 @@ function computeMetrics(view: PortfolioView): Metrics {
   cashFlows.push({ date: dates[last], amount: values[last] });
 
   const yearlyMwr = cashFlows.length >= 2 ? xirr(cashFlows) : null;
-  const netIn = view.series.netInvested[last];
 
   // Month-end to month-end returns (the first month from the first day).
   const monthEnds: number[] = [0];
@@ -283,11 +311,9 @@ function computeMetrics(view: PortfolioView): Metrics {
         ? (1 + yearlyMwr) **
             ((Date.parse(dates[last]) - new Date(cashFlows[0].date).getTime()) / 86_400_000 / 365) -
           1
-        : netIn > 0
-          ? values[last] / netIn - 1
-          : null,
+        : weightedReturn(flows, values[last]),
     volatility: vol,
-    maxDrawdown: maxDrawdown(unitValues),
+    maxDrawdown: maxDrawdown([1, ...unitValues]),
     riskLevel: vol !== null ? riskLevel(vol) : null,
     bestMonth: pick((m, a) => m.ratio > a.ratio),
     worstMonth: pick((m, a) => m.ratio < a.ratio),

@@ -18,6 +18,8 @@ export interface WhatIfResult {
   values: number[];
   units: number[];
   totalIn: number;
+  /** Money still in at every point: put in, less what could really be paid out. */
+  invested: number[];
   /** Withdrawals actually paid out (may be less than requested if the benchmark fell). */
   paidOut: number;
   /** Requested withdrawals the benchmark could not cover. */
@@ -40,6 +42,7 @@ export function simulateWhatIf(
   let finalValue = ZERO;
   const values: number[] = [];
   const unitSeries: number[] = [];
+  const invested: number[] = [];
 
   for (let i = 0; i < prices.length; i++) {
     const price = dec(prices[i]);
@@ -63,12 +66,14 @@ export function simulateWhatIf(
     finalValue = units.times(price);
     unitSeries.push(units.toNumber());
     values.push(finalValue.toNumber());
+    invested.push(totalIn.minus(paidOut).toNumber());
   }
 
   return {
     values,
     units: unitSeries,
     totalIn: totalIn.toNumber(),
+    invested,
     paidOut: paidOut.toNumber(),
     shortfall: shortfall.toNumber(),
     netPnl: finalValue.plus(paidOut).minus(totalIn).toNumber(),

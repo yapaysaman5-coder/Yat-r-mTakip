@@ -129,8 +129,22 @@ describe('periods to compare over', () => {
   });
 
   it('a line’s return starts from the period: the portfolio from 1 at its first record', () => {
-    const me: ComparedSeries = { key: 'me', name: 'P', values: [], prices: [1.1, 1.21, 1.331] };
-    const gold: ComparedSeries = { key: 'gold', name: 'G', values: [], prices: [10, 11, 9] };
+    const me: ComparedSeries = {
+      key: 'me',
+      name: 'P',
+      values: [],
+      prices: [1.1, 1.21, 1.331],
+      netInvested: [],
+      shortfall: 0,
+    };
+    const gold: ComparedSeries = {
+      key: 'gold',
+      name: 'G',
+      values: [],
+      prices: [10, 11, 9],
+      netInvested: [],
+      shortfall: 0,
+    };
     const close = (xs: number[]) => xs.map((x) => Math.round(x * 1e9) / 1e9);
     expect(close(returnPath(me, 0, true))).toEqual([0.1, 0.21, 0.331]);
     expect(close(returnPath(me, 1, false))).toEqual([0, 0.1]);

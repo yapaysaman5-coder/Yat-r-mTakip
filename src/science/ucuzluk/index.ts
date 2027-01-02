@@ -22,10 +22,25 @@ const US_INDICES = new Set(['INDEX:SPX', 'INDEX:NDX', 'INDEX:RUT']);
 
 export const US_NOTE = 'ABD sektör portföylerinde sınandı; tek tek hisselerde sınanmadı.';
 
+/** US-listed funds that hold no shares: the share system says nothing about them. */
+const US_NOT_SHARES = new Set(
+  (
+    'GLD IAU GLDM SGOL SLV SIVR PPLT PALL TLT IEF SHY SHV BIL SGOV BND AGG LQD HYG TIP ' +
+    'IBIT FBTC GBTC BITB ARKB ETHA ETHE USO UNG DBC PDBC CPER'
+  )
+    .split(' ')
+    .map((s) => `US:${s}`),
+);
+
 /** The tested system for an asset, or why there is none. */
 export function supportFor(market: Market, id: string): Support {
   if (market === 'BIST' || BIST_INDICES.has(id)) return { ok: true, group: 'bist', dollars: true };
   if (US_INDICES.has(id)) return { ok: true, group: 'us', dollars: false };
+  if (US_NOT_SHARES.has(id))
+    return {
+      ok: false,
+      reason: 'Altın, gümüş, tahvil, emtia ve kripto fonları araştırmada sınanmadı.',
+    };
   if (market === 'US') return { ok: true, group: 'us', dollars: false, note: US_NOTE };
   if (market === 'CRYPTO')
     return {

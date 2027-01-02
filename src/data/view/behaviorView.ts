@@ -262,6 +262,9 @@ export interface Activity {
 /** Turnover bands (per year): under %30 low, %30–%100 medium, above high. A rough guide. */
 export const TURNOVER_BANDS = { low: 0.3, high: 1 };
 
+/** History needed before a yearly turnover or cost figure is given. */
+export const MIN_YEARLY_DAYS = 90;
+
 export function activity(view: PortfolioView): Activity {
   const { values, dates } = view.series;
   const years = Math.max(dates.length, 1) / 365;
@@ -270,6 +273,8 @@ export function activity(view: PortfolioView): Activity {
   let buys = 0;
   let sells = 0;
   let trades = 0;
+  // A few days turned into a year (or twenty) would be nonsense.
+  const measurable = dates.length >= MIN_YEARLY_DAYS;
   for (const h of view.history) {
     if (h.isAuto) continue;
     if (h.type === 'BUY') {
@@ -280,9 +285,10 @@ export function activity(view: PortfolioView): Activity {
       trades++;
     }
   }
-  const turnover = averageValue > 0 ? Math.min(buys, sells) / averageValue / years : null;
+  const turnover =
+    measurable && averageValue > 0 ? Math.min(buys, sells) / averageValue / years : null;
   const costs = view.summary.commissions + view.summary.accountFees;
-  const costRatio = averageValue > 0 ? costs / averageValue / years : null;
+  const costRatio = measurable && averageValue > 0 ? costs / averageValue / years : null;
   return {
     years,
     trades,

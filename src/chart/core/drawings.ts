@@ -391,6 +391,8 @@ export interface PriceSource {
   high?: readonly number[];
   low?: readonly number[];
   close: readonly number[];
+  /** With candles, each one's first moment (its time is its last day). */
+  starts?: readonly number[];
 }
 
 /**
@@ -598,7 +600,10 @@ export function positionOutcome(
 ): PositionOutcome {
   'worklet';
   const n = times.length;
-  const start = Math.floor(indexOfTime(times, d.points[0].t) + 1e-9) + 1;
+  let start = Math.floor(indexOfTime(times, d.points[0].t) + 1e-9) + 1;
+  // A week or month that began before the entry holds days the trade did not have.
+  const starts = prices.starts;
+  while (starts && start < n && starts[start] <= d.points[0].t) start++;
   const end = Math.min(n - 1, Math.floor(indexOfTime(times, d.points[1].t) + 1e-9));
   const m = positionMetrics(d);
   const up = d.kind === 'long' ? 1 : -1;

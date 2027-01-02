@@ -158,6 +158,8 @@ export function scalesFor(mode: ChartMode): ScaleMode[] {
 }
 
 interface Grid {
+  /** Each candle's first moment. */
+  starts?: number[];
   times: number[];
   /** A series of the chart's points on the drawn points. */
   at: (values: readonly number[]) => number[];
@@ -178,7 +180,13 @@ function gridFor(
     return { times: [...times], at: (v) => [...v], candles: null, pointOf: (i) => i };
   }
   const c = toCandles({ days, times, close, ...ohlc }, period);
-  return { times: c.times, at: (v) => atCandles(c, v), candles: c, pointOf: (i) => candleOf(c, i) };
+  return {
+    times: c.times,
+    starts: c.first.map((i) => times[i]),
+    at: (v) => atCandles(c, v),
+    candles: c,
+    pointOf: (i) => candleOf(c, i),
+  };
 }
 
 /** Indicators over the drawn line; lower panes for those that need their own scale. */
@@ -574,6 +582,7 @@ export function fullPortfolioModel(c: HomeChart, o: FullPortfolioOptions): FullC
   return {
     model: {
       times: grid.times,
+      starts: grid.starts,
       interval: c.interval,
       panes,
       markers,
@@ -749,6 +758,7 @@ export function fullAssetModel(days: readonly DailyClose[], o: FullAssetOptions)
   return {
     model: {
       times: grid.times,
+      starts: grid.starts,
       interval: bars ? 'intraday' : 'day',
       panes,
       markers,

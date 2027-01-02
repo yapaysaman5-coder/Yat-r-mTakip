@@ -181,7 +181,10 @@ export interface TaxDividend {
 
 export interface TaxEstimate {
   tax: number;
-  /** Foreign tax that may be deducted (never more than the tax on the dividends). */
+  /**
+   * Foreign tax that may be deducted: never more than the tax on the dividends here, nor
+   * more than the treaty lets the US keep (what it withheld above that is claimed there).
+   */
   credit: number;
   due: number;
 }
@@ -191,8 +194,11 @@ export interface TaxReport {
   sales: TaxSale[];
   dividends: TaxDividend[];
   /** False while a rate or an index is missing; the totals are then null. */
+
   complete: boolean;
   salesGainTRY: number | null;
+  /** Months (yyyy-mm) whose producer price index a sale needs and is not known. */
+  missingPpi: string[];
   dividendsTRY: number | null;
   withheldTRY: number | null;
   /** Null for a year without official figures. */
@@ -317,6 +323,9 @@ function dividendRow(t: Transaction, input: TaxInput): TaxDividend {
   };
 }
 
+/** Turkey–US tax treaty, article 10: at most 20% of a portfolio dividend. */
+const US_TREATY_RATE = 0.2;
+
 const total = (values: (number | null)[]) => values.reduce<number>((sum, v) => sum + (v ?? 0), 0);
 
 export function buildTaxReport(input: TaxInput): TaxReport {
@@ -344,7 +353,8 @@ export function buildTaxReport(input: TaxInput): TaxReport {
   if (declared !== null) {
     const tax = incomeTax(input.year, declared)!;
     const share = declared > 0 ? declaredDividends! / declared : 0;
-    const credit = cents(Math.min(declaredDividends! > 0 ? withheld! : 0, tax * share));
+    const withinTreaty = Math.min(withheld!, declaredDividends! * US_TREATY_RATE);
+    const credit = cents(Math.min(declaredDividends! > 0 ? withinTreaty : 0, tax * share));
     estimate = { tax, credit, due: cents(tax - credit) };
   }
 
@@ -354,6 +364,13 @@ export function buildTaxReport(input: TaxInput): TaxReport {
     dividends,
     complete,
     salesGainTRY: salesGain,
+    missingPpi: [
+      ...new Set(
+        records.matches
+          .flatMap((m) => [m.buyDay, m.sellDay].map((d) => previousMonth(d.slice(0, 7))))
+          .filter((month) => !ppiIndex(month, input.newerPpi)),
+      ),
+    ].sort(),
     dividendsTRY: dividendSum,
     withheldTRY: withheld,
     threshold,

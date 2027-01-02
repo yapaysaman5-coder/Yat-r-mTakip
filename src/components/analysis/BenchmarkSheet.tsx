@@ -37,7 +37,7 @@ export function BenchmarkSheet({
   const { start, inception } = periodBounds(analysis, period);
   const label = periodLabel(period);
   const value = series.values[last];
-  const invested = analysis.netInvested[last];
+  const invested = series.netInvested[last];
   const prices = series.prices.slice(start);
   const dd = Math.min(...drawdownSeries(prices));
   const vol = prices.length > 2 ? volatility(stepReturns(prices), 365) : null;
@@ -60,6 +60,13 @@ export function BenchmarkSheet({
     [`En büyük düşüş (${label})`, formatPercent(dd, { decimals: 1 }), 'down'],
   ];
   if (vol !== null) rows.push(['Yıllık oynaklık', formatPercent(vol, { decimals: 1 }), 'primary']);
+  if (series.shortfall > 0.5) {
+    rows.push([
+      'Karşılayamayacağı çekim',
+      formatMoney(series.shortfall, { currency: ccy, decimals: 0 }),
+      'down',
+    ]);
+  }
 
   return (
     <Sheet

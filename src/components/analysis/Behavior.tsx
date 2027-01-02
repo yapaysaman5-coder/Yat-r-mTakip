@@ -314,7 +314,9 @@ function HowMuch({ a }: { a: Activity }) {
       <Explain>
         {a.trades === 0
           ? 'İlk alış ya da satışla ölçülür.'
-          : `Portföyün yılda %${formatNumber(TURNOVER_BANDS.low * 100)} altı el değiştiriyorsa az, %${formatNumber(TURNOVER_BANDS.high * 100)} üstü çok sayılır (kaba bir ölçek).${a.years < 1 ? ' Bir yıldan kısa geçmiş yıllığa çevrildi.' : ''}`}
+          : a.turnover === null
+            ? 'Yıllık oranlar en az 3 aylık geçmişle hesaplanır.'
+            : `Portföyün yılda %${formatNumber(TURNOVER_BANDS.low * 100)} altı el değiştiriyorsa az, %${formatNumber(TURNOVER_BANDS.high * 100)} üstü çok sayılır (kaba bir ölçek).${a.years < 1 ? ' Bir yıldan kısa geçmiş yıllığa çevrildi.' : ''}`}
       </Explain>
       {a.trades === 0 ? null : (
         <Stats>

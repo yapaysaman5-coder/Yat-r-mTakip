@@ -17,7 +17,8 @@ export function DrawdownCard() {
   const { colors } = useTheme();
   const view = usePortfolioView();
   const [width, setWidth] = useState(0);
-  const dd = drawdownSeries(view.series.unitValues);
+  // The first day's own fall counts too: a unit is 1 before it.
+  const dd = drawdownSeries([1, ...view.series.unitValues]).slice(1);
   const dates = view.series.dates;
   if (dd.length < 2) return null;
   const worst = Math.min(...dd);
@@ -33,7 +34,9 @@ export function DrawdownCard() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <SectionHeader title="DÜŞÜŞ GRAFİĞİ" />
         <Text variant="caption" tone={now < -0.0005 ? 'down' : 'up'}>
-          {now < -0.0005 ? `zirvenin ${formatPercent(now, { decimals: 1 })} altında` : 'zirvede'}
+          {now < -0.0005
+            ? `zirvenin ${formatPercent(Math.abs(now), { decimals: 1 })} altında`
+            : 'zirvede'}
         </Text>
       </View>
       <View
