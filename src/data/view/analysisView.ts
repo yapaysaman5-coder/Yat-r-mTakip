@@ -266,6 +266,23 @@ function weightedReturn(flows: readonly number[], finalValue: number): number | 
   return average > 0 ? (finalValue - net) / average : null;
 }
 
+/**
+ * The scorecard's two returns, always over the same span: yearly after a year, the whole
+ * history before that (or when a yearly one cannot be solved).
+ */
+export function scorecardReturns(
+  m: Pick<Metrics, 'annualized' | 'twr' | 'twrAnnual' | 'xirr' | 'mwr'>,
+) {
+  const yearly = m.annualized && m.twrAnnual !== null && m.xirr !== null;
+  return {
+    yearly,
+    /** What was chosen, whenever the money came (time-weighted). */
+    picks: { value: yearly ? m.twrAnnual : m.twr, total: m.twr },
+    /** What the person's money earned, with its timing (money-weighted). */
+    yours: { value: yearly ? m.xirr : m.mwr, total: m.mwr },
+  };
+}
+
 function computeMetrics(view: PortfolioView): Metrics {
   const { dates, values, flows, unitValues } = view.series;
   const last = dates.length - 1;

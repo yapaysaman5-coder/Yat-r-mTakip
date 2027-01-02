@@ -253,69 +253,6 @@ export default function PortfolioScreen() {
             onExpand={() => router.push('/grafik')}
           />
 
-          {view.portfolio.bes ? <BesCard /> : null}
-          <AmountCurrency currency={view.currency}>
-            <BudgetCard summary={summary} />
-          </AmountCurrency>
-
-          <MarketTicker />
-
-          <Card>
-            <SectionHeader title={tr.home.allocation} style={{ marginBottom: space.md }} />
-            <AllocationBar
-              segments={[
-                {
-                  key: 'bist',
-                  label: tr.markets.bist,
-                  value: summary.allocation.bist,
-                  color: colors.market.bist,
-                },
-                {
-                  key: 'us',
-                  label: tr.markets.us,
-                  value: summary.allocation.us,
-                  color: colors.market.us,
-                },
-                {
-                  key: 'crypto',
-                  label: tr.markets.crypto,
-                  value: summary.allocation.crypto,
-                  color: colors.market.crypto,
-                },
-                {
-                  key: 'fund',
-                  label: tr.markets.fund,
-                  value: summary.allocation.fund,
-                  color: colors.market.fund,
-                },
-                {
-                  key: 'fx',
-                  label: tr.markets.fx,
-                  value: summary.allocation.fx,
-                  color: colors.market.fx,
-                },
-                {
-                  key: 'gold',
-                  label: tr.markets.gold,
-                  value: summary.allocation.gold,
-                  color: colors.market.gold,
-                },
-                {
-                  key: 'fixed',
-                  label: tr.markets.fixed,
-                  value: summary.allocation.fixed,
-                  color: colors.market.fixed,
-                },
-                {
-                  key: 'cash',
-                  label: tr.markets.cash,
-                  value: summary.cash,
-                  color: colors.market.cash,
-                },
-              ].filter((segment) => segment.value > 0)}
-            />
-          </Card>
-
           {holdings.length > 0 || filter !== 'all' ? (
             <View style={{ gap: space.md }}>
               <View
@@ -420,6 +357,69 @@ export default function PortfolioScreen() {
               </Card>
             </View>
           ) : null}
+
+          {view.portfolio.bes ? <BesCard /> : null}
+          <AmountCurrency currency={view.currency}>
+            <BudgetCard summary={summary} />
+          </AmountCurrency>
+
+          <MarketTicker />
+
+          <Card>
+            <SectionHeader title={tr.home.allocation} style={{ marginBottom: space.md }} />
+            <AllocationBar
+              segments={[
+                {
+                  key: 'bist',
+                  label: tr.markets.bist,
+                  value: summary.allocation.bist,
+                  color: colors.market.bist,
+                },
+                {
+                  key: 'us',
+                  label: tr.markets.us,
+                  value: summary.allocation.us,
+                  color: colors.market.us,
+                },
+                {
+                  key: 'crypto',
+                  label: tr.markets.crypto,
+                  value: summary.allocation.crypto,
+                  color: colors.market.crypto,
+                },
+                {
+                  key: 'fund',
+                  label: tr.markets.fund,
+                  value: summary.allocation.fund,
+                  color: colors.market.fund,
+                },
+                {
+                  key: 'fx',
+                  label: tr.markets.fx,
+                  value: summary.allocation.fx,
+                  color: colors.market.fx,
+                },
+                {
+                  key: 'gold',
+                  label: tr.markets.gold,
+                  value: summary.allocation.gold,
+                  color: colors.market.gold,
+                },
+                {
+                  key: 'fixed',
+                  label: tr.markets.fixed,
+                  value: summary.allocation.fixed,
+                  color: colors.market.fixed,
+                },
+                {
+                  key: 'cash',
+                  label: tr.markets.cash,
+                  value: summary.cash,
+                  color: colors.market.cash,
+                },
+              ].filter((segment) => segment.value > 0)}
+            />
+          </Card>
 
           {view.portfolio.kind === 'user' ? <NetWorthCard /> : null}
           <DividendNudge />

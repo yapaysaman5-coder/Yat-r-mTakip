@@ -22,6 +22,7 @@ import type { MetricKey } from '@/components/metricInfo';
 import { EmptyPortfolio } from '@/components/EmptyPortfolio';
 import { PreviewNote } from '@/components/PreviewNote';
 import {
+  scorecardReturns,
   ALL_TIME,
   MIN_RISK_DAYS,
   periodBounds,
@@ -140,6 +141,11 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
   const m = useAnalysis().metrics;
   const privacy = useSettings((s) => s.privacyMode);
   const today = pct(summary.dailyChangeRatio, 2);
+  const r = m ? scorecardReturns(m) : null;
+  const span = (total: number | null | undefined) => {
+    if (!m || !r) return 'en az 2 gün gerekir';
+    return r.yearly ? `yıllık · toplam ${pct(total ?? null)}` : `${m.days} günde toplam`;
+  };
   return (
     <Card>
       <View
@@ -165,39 +171,23 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
           onPress={() => onInfo('today', today)}
           basis="30%"
         />
+        {/* The same span for both: side by side, a total and a yearly figure mislead. */}
         <MetricTile
-          label="TWR"
-          value={pct(m?.twr ?? null)}
-          tone={tone(m?.twr ?? null)}
-          sub={
-            !m
-              ? 'en az 2 gün gerekir'
-              : m.twrAnnual !== null
-                ? `yıllık ${pct(m.twrAnnual)}`
-                : `${m.days} gün · yıllık 1 yılda`
-          }
-          onPress={() => onInfo('twr', pct(m?.twr ?? null))}
+          label="Seçim getirisi"
+          value={pct(r?.picks.value ?? null)}
+          tone={tone(r?.picks.value ?? null)}
+          sub={span(r?.picks.total)}
+          onPress={() => onInfo('twr', pct(r?.picks.value ?? null))}
           basis="30%"
         />
-        {m && !m.annualized ? (
-          <MetricTile
-            label="Getirin"
-            value={pct(m.mwr)}
-            tone={tone(m.mwr)}
-            sub="dönem · XIRR 1 yılda"
-            onPress={() => onInfo('xirr', pct(m.mwr))}
-            basis="30%"
-          />
-        ) : (
-          <MetricTile
-            label="XIRR"
-            value={pct(m?.xirr ?? null)}
-            tone={tone(m?.xirr ?? null)}
-            sub="yıllık, para akışıyla"
-            onPress={() => onInfo('xirr', pct(m?.xirr ?? null))}
-            basis="30%"
-          />
-        )}
+        <MetricTile
+          label="Senin getirin"
+          value={pct(r?.yours.value ?? null)}
+          tone={tone(r?.yours.value ?? null)}
+          sub={span(r?.yours.total)}
+          onPress={() => onInfo('xirr', pct(r?.yours.value ?? null))}
+          basis="30%"
+        />
       </View>
     </Card>
   );

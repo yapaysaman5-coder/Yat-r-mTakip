@@ -14,17 +14,18 @@ export const METRIC_INFO = {
     formula: 'Şimdiki değer − gün başı değer (gün içi işlemler ayıklanır)',
   },
   twr: {
-    title: 'TWR · Zaman ağırlıklı getiri',
-    short: 'Yatırım seçimlerinin başarısı',
-    body: 'Para yatırma ve çekmenin etkisini çıkarır; yalnızca seçtiğin varlıkların ne kadar iyi gittiğini ölçer. Fonlar ve endekslerle adil karşılaştırma bu ölçüyle yapılır.',
+    title: 'Seçim getirisi (TWR)',
+    short: 'Seçtiğin varlıklar ne kadar iyi gitti',
+    body: 'Zaman ağırlıklı getiri: para yatırma ve çekmenin etkisini çıkarır; yalnızca seçtiğin varlıkların ne kadar iyi gittiğini ölçer. Fonlar ve endekslerle adil karşılaştırma bu ölçüyle yapılır.',
     formula:
       'Para hareketleri arasındaki dönem getirileri zincirlenir:\n(1 + r₁) × (1 + r₂) × … − 1',
   },
   xirr: {
-    title: 'XIRR · Yıllık gerçek getiri',
-    short: 'Paranın giriş-çıkış zamanına göre getirin',
-    body: 'Paranın ne zaman girip çıktığını hesaba katar; cebine giren gerçek yıllık getiriyi gösterir. Yükselişten hemen önce çok para yatırdıysan XIRR, TWR’den yüksek; düşüşten önce yatırdıysan düşük çıkar. Excel’deki XIRR ile aynı sonucu verir.',
-    formula: 'Σ akış ÷ (1 + r)^(gün ÷ 365) = 0 eşitliğini sağlayan r',
+    title: 'Senin getirin (XIRR)',
+    short: 'Paranın giriş-çıkış zamanıyla birlikte',
+    body: 'Paranın ne zaman girip çıktığını hesaba katar: senin cebindeki sonucu gösterir. Yükselişten hemen önce çok para yatırdıysan seçim getirisinden yüksek; düşüşten önce yatırdıysan düşük çıkar. Bir yılı geçen geçmişte yıllık değer Excel’deki XIRR ile aynıdır.',
+    formula:
+      'Yıllık: Σ akış ÷ (1 + r)^(gün ÷ 365) = 0 eşitliğini sağlayan r\nToplam: bu oranın dönem boyunca bileşiği',
   },
   volatility: {
     title: 'Volatilite · Dalgalanma',
