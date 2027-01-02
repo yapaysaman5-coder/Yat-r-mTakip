@@ -1,3 +1,5 @@
+import { tradingDay, venueOf } from '../market/session';
+import { MarketError } from '../market/types';
 import { addDays, trDay, type Currency } from '@/domain';
 
 import { BENCHMARKS, benchmarkAssetId } from '../benchmarks';
@@ -228,7 +230,15 @@ export async function syncHistory(
       const splits: { date: string; ratio: string }[] = [];
       const dividends: { date: string; gross: string; net: null }[] = [];
       for (const [a, b] of ranges) {
-        const h = await router.history(inst, a, b);
+        let h;
+        try {
+          h = await router.history(inst, a, b);
+        } catch (e) {
+          // Nothing older to add (not listed yet): the recent days are still wanted.
+          const older = !!s?.firstDate && b < s.firstDate;
+          if (older && e instanceof MarketError && e.kind === 'not_found') continue;
+          throw e;
+        }
         source = h.source;
         for (const c of h.closes) if (c.date >= a && c.date <= b) days.push(c);
         splits.push(...h.splits);
@@ -381,23 +391,29 @@ async function storeQuotes(
   const fetchedAt = now.getTime();
   const byId = new Map(instruments.map((i) => [i.id, i]));
   await db.transaction(async (tx) => {
+    // A fallback source can answer with an older price than the one stored: keep the newer.
+    const stored = await loadQuotes(tx, [...quotes.keys()]);
+    const timeOf = (q: Quote) => Math.min(q.time || fetchedAt, fetchedAt);
+    const newer = new Map(
+      [...quotes].filter(([id, q]) => timeOf(q) >= (stored.get(id)?.time ?? 0)),
+    );
     const changed = new Map<string, string>();
     const closes: [string, string, number][] = [];
-    for (const [id, q] of quotes) {
+    for (const [id, q] of newer) {
       const inst = byId.get(id);
       if (inst) await storeInstrument(tx, inst, now.toISOString());
-      // A price is that day's close so far; never a day in the future.
-      const day = trDay(Math.min(q.time || fetchedAt, fetchedAt));
+      // A price is that trading day's close so far; never a day in the future.
+      const day = inst ? tradingDay(venueOf(inst), timeOf(q)) : trDay(timeOf(q));
       closes.push([id, day, q.price]);
       changed.set(id, day);
     }
     await upsertQuotes(
       tx,
-      [...quotes].map(([assetId, q]) => ({
+      [...newer].map(([assetId, q]) => ({
         assetId,
         price: q.price,
         prevClose: q.prevClose,
-        time: q.time || fetchedAt,
+        time: timeOf(q),
         source: q.source,
         delayMinutes: q.delayMinutes,
         endOfDay: !!q.endOfDay,

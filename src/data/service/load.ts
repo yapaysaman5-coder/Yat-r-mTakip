@@ -1,3 +1,4 @@
+import { tradingDay, venueOf } from '../market/session';
 import { trDay, type Quote } from '@/domain';
 
 import { BENCHMARKS, benchmarkAssetId } from '../benchmarks';
@@ -70,7 +71,9 @@ export async function loadPortfolioData(
     if (!latest) return null;
     if (latest.date !== today) return { now: latest.close, prev: latest.close };
     const q = live.get(id);
-    if (q && q.prevClose !== null && trDay(q.time) === today) {
+    const asset = assets.get(id);
+    const venue = asset ? venueOf({ id, market: asset.market }) : 'FX';
+    if (q && q.prevClose !== null && tradingDay(venue, q.time) === today) {
       return { now: latest.close, prev: q.prevClose };
     }
     return { now: latest.close, prev: (list.length > 1 ? list[list.length - 2] : latest).close };

@@ -6,7 +6,13 @@ import { usesMockPrices } from '@/data/market';
 import { createHttp } from '@/data/market/http';
 import type { NewsItem, NewsSourceId } from '@/data/news/types';
 import { loadNews, markAllNewsRead, markNewsRead } from '@/data/repo/news';
-import { heldNewsAssets, newsAssets, scanNews, watchedNewsAssets } from '@/data/service/news';
+import {
+  heldNewsAssets,
+  newsAssets,
+  scanFailed,
+  scanNews,
+  watchedNewsAssets,
+} from '@/data/service/news';
 import { kvStorage } from '@/lib/storage';
 
 import { useMarketStore } from './market';
@@ -48,6 +54,8 @@ let started = false;
 let busy = false;
 /** A forced scan asked for while one ran: run again after it. */
 let again = false;
+/** New holdings or watched instruments: the next scan looks back the whole week for them. */
+let lookBack = false;
 /** The held assets at the last reload: a new one is looked for at once. */
 let heldKey: string | null = null;
 
@@ -135,18 +143,25 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
     if (!force && last && Date.now() - last < NEWS_SCAN_MS) return;
     busy = true;
     set({ scanning: true });
+    const whole = lookBack;
+    lookBack = false;
     try {
       const report = await scanNews(await getDatabase(), createHttp(fetch, 20_000), {
         disabled: new Set(settings.newsDisabled),
-        lastScan: last,
+        lastScan: whole ? null : last,
       });
-      const at = Date.now();
-      try {
-        kvStorage.setItem(LAST_SCAN_KEY, String(at));
-      } catch {
-        // Scanned again on the next start.
+      if (scanFailed(report)) {
+        lookBack ||= whole;
+        set({ failed: report.failed });
+      } else {
+        const at = Date.now();
+        try {
+          kvStorage.setItem(LAST_SCAN_KEY, String(at));
+        } catch {
+          // Scanned again on the next start.
+        }
+        set({ lastScan: at, failed: report.failed });
       }
-      set({ lastScan: at, failed: report.failed });
       await get().reload();
     } catch (e) {
       console.warn('news scan failed', e);
@@ -186,22 +201,23 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
       if (next === 'active') void get().scan();
     });
     // A new holding: look for its news now rather than at the next scan.
+    const scanForNew = (changed: boolean) => {
+      if (!changed) return undefined;
+      lookBack = true;
+      return get().scan(true);
+    };
     const keyOf = (s: ReturnType<typeof usePortfolioStore.getState>) =>
       `${s.portfolios.length}:${s.view?.data.txns.length}`;
     usePortfolioStore.subscribe((now, before) => {
       if (keyOf(now) !== keyOf(before)) {
-        void get()
-          .reload()
-          .then((changed) => (changed ? get().scan(true) : undefined));
+        void get().reload().then(scanForNew);
       }
     });
     // A newly watched instrument too.
     useMarketStore.subscribe((now, before) => {
       const ids = (s: typeof now) => s.watchlist.map((w) => w.instrument.id).join(',');
       if (ids(now) !== ids(before)) {
-        void get()
-          .reload()
-          .then((changed) => (changed ? get().scan(true) : undefined));
+        void get().reload().then(scanForNew);
       }
     });
     // Turning routine filings on or off changes the list; turning news on reads the sources.

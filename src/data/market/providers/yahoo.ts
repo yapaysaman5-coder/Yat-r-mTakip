@@ -9,6 +9,7 @@ import {
   type MarketSource,
   type SourceHistory,
   type SourceQuote,
+  type SourceQuotes,
 } from '../types';
 
 /**
@@ -163,7 +164,7 @@ export const yahoo: MarketSource = {
   id: 'yahoo',
 
   async quotes(refs, http) {
-    const out = new Map<string, SourceQuote>();
+    const out: SourceQuotes = new Map<string, SourceQuote>();
     const queue = [...refs];
     const errors: unknown[] = [];
     const worker = async () => {
@@ -176,6 +177,10 @@ export const yahoo: MarketSource = {
           out.set(ref, parseChartQuote(text, ref));
         } catch (e) {
           errors.push(e);
+          if (e instanceof MarketError && e.status === 429) {
+            out.throttled = e;
+            queue.length = 0;
+          }
         }
       }
     };

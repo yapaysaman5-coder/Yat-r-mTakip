@@ -36,6 +36,8 @@ interface Health {
   failures: number;
   restUntil: number;
   lastError?: string;
+  /** The last error was a lost connection, not an answer from the source. */
+  offline?: boolean;
 }
 
 const REST_MS = 30_000;
@@ -69,6 +71,14 @@ export class MarketRouter {
     return !h || h.restUntil <= this.now();
   }
 
+  /**
+   * The person asked for fresh prices: sources resting because the phone was offline are asked
+   * again at once. A source that refused (rate limit, error) keeps resting.
+   */
+  wake() {
+    for (const [id, h] of this.health) if (h.offline) this.health.delete(id);
+  }
+
   private ok(id: SourceId) {
     this.health.delete(id);
   }
@@ -78,6 +88,8 @@ export class MarketRouter {
     h.failures += 1;
     h.restUntil = this.now() + Math.min(MAX_REST_MS, REST_MS * 2 ** (h.failures - 1));
     h.lastError = error instanceof Error ? error.message : String(error);
+    h.offline =
+      error instanceof MarketError && (error.kind === 'network' || error.kind === 'timeout');
     this.health.set(id, h);
   }
 
@@ -123,7 +135,8 @@ export class MarketRouter {
               items.map((x) => x.ref.ref),
               this.http,
             );
-            this.ok(sourceId);
+            if (got.throttled) this.fail(sourceId, got.throttled);
+            else this.ok(sourceId);
             for (const { inst, ref } of items) {
               const q = got.get(ref.ref);
               if (q) quotes.set(inst.id, { ...derive(q, ref, quotes), source: sourceId });

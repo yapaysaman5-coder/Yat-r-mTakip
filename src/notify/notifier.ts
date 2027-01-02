@@ -16,7 +16,7 @@ import {
   type NotifyPrefs,
 } from '@/data/service/alerts';
 import { refreshQuotes } from '@/data/service/market';
-import { scanNews } from '@/data/service/news';
+import { scanFailed, scanNews } from '@/data/service/news';
 import { currentEngine } from '@/state/portfolio';
 import { amountsArePrivate, useSettings } from '@/state/settings';
 import { updateWidgets } from '@/widget/sync';
@@ -35,6 +35,9 @@ const native = Platform.OS !== 'web';
 /** KAP is read in the background at most this often, and only in the day (07:00–23:00). */
 const KAP_SCAN_MS = 30 * 60_000;
 const KAP_SCAN_KEY = 'kap_scan';
+/** The last KAP scan that reached the source: the next one reads from that day on. */
+const KAP_READ_KEY = 'kap_read';
+const LAST_CHECK_KEY = 'last_check';
 const NOT_KAP: NewsSourceId[] = [
   'bloomberght',
   'aa',
@@ -142,9 +145,12 @@ async function check({ fetch: fetchPrices }: { fetch: boolean }): Promise<void> 
     if (hour >= 7 && hour < 23 && now - last >= KAP_SCAN_MS) {
       await setNotifyState(db, KAP_SCAN_KEY, String(now));
       const disabled = new Set<NewsSourceId>([...NOT_KAP, ...useSettings.getState().newsDisabled]);
-      await scanNews(db, createHttp(fetch, 20_000), { disabled, lastScan: last || null }).catch(
-        () => undefined,
-      );
+      const read = Number((await getNotifyState(db, KAP_READ_KEY)) ?? 0);
+      const report = await scanNews(db, createHttp(fetch, 20_000), {
+        disabled,
+        lastScan: read || null,
+      }).catch(() => null);
+      if (report && !scanFailed(report)) await setNotifyState(db, KAP_READ_KEY, String(now));
     }
   }
   const router = getMarketRouter();
@@ -157,6 +163,7 @@ async function check({ fetch: fetchPrices }: { fetch: boolean }): Promise<void> 
         }
       : undefined,
     send: sendNote,
+    canNotify: (await notificationPermission()) === 'granted',
   });
 }
 
@@ -165,6 +172,7 @@ if (native) {
   TaskManager.defineTask(CHECK_TASK, async () => {
     try {
       await runChecks({ fetch: true });
+      await setNotifyState(await getDatabase(), LAST_CHECK_KEY, String(Date.now()));
       // The check fetched fresh prices: the home screen widgets may as well show them.
       await updateWidgets();
       return BackgroundTask.BackgroundTaskResult.Success;
@@ -173,6 +181,13 @@ if (native) {
       return BackgroundTask.BackgroundTaskResult.Failed;
     }
   });
+}
+
+/** When Android last ran the check with the app closed (null: not yet). */
+export async function lastBackgroundCheck(): Promise<number | null> {
+  if (!native) return null;
+  const v = Number(await getNotifyState(await getDatabase(), LAST_CHECK_KEY));
+  return Number.isFinite(v) && v > 0 ? v : null;
 }
 
 /** Registers the background check while something is switched on; removes it otherwise. */

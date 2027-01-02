@@ -106,11 +106,14 @@ export const BAR_MS: Record<BarSpan, number> = {
   four: 4 * 60 * 60_000,
 };
 
+/** Prices by ref. `throttled`: the source answered some and refused to be asked for more. */
+export type SourceQuotes = Map<string, SourceQuote> & { throttled?: MarketError };
+
 /** One source's adapter. `ref` is the instrument's code at that source (THYAO.IS, BTCUSDT…). */
 export interface MarketSource {
   id: SourceId;
   /** Several instruments in as few requests as possible; missing ones are left out. */
-  quotes(refs: readonly string[], http: Http): Promise<Map<string, SourceQuote>>;
+  quotes(refs: readonly string[], http: Http): Promise<SourceQuotes>;
   /** Daily closes for [from, to] (Istanbul days, inclusive). */
   history(ref: string, from: string, to: string, http: Http): Promise<SourceHistory>;
   /**

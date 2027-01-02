@@ -6,7 +6,12 @@ import { Linking, View } from 'react-native';
 import { alertSub, alertText, ensurePermission } from '@/components/alerts/AlertSheet';
 import type { Alert } from '@/data/repo/alerts';
 import { instrumentFor } from '@/data/market/instruments';
-import { notificationPermission, sendNote, type PermissionState } from '@/notify/notifier';
+import {
+  lastBackgroundCheck,
+  notificationPermission,
+  sendNote,
+  type PermissionState,
+} from '@/notify/notifier';
 import { useAlerts } from '@/state/alerts';
 import { usePortfolioStore } from '@/state/portfolio';
 import { useSettings } from '@/state/settings';
@@ -27,7 +32,7 @@ import {
   toast,
   Toggle,
 } from '@/ui';
-import { formatNumber, parseNumberInput, type CurrencyCode } from '@/utils/format';
+import { formatDateTime, formatNumber, parseNumberInput, type CurrencyCode } from '@/utils/format';
 
 /** The day's summary: after BIST's close, or later in the evening. */
 const SUMMARY_TIMES = [18 * 60 + 15, 18 * 60 + 45, 20 * 60, 22 * 60] as const;
@@ -48,9 +53,13 @@ export default function NotificationsScreen() {
   const [permission, setPermission] = useState<PermissionState | null>(null);
   const [pct, setPct] = useState('3');
   const [dir, setDir] = useState<Alert['direction']>('both');
+  const [checked, setChecked] = useState<number | null>(null);
 
   useEffect(() => {
     void notificationPermission().then(setPermission);
+    void lastBackgroundCheck()
+      .then(setChecked)
+      .catch(() => undefined);
   }, []);
 
   const ask = async () => {
@@ -95,6 +104,14 @@ export default function NotificationsScreen() {
             />
           ) : null}
         </Card>
+      ) : null}
+
+      {permission === 'granted' ? (
+        <Text variant="footnote" tone="secondary" style={{ paddingHorizontal: space.xs }}>
+          Uygulama kapalıyken son kontrol: {checked ? formatDateTime(checked) : 'henüz çalışmadı'}.
+          Telefon pil tasarrufu için kontrolü geciktirebilir; gecikiyorsa Ayarlar › Uygulamalar ›
+          Yatırım Takip › Pil bölümünden kısıtlamayı kaldır.
+        </Text>
       ) : null}
 
       <View style={{ gap: space.sm }}>

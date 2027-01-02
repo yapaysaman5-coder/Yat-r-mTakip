@@ -7,7 +7,8 @@ import { trDay } from './order';
  *   (`up`: at or above, `down`: at or below).
  * - A day's move fires when the change from the previous close reaches the threshold in the
  *   chosen direction. Only a price from today counts: a closed market's last move is not news.
- * - Every alarm fires at most once a day; a one-time alarm is switched off when it fires.
+ * - Every alarm fires at most once a trading day (a closed market's last price is the same
+ *   day's); a one-time alarm is switched off when it fires.
  */
 export interface AlarmRule {
   id: string;
@@ -28,6 +29,9 @@ export interface AlarmPrice {
   prevClose: number | null;
   /** When the price was set (epoch ms). */
   time: number;
+  /** The trading day the price belongs to, and its market's day now (default: Türkiye's). */
+  day?: string;
+  today?: string;
 }
 
 export interface FiredAlarm {
@@ -37,6 +41,8 @@ export interface FiredAlarm {
   change: number | null;
   /** A one-time alarm: switch it off. */
   off: boolean;
+  /** The day it counts for (it does not fire again on it). */
+  day: string;
 }
 
 /** The side a new price alarm watches: the level above the price is reached going up. */
@@ -65,25 +71,31 @@ export function firedAlarms(
   const today = trDay(now);
   const out: FiredAlarm[] = [];
   for (const r of rules) {
-    if (!r.enabled || r.firedDay === today || !(r.value > 0)) continue;
+    if (!r.enabled || !(r.value > 0)) continue;
     if (r.kind === 'portfolio') {
+      if (r.firedDay === today) continue;
       const change = portfolioChange.get(r.target);
       if (change === undefined || !moveHits(change, r.direction, r.value)) continue;
-      out.push({ id: r.id, price: null, change, off: !r.repeat });
+      out.push({ id: r.id, price: null, change, off: !r.repeat, day: today });
       continue;
     }
     const p = prices.get(r.target);
     if (!p || !(p.price > 0)) continue;
+    const priceDay = p.day ?? trDay(p.time);
+    if (r.firedDay === priceDay) continue;
     if (r.kind === 'price') {
       const hit = r.direction === 'down' ? p.price <= r.value : p.price >= r.value;
-      if (hit) out.push({ id: r.id, price: p.price, change: dayChange(p), off: !r.repeat });
+      if (hit) {
+        const change = dayChange(p);
+        out.push({ id: r.id, price: p.price, change, off: !r.repeat, day: priceDay });
+      }
       continue;
     }
     // A move: today's price only.
-    if (trDay(p.time) !== today) continue;
+    if (priceDay !== (p.today ?? today)) continue;
     const change = dayChange(p);
     if (change === null || !moveHits(change, r.direction, r.value)) continue;
-    out.push({ id: r.id, price: p.price, change, off: !r.repeat });
+    out.push({ id: r.id, price: p.price, change, off: !r.repeat, day: priceDay });
   }
   return out;
 }

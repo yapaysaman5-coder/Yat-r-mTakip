@@ -87,7 +87,12 @@ export interface NewsScanReport {
   failed: { source: NewsSourceId; error: string }[];
   /** Holdings and watched instruments looked for. */
   held: number;
+  /** Sources asked. */
+  sources: number;
 }
+
+/** Nothing could be read (offline): the scan does not count, it is tried again soon. */
+export const scanFailed = (r: NewsScanReport) => r.sources > 0 && r.failed.length === r.sources;
 
 export async function scanNews(
   db: SqlExecutor,
@@ -96,7 +101,7 @@ export async function scanNews(
 ): Promise<NewsScanReport> {
   const now = opts.now ?? Date.now();
   const assets = await newsAssets(db);
-  if (assets.length === 0) return { added: [], failed: [], held: 0 };
+  if (assets.length === 0) return { added: [], failed: [], held: 0, sources: 0 };
   const on = (s: NewsSourceId) => !opts.disabled?.has(s);
   const markets = new Set(assets.map((a) => a.market.toUpperCase()));
 
@@ -173,7 +178,7 @@ export async function scanNews(
   const folded = await foldIntoStored(db, fresh, now);
   const added = await upsertNews(db, folded, now);
   await pruneNews(db, keepFrom);
-  return { added, failed, held: assets.length };
+  return { added, failed, held: assets.length, sources: jobs.length };
 }
 
 /** A story another feed already ran in an earlier scan joins that item instead of repeating. */

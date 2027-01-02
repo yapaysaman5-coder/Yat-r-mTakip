@@ -1,13 +1,27 @@
+import { tradingDay, venueOf } from '../market/session';
 import { firedAlarms, summaryDue, type AlarmPrice, type AlarmRule } from '@/domain/alerts';
 import { trDay } from '@/domain/order';
-import { formatMoney, formatPercent, formatPrice, type CurrencyCode } from '@/utils/format';
+import {
+  formatMoney,
+  formatPercent,
+  formatPrice,
+  type CurrencyCode,
+  formatNumber,
+} from '@/utils/format';
 
 import type { SqlDriver } from '../db/driver';
 import type { EngineOptions } from '../engine';
 import { instrumentFor, type Instrument } from '../market/instruments';
 import { getAssets } from '../repo/assets';
-import { getNotifyState, loadAlerts, markFired, setNotifyState, type Alert } from '../repo/alerts';
-import { loadQuotes } from '../repo/market';
+import {
+  getNotifyState,
+  loadAlerts,
+  markFired,
+  setNotifyState,
+  type Alert,
+  saveAlert,
+} from '../repo/alerts';
+import { loadQuotes, loadSplits } from '../repo/market';
 import { getPortfolio, listPortfolios } from '../repo/portfolios';
 import { buildPortfolioView, type PortfolioView } from '../view/portfolioView';
 import { loadPortfolioData } from './load';
@@ -50,6 +64,8 @@ export interface CheckDeps {
   /** Fetches fresh quotes for these instruments (background); absent: stored prices only. */
   refresh?: (instruments: Instrument[]) => Promise<void>;
   send: (note: Note) => Promise<void>;
+  /** False when the phone does not let the app notify: nothing is marked as told. */
+  canNotify?: boolean;
 }
 
 export interface CheckReport {
@@ -112,6 +128,9 @@ export async function checkNotifications(
     if (instruments.length) await deps.refresh(instruments).catch(() => undefined);
   }
 
+  // Without the permission a note would be lost: the alarms stay for when it is given.
+  if (deps.canNotify === false) return { fired: [], notes: 0 };
+
   const views = new Map<string, PortfolioView>();
   for (const pid of portfolioIds) {
     const v = await loadView(pid);
@@ -125,10 +144,41 @@ export async function checkNotifications(
   };
 
   // ── Alarms ──
+  // A split changes the price's scale: the level set before it moves with it.
+  const splits = await loadSplits(db, assetIds);
+  for (const a of alerts) {
+    if (a.kind !== 'price' || !a.assetId) continue;
+    const since = trDay(a.createdAt);
+    const ratio = splits
+      .filter((x) => x.assetId === a.assetId && x.date > since && x.date <= today)
+      .reduce((r, x) => r * (Number(x.ratio) > 0 ? Number(x.ratio) : 1), 1);
+    if (ratio === 1) continue;
+    const before = a.value;
+    a.value = Number((before / ratio).toPrecision(8));
+    a.createdAt = now;
+    await saveAlert(db, a);
+    const symbol = symbolOf(a.assetId);
+    await send({
+      id: `split-${a.id}`,
+      channel: 'alarm',
+      title: `${symbol} bölündü: alarm seviyesi güncellendi`,
+      body: `Seviye ${formatNumber(before)} → ${formatNumber(a.value)}`,
+      url: `/varlik/${encodeURIComponent(a.assetId)}`,
+    });
+  }
+
   const quotes = await loadQuotes(db, assetIds);
   const prices = new Map<string, AlarmPrice>();
-  for (const [id, q] of quotes)
-    prices.set(id, { price: q.price, prevClose: q.prevClose, time: q.time });
+  for (const [id, q] of quotes) {
+    const venue = venueOf(instrumentFor(id) ?? { id, market: 'FX' });
+    prices.set(id, {
+      price: q.price,
+      prevClose: q.prevClose,
+      time: q.time,
+      day: tradingDay(venue, q.time),
+      today: tradingDay(venue, now),
+    });
+  }
   const portfolioChange = new Map<string, number>();
   for (const [id, v] of views) {
     if (v.summary.dailyChangeRatio !== null && v.holdings.some((h) => h.quantity > 0))
@@ -194,7 +244,7 @@ export async function checkNotifications(
     }
     await markFired(
       db,
-      fired.map((f) => ({ id: f.id, at: now, day: today, off: f.off })),
+      fired.map((f) => ({ id: f.id, at: now, day: f.day, off: f.off })),
     );
   }
 

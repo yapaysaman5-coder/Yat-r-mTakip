@@ -32,7 +32,7 @@ describe('alarm rules', () => {
     expect(sideOf(320, 300)).toBe('up');
     expect(sideOf(280, 300)).toBe('down');
     expect(firedAlarms([rule({ value: 300 })], prices, new Map(), NOW)).toEqual([
-      { id: 'a', price: 310, change: 310 / 290 - 1, off: true },
+      { id: 'a', price: 310, change: 310 / 290 - 1, off: true, day: '2026-11-09' },
     ]);
     expect(firedAlarms([rule({ value: 320 })], prices, new Map(), NOW)).toEqual([]);
     expect(firedAlarms([rule({ value: 320, direction: 'down' })], prices, new Map(), NOW)).toEqual([
@@ -63,7 +63,7 @@ describe('alarm rules', () => {
     const p = rule({ kind: 'portfolio', target: 'main', value: 0.03, direction: 'down' });
     const change = new Map([['main', -0.035]]);
     expect(firedAlarms([p], prices, change, NOW)).toEqual([
-      { id: 'a', price: null, change: -0.035, off: true },
+      { id: 'a', price: null, change: -0.035, off: true, day: '2026-11-09' },
     ]);
     expect(firedAlarms([{ ...p, firedDay: '2026-11-09' }], prices, change, NOW)).toEqual([]);
     expect(firedAlarms([{ ...p, firedDay: '2026-11-08' }], prices, change, NOW)).toHaveLength(1);

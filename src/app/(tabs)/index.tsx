@@ -12,10 +12,12 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { feedStatus } from '@/data/market/session';
+import { instrumentFor } from '@/data/market/instruments';
 import { EmptyPortfolio } from '@/components/EmptyPortfolio';
 import { ConfirmHoldingDelete, HoldingMenu, useHoldingActions } from '@/components/HoldingMenu';
 import { HoldingRow } from '@/components/HoldingRow';
@@ -95,7 +97,20 @@ export default function PortfolioScreen() {
   const { summary } = view;
   const online = useMarketStore((s) => s.online);
   const mockPrices = useMarketStore((s) => s.mock);
-  const heroStatus = view.isDemo || mockPrices ? 'sample' : online === false ? 'offline' : 'live';
+  // The markets' opening hours are looked at again every minute.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const feed = feedStatus(
+    view.holdings.flatMap((h) => {
+      const i = h.quantity > 0 ? instrumentFor(h.assetId) : null;
+      return i ? [i] : [];
+    }),
+    now,
+  );
+  const heroStatus = view.isDemo || mockPrices ? 'sample' : online === false ? 'offline' : feed;
   const [compact, setCompact] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const refreshMarket = useMarketStore((s) => s.refreshNow);

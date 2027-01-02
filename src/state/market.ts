@@ -132,6 +132,8 @@ let dividendsBusy = false;
 let lastReload = 0;
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
 const lastFetched = new Map<string, number>();
+/** Instruments whose last request gave no price (asked again soon, not at the next session). */
+const failedAt = new Map<string, number>();
 let stream: PriceStream | null = null;
 let streamIds = new Map<string, string>(); // Binance pair → instrument id
 const streamed = new Map<string, { price: number; time: number }>();
@@ -280,12 +282,16 @@ async function tick(force = false) {
     });
     // Coins on an open socket only need an occasional poll (the day's reference price).
     const onSocket = new Set(stream?.state === 'open' ? streamIds.values() : []);
-    const due = (force ? live : dueInstruments(live, lastFetched, now)).filter(
+    const due = (force ? live : dueInstruments(live, lastFetched, now, failedAt)).filter(
       (i) => force || !onSocket.has(i.id) || now - (lastFetched.get(i.id) ?? 0) >= STREAM_POLL_MS,
     );
     if (due.length) {
       const r = await refreshQuotes(db, router, due, { now: new Date(now) });
-      for (const i of due) lastFetched.set(i.id, now);
+      for (const i of due) {
+        lastFetched.set(i.id, now);
+        if (r.quotes.has(i.id)) failedAt.delete(i.id);
+        else failedAt.set(i.id, now);
+      }
       changed ||= r.quotes.size > 0;
       set({
         online: r.quotes.size > 0 ? true : r.offline ? false : useMarketStore.getState().online,
@@ -359,6 +365,8 @@ export const useMarketStore = create<MarketState>()((set) => ({
   refreshNow: async () => {
     lastSyncAt = 0;
     lastFetched.clear();
+    failedAt.clear();
+    getMarketRouter().wake();
     await tick(true);
   },
 

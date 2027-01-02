@@ -21,6 +21,8 @@ const BASE =
 const CARRIER = 'THYAO';
 /** The carrier's first year with rows (BIST 100 and USD/TRY from January 1997 on). */
 const CARRIER_FROM = '1997-01-01';
+/** The server often takes longer than the usual timeout to answer. */
+const TIMEOUT_MS = 30_000;
 /** Years asked at once (the server takes ~16 s to answer each; kept gentle). */
 const AT_ONCE = 3;
 
@@ -139,6 +141,7 @@ export const isyatirim: MarketSource = {
             parseHisseTekil(
               await http(
                 `${BASE}?hisse=${encodeURIComponent(code)}&startdate=${dmy(a)}&enddate=${dmy(b)}`,
+                { timeoutMs: TIMEOUT_MS },
               ),
               ref,
             ),

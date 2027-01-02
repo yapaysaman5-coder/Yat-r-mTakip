@@ -1,5 +1,6 @@
 import type { CandlePeriod } from '@/chart/core/candles';
 import type { Market } from '@/domain';
+import { trDay } from '@/domain/order';
 
 import type { Instrument } from './instruments';
 
@@ -100,6 +101,29 @@ function exchange(
     if (opensAt > t) return { open: false, opensAt };
   }
   return { open: false };
+}
+
+/**
+ * The trading day a price belongs to: New York's date on the US exchanges (their winter close
+ * is already the next day in Türkiye), Türkiye's elsewhere.
+ */
+export function tradingDay(venue: Venue, t: number): string {
+  return venue === 'NYSE' ? local(t, newYorkOffsetHours(t)).day : trDay(t);
+}
+
+/**
+ * What the status dot may claim for these holdings: live only while one of their markets with
+ * current prices is open; Borsa İstanbul (15 minutes late) and fund prices are delayed.
+ */
+export function feedStatus(
+  instruments: readonly Pick<Instrument, 'id' | 'market'>[],
+  t: number,
+): 'live' | 'delayed' | 'closed' {
+  const venues = instruments.map(venueOf);
+  const open = venues.filter((v) => v !== 'TEFAS' && sessionAt(v, t).open);
+  if (open.some((v) => v !== 'BIST')) return 'live';
+  if (open.length) return 'delayed';
+  return venues.length && venues.every((v) => v === 'TEFAS') ? 'delayed' : 'closed';
 }
 
 export function sessionAt(venue: Venue, t: number): SessionInfo {
@@ -243,6 +267,9 @@ export function refreshInterval(venue: Venue, open: boolean): number | null {
   }
 }
 
+/** A failed request is tried again after this long at the latest. */
+const FAILED_RETRY_MS = 5 * MIN;
+
 /**
  * Which instruments to ask for now: those never fetched, and those whose interval has passed
  * for their market's current state. A closed BIST is still asked once after it closes, to
@@ -252,6 +279,8 @@ export function dueInstruments(
   instruments: readonly Instrument[],
   lastFetched: ReadonlyMap<string, number>,
   t: number,
+  /** Instruments whose last request gave no price, with when it was made. */
+  failed?: ReadonlyMap<string, number>,
 ): Instrument[] {
   return instruments.filter((inst) => {
     const last = lastFetched.get(inst.id);
@@ -259,6 +288,10 @@ export function dueInstruments(
     const venue = venueOf(inst);
     const s = sessionAt(venue, t);
     const interval = refreshInterval(venue, s.open);
+    const failedAt = failed?.get(inst.id);
+    if (failedAt !== undefined) {
+      return t - failedAt >= Math.min(interval ?? FAILED_RETRY_MS, FAILED_RETRY_MS);
+    }
     if (interval !== null) return t - last >= interval;
     // Closed BIST: one more look 20 minutes after the close (15-minute delayed data).
     const closedSince = sessionAt(venue, last).open ? last : null;

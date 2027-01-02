@@ -119,6 +119,8 @@ export const useAlerts = create<AlertsState>((set, get) => {
         direction: sideOf(level, price),
         enabled: true,
         firedDay: null,
+        // The level is of today's price scale (an earlier split no longer applies to it).
+        createdAt: Date.now(),
       });
     },
 
@@ -132,7 +134,12 @@ export const useAlerts = create<AlertsState>((set, get) => {
       started = true;
       void get().reload();
       const tick = () => {
-        if (AppState.currentState === 'active') void runChecks({ fetch: false }).catch(() => {});
+        if (AppState.currentState !== 'active') return;
+        // A check (here or in the background) may have switched alarms off: show them as they are.
+        void runChecks({ fetch: false })
+          .catch(() => {})
+          .then(() => get().reload())
+          .catch(() => {});
       };
       setInterval(tick, FOREGROUND_MS);
       AppState.addEventListener('change', (s) => {

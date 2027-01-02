@@ -550,7 +550,12 @@ describe('the news scan', () => {
     await migrate(db);
     await db.run('DELETE FROM watchlist');
     const http = fakeHttp([]);
-    expect(await scanNews(db, http, { now })).toEqual({ added: [], failed: [], held: 0 });
+    expect(await scanNews(db, http, { now })).toEqual({
+      added: [],
+      failed: [],
+      held: 0,
+      sources: 0,
+    });
     expect(http.calls).toEqual([]);
   });
 
