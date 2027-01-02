@@ -70,12 +70,16 @@ npm run test:live  # Piyasa kaynaklarını gerçek isteklerle dener (internet ge
 **APK'yı GitHub'dan indirin (bilgisayar gerekmez):**
 
 1. Telefonda şu sayfayı açın: <https://github.com/yapaysaman5-coder/Yat-r-mTakip/releases/tag/android-latest>
-2. `YatirimTakip-<numara>.apk` dosyasına dokunup indirin (≈ 40 MB). Numara her derlemede artar; güncel dosya hep bu sayfadadır.
+2. `YatirimTakip-<numara>.apk` dosyasına dokunup indirin (≈ 65 MB). Numara her derlemede artar; güncel dosya hep bu sayfadadır.
 3. İndirilen dosyayı açın. Android "bilinmeyen uygulamaları yükle" izni isterse tarayıcınıza izin verin, sonra **Yükle**'ye dokunun.
-4. Yeni bir sürüm çıktığında aynı sayfadan indirip kurun. Eski sürümün üzerine güncelleme olarak kurulur.
+4. Yeni bir sürüm çıktığında aynı sayfadan indirip kurun. Eski sürümün üzerine güncelleme olarak kurulur (imza anahtarı değişirse bir kereliğine yedek alıp yeniden kurmak gerekir; sürüm sayfasında yazar).
 
-APK 64-bit ARM (arm64) telefonlar içindir, son yıllardaki tüm Android telefonlar böyledir. İmza şimdilik
-kişisel kurulum için yeterli olan geliştirme anahtarıyla yapılır. Play Store için ayrı imza Faz 11'de eklenecek.
+APK 64-bit ARM (arm64) telefonlar içindir, son yıllardaki tüm Android telefonlar böyledir.
+
+**İmza:** depoda `ANDROID_KEYSTORE_BASE64` (PKCS12 anahtar dosyası, base64) ve `ANDROID_KEYSTORE_PASSWORD`
+Actions gizli değerleri varsa APK bu anahtarla imzalanır; yoksa herkese açık geliştirme anahtarı
+kullanılır. Anahtar ve parola depoya yazılmaz. Anahtar kaybolursa güncelleme kurulamaz, yeniden kurulum
+gerekir.
 
 APK, uygulama kodu her değiştiğinde GitHub Actions ile otomatik derlenir (`.github/workflows/android-apk.yml`).
 

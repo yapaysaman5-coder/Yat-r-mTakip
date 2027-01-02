@@ -819,7 +819,7 @@ kitabı, paylaşılan metinler ve sayfalar okunur; metin dosyası: kodlama ve ay
 Özellikler:
 
 - `versionCode` derleme numarasından gelir, böylece yeni APK eskisinin üzerine güncelleme olarak kurulur.
-- İmza şimdilik şablonun sabit hata ayıklama anahtarıyla yapılır. Kişisel kurulum için yeterlidir. Play Store için gizli anahtarla imzalama Faz 11'de eklenecek.
+- İmza: `ANDROID_KEYSTORE_BASE64` ve `ANDROID_KEYSTORE_PASSWORD` Actions gizli değerleri varsa APK projenin kendi anahtarıyla `apksigner` ile yeniden imzalanır; yoksa şablonun herkese açık hata ayıklama anahtarı kalır.
 
 **Diğer seçenekler:**
 
