@@ -185,6 +185,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, scroll }: S
               </GestureDetector>
               <ScrollView
                 style={{ flexGrow: 0, flexShrink: 1 }}
+                keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
                 {children}

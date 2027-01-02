@@ -360,3 +360,6 @@ export function parseNumberInput(input: string): number {
   const v = parseDecimalInput(input);
   return v === null ? NaN : Number(v);
 }
+
+/** A figure for a screen reader: a masked one is said to be hidden, not read as dots. */
+export const spoken = (text: string): string => (text.includes(MASK) ? 'tutar gizli' : text);

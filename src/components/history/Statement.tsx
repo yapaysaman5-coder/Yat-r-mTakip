@@ -88,7 +88,7 @@ export function Statement() {
                         </Text>
                       ) : null}
                     </View>
-                    <Text variant="caption" tone="secondary" numberOfLines={1}>
+                    <Text variant="caption" tone="secondary" numberOfLines={2}>
                       {flowLine(m, formatMoney)}
                     </Text>
                   </View>

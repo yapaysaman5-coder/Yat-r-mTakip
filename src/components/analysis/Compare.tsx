@@ -203,7 +203,8 @@ export function CompareSearchSheet({
       visible={visible}
       onClose={onClose}
       title="Karşılaştırmaya ekle"
-      subtitle="Hisse, coin, fon, döviz: aynı parayla ne olurdu?">
+      subtitle="Hisse, coin, fon, döviz: aynı parayla ne olurdu?"
+      scroll>
       <View style={{ gap: space.md }}>
         {ids.length ? (
           <View style={{ gap: space.xs }}>

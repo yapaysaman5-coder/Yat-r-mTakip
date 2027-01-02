@@ -40,3 +40,14 @@ export function contrast(fg: string, bg: string, base = bg): number {
   const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
   return (hi + 0.05) / (lo + 0.05);
 }
+
+/** `fg` at `opacity` over an opaque background, as one opaque colour. */
+export function tint(fg: string, bg: string, opacity: number): string {
+  const [r, g, b] = parse(fg);
+  return `rgb(${blend(`rgba(${r}, ${g}, ${b}, ${opacity})`, bg).join(',')})`;
+}
+
+/** White or black, whichever reads better on a filled colour (one of them always reaches AA). */
+export function inkOn(fill: string): '#FFFFFF' | '#000000' {
+  return contrast('#FFFFFF', fill) >= contrast('#000000', fill) ? '#FFFFFF' : '#000000';
+}

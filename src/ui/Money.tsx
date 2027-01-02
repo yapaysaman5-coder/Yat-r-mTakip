@@ -51,6 +51,10 @@ export function Money({
       variant={variant}
       tone={autoTone ?? tone}
       accessibilityLabel={hidden ? 'Gizli tutar' : text}
+      // One number: it shrinks to fit rather than breaking in the middle.
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.65}
       {...rest}>
       {text}
     </Text>

@@ -12,11 +12,12 @@ import type { Holding } from '@/data/view/portfolioView';
 import { SwipeableRow } from '@/components/SwipeableRow';
 import { haptics } from '@/lib/haptics';
 import { useSettings } from '@/state/settings';
+import { inkOn } from '@/theme/contrast';
 import { useColors } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { AssetAvatar, ChangeBadge, Money, PressableScale, Sparkline, Text } from '@/ui';
 import { ROW_BLEED, ROW_INSET, ROW_RADIUS } from '@/ui/press';
-import { formatNumber, formatPrice } from '@/utils/format';
+import { formatNumber, formatPercent, formatPrice, spoken } from '@/utils/format';
 import { useAmounts } from '@/ui/useAmounts';
 
 export interface HoldingActions {
@@ -71,7 +72,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
           currency: holding.exposure,
           decimals: Number.isInteger(holding.quantity) ? 0 : 2,
         })
-      : `${formatQuantity(holding.quantity, 6)}${unit}`;
+      : `${formatQuantity(holding.quantity, 6)}${unit.replace(' ', '\u00a0')}`;
   // A deposit reads as its principal; a bill or bond as nominal at its price per 100.
   const fixed = holding.market === 'fixed';
   const subtitle = !fixed
@@ -110,7 +111,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
         {
           icon: Trash2,
           label: 'Sil',
-          color: colors.textOnAccent,
+          color: inkOn(colors.down),
           bg: colors.down,
           onPress: actions.onDelete,
         },
@@ -125,7 +126,16 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
         haptic="selection"
         highlight
         accessibilityRole="button"
-        accessibilityLabel={`${holding.symbol}, ${holding.name}${holding.stale ? ', fiyat bulunamadı' : ''}`}
+        accessibilityLabel={[
+          holding.symbol,
+          holding.name,
+          spoken(formatMoney(value)),
+          `bugün ${formatPercent(dailyRatio, { sign: 'always' })}`,
+          `toplam ${formatPercent(totalRatio, { sign: 'always' })}`,
+          holding.stale ? 'fiyat bulunamadı' : '',
+        ]
+          .filter(Boolean)
+          .join(', ')}
         accessibilityHint="Ayrıntı için dokun, işlemler için basılı tut veya yana kaydır"
         style={{
           flexDirection: 'row',
@@ -158,7 +168,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
               {unit} · fiyat yok
             </Text>
           ) : (
-            <Text variant="caption" tone="secondary" numberOfLines={1}>
+            <Text variant="caption" tone="secondary" numberOfLines={2}>
               {subtitle}
             </Text>
           )}

@@ -54,7 +54,6 @@ import {
   toast,
 } from '@/ui';
 import { ComparisonChart } from '@/ui/charts/ComparisonChart';
-import { rebasePercent } from '@/ui/charts/scale';
 import { formatNumber, formatPercent, MONTHS_TR, sinceDate, MASK } from '@/utils/format';
 import { useAmounts } from '@/ui/useAmounts';
 
@@ -846,7 +845,7 @@ function MonthlyHeatmap({ months }: { months: MonthReturn[] }) {
       ))}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm }}>
         <Text variant="caption" tone="tertiary">
-          Koyu renk = büyük hareket
+          Belirgin renk = büyük hareket
         </Text>
         <Text variant="caption" tone="tertiary">
           Dokun: ay dökümü

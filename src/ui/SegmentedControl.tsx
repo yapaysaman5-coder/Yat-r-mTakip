@@ -100,6 +100,7 @@ export function SegmentedControl<K extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             accessibilityLabel={option.label}
+            hitSlop={{ top: 8, bottom: 8 }}
             onPress={() => {
               if (!selected) {
                 haptics.selection();

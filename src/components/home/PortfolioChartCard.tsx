@@ -267,10 +267,9 @@ export function PortfolioChartCard({
             />
             <View
               style={{
-                flex: 1,
+                marginLeft: 'auto',
                 flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'flex-end',
                 gap: space.xs,
               }}>
               <LiveDot status={status} />

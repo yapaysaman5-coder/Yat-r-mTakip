@@ -4,6 +4,7 @@ import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 
 import { distribution, squarify, type Slice } from '@/data/view/insightsView';
 import { usePortfolioView } from '@/state/portfolio';
+import { inkOn, tint } from '@/theme/contrast';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { AllocationBar, Card, Money, SectionHeader, SegmentedControl, Text } from '@/ui';
@@ -149,6 +150,12 @@ function Heatmap({ tiles }: { tiles: ReturnType<typeof distribution>['tiles'] })
               const r = rects[i];
               const v = change === 'daily' ? t.daily : t.total;
               const strength = 0.25 + 0.75 * Math.min(1, Math.abs(v) / full);
+              const flat = Math.abs(v) < 0.0005;
+              const ink = inkOn(
+                flat
+                  ? colors.surfaceAlt
+                  : tint(v > 0 ? colors.up : colors.down, colors.surface, strength),
+              );
               const big = r.w > 56 && r.h > 40;
               return (
                 <Pressable
@@ -184,14 +191,11 @@ function Heatmap({ tiles }: { tiles: ReturnType<typeof distribution>['tiles'] })
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}>
-                      <Text
-                        variant={big ? 'bodyStrong' : 'caption'}
-                        color={colors.text}
-                        numberOfLines={1}>
+                      <Text variant={big ? 'bodyStrong' : 'caption'} color={ink} numberOfLines={1}>
                         {t.symbol}
                       </Text>
                       {big ? (
-                        <Text variant="numS" color={colors.text}>
+                        <Text variant="numS" color={ink}>
                           {formatPercent(v, { decimals: 1, sign: 'always' })}
                         </Text>
                       ) : null}

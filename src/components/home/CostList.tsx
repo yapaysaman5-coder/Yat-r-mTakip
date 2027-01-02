@@ -112,7 +112,7 @@ function CostRow({
         <AssetAvatar symbol={holding.symbol} market={holding.market} size={40} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="bodyStrong">{holding.symbol}</Text>
-          <Text variant="caption" tone="secondary" numberOfLines={1}>
+          <Text variant="caption" tone="secondary" numberOfLines={2}>
             Ort. {formatPrice(holding.avgCost, holding.currency)} · başa baş{' '}
             {formatPrice(breakEven, holding.currency)}
           </Text>

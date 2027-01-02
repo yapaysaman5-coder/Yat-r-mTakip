@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { contrast } from '../contrast';
+import { contrast, inkOn, tint } from '../contrast';
 import { resolveThemeId } from '../resolve';
 import { THEME_ORDER, THEMES, withColorBlindSafePalette } from '../themes';
 import type { Theme } from '../types';
@@ -51,6 +51,24 @@ describe.each(THEME_ORDER)('theme %s', (id) => {
     expect(contrast(cb.up, cb.upSoft, cb.surface)).toBeGreaterThanOrEqual(AA);
     expect(contrast(cb.down, cb.downSoft, cb.surface)).toBeGreaterThanOrEqual(AA);
   });
+});
+
+describe.each(THEME_ORDER)('labels on filled colours, theme %s', (id) => {
+  const theme = THEMES[id];
+
+  it.each([theme.colors, withColorBlindSafePalette(theme).colors])(
+    'the swipe "Sil" and the heatmap cells stay readable',
+    (c) => {
+      for (const fill of [c.up, c.down]) {
+        expect(contrast(inkOn(fill), fill)).toBeGreaterThanOrEqual(AA);
+        // Heatmap cells are the colour at 25-100 % over the card.
+        for (let strength = 0.25; strength <= 1.001; strength += 0.05) {
+          const cell = tint(fill, c.surface, strength);
+          expect(contrast(inkOn(cell), cell)).toBeGreaterThanOrEqual(AA);
+        }
+      }
+    },
+  );
 });
 
 describe('resolveThemeId', () => {

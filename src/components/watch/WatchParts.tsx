@@ -68,7 +68,13 @@ export function WatchRow({
       haptic="selection"
       highlight
       accessibilityRole="button"
-      accessibilityLabel={inst.name}
+      accessibilityLabel={[
+        inst.name,
+        quote ? formatInstrumentPrice(inst, quote.price) : 'fiyat yok',
+        ratio !== null ? formatPercent(ratio, { sign: 'always' }) : '',
+      ]
+        .filter(Boolean)
+        .join(', ')}
       accessibilityHint="Grafiğini açar. Basılı tutup sürükleyince taşır, bırakınca seçenekler açılır"
       style={{
         flexDirection: 'row',
@@ -96,7 +102,7 @@ export function WatchRow({
             {` · eklendi ${formatDayMonthShort(item.addedAt)}`}
           </Text>
         ) : (
-          <Text variant="caption" tone="secondary" numberOfLines={1}>
+          <Text variant="caption" tone="secondary" numberOfLines={2}>
             {quoteStatus(inst, quote, now)}
           </Text>
         )}
@@ -143,7 +149,8 @@ export function WatchSearchSheet({
       visible={visible}
       onClose={onClose}
       title={groupName ? `${groupName} grubuna ekle` : 'İzleme listesine ekle'}
-      subtitle="BIST, ABD hisseleri, kripto, döviz, altın ve endeksler">
+      subtitle="BIST, ABD hisseleri, kripto, döviz, altın ve endeksler"
+      scroll>
       <View style={{ gap: space.md }}>
         <TextField
           label="Sembol veya ad"
