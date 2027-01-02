@@ -192,7 +192,9 @@ export const yahoo: MarketSource = {
 
   async history(ref, from, to, http) {
     const p1 = unixStart(from);
-    const p2 = unixStart(to) + 86_400;
+    // Asked up to now even for an older range: Yahoo's prices are adjusted for every split
+    // since, and only the splits inside the answer can be undone.
+    const p2 = Math.max(unixStart(to), Math.floor(Date.now() / 1000)) + 86_400;
     const text = await get(
       http,
       `/v8/finance/chart/${encodeURIComponent(ref)}?period1=${p1}&period2=${p2}&interval=1d&events=div%2Csplits&includePrePost=false`,

@@ -9,6 +9,8 @@
  *   mode, the goal line in Değer mode. The last choices are remembered.
  * - The screen follows the phone's rotation; the rotate button turns it by hand.
  */
+import { loadSplitMap } from '@/data/repo/market';
+import { adjustDays, splitFactor, type Split } from '@/domain/splits';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import {
@@ -601,7 +603,9 @@ function AssetFull({ id }: { id: string }) {
   const [records, setRecords] = useState<{ title: string; items: HistoryItem[] } | null>(null);
   const [showTrades, setShowTrades] = useState(false);
   const privacy = useSettings((s) => s.privacyMode);
-  const [days, setDays] = useState<{ id: string; days: DailyClose[] } | null>(null);
+  const [days, setDays] = useState<{ id: string; days: DailyClose[]; splits: Split[] } | null>(
+    null,
+  );
   // Dolar/TL days, for a lira asset drawn in dollars.
   const [rates, setRates] = useState<{ id: string; days: DailyClose[] } | null>(null);
   const drawings = useSettings((s) => s.chartDrawings[id]) ?? NO_DRAWINGS;
@@ -627,8 +631,11 @@ function AssetFull({ id }: { id: string }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const list = await loadDays(await getDatabase(), id);
-      if (alive) setDays({ id, days: list });
+      const db = await getDatabase();
+      const splits = (await loadSplitMap(db, [id])).get(id) ?? [];
+      // In today's units: a split is not a fall on the chart or in the indicators.
+      const list = adjustDays(await loadDays(db, id), splits);
+      if (alive) setDays({ id, days: list, splits });
     })().catch(() => undefined);
     return () => {
       alive = false;
@@ -786,11 +793,12 @@ function AssetFull({ id }: { id: string }) {
           : null
         : h.price;
       if (price === null) continue;
+      const split = splitFactor(days?.id === id ? days.splits : [], trDay(h.ts));
       trades.push({
         index: i,
-        price,
+        price: price / split,
         side: h.type === 'BUY' ? 'buy' : 'sell',
-        label: privacy ? word : `${word} ${formatQuantity(h.quantity, 4)}`,
+        label: privacy ? word : `${word} ${formatQuantity(h.quantity * split, 4)}`,
       });
     }
   }

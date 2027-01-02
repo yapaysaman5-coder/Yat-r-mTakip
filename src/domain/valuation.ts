@@ -155,10 +155,21 @@ export interface DailyChange {
 }
 
 /**
+ * Yesterday's close in today's units: after a split a source may give it already adjusted or
+ * still as traded; whichever is nearer today's price is what it is.
+ */
+function inNewUnits(prev: Dec, price: Dec, split: number): Dec {
+  if (split === 1 || !prev.gt(0) || !price.gt(0)) return prev;
+  const gap = Math.log(prev.div(price).toNumber());
+  return Math.abs(gap - Math.log(split)) < Math.abs(gap) ? prev.div(split) : prev;
+}
+
+/**
  * Today's change (doc §5.3), per asset:
  *   (value now + today's sale proceeds) − (value at previous close + today's purchases).
  * This covers units held since yesterday, bought today, and bought and sold today.
- * Dividends and deposits are not market moves and are excluded.
+ * Dividends and deposits are not market moves and are excluded; money added today is part of
+ * what the percentage is measured against.
  */
 export function dailyChange(
   txns: readonly Transaction[],
@@ -172,8 +183,15 @@ export function dailyChange(
 
   const bought: Record<string, Dec> = {};
   const sold: Record<string, Dec> = {};
+  const splitToday: Record<string, number> = {};
+  let added = ZERO;
   for (const t of txns) {
-    if (Date.parse(t.ts) < startMs || !t.assetId) continue;
+    if (Date.parse(t.ts) < startMs) continue;
+    if (t.type === 'DEPOSIT') added = added.plus(dec(t.amount));
+    if (!t.assetId) continue;
+    if (t.type === 'SPLIT' && Number(t.splitRatio) > 0) {
+      splitToday[t.assetId] = (splitToday[t.assetId] ?? 1) * Number(t.splitRatio);
+    }
     const fx = t.fxRate ? dec(t.fxRate) : ONE;
     const gross = dec(t.quantity).times(dec(t.price));
     if (t.type === 'BUY') {
@@ -196,11 +214,17 @@ export function dailyChange(
     const q = quotes[id];
     const qtyStart = start.positions.get(id)?.quantity ?? ZERO;
     const qtyNow = now.positions.get(id)?.quantity ?? ZERO;
-    const price = q ? dec(q.price) : (now.positions.get(id)?.lastTradePrice ?? ZERO);
-    const fx = q?.fx !== undefined ? dec(q.fx) : ONE;
+    const last = now.positions.get(id) ?? start.positions.get(id);
+    const price = q ? dec(q.price) : (last?.lastTradePrice ?? ZERO);
+    // Without a price yet, the last trade's own price and rate (no made-up change).
+    const fx = q?.fx !== undefined ? dec(q.fx) : q ? ONE : (last?.lastTradeFx ?? ONE);
     const prev = q?.prevClose !== undefined ? dec(q.prevClose) : price;
     const fxPrev = q?.fxPrev !== undefined ? dec(q.fxPrev) : fx;
-    const valueStart = qtyStart.times(prev).times(fxPrev);
+    const split = splitToday[id] ?? 1;
+    const valueStart = qtyStart
+      .times(split)
+      .times(inNewUnits(prev, price, split))
+      .times(fxPrev);
     const valueNow = qtyNow.times(price).times(fx);
     startPositions = startPositions.plus(valueStart);
     byAsset[id] = valueNow
@@ -211,5 +235,6 @@ export function dailyChange(
 
   const total = sum(Object.values(byAsset));
   const startValue = startPositions.plus(start.cash);
-  return { byAsset, total, startValue, ratio: startValue.gt(0) ? total.div(startValue) : null };
+  const ratio = startValue.gt(0) ? total.div(startValue.plus(added)) : null;
+  return { byAsset, total, startValue, ratio };
 }

@@ -59,3 +59,49 @@ export function splitTransactionFor(s: SplitEvent, id: string): Transaction {
     splitRatio: s.ratio,
   };
 }
+
+/** A split: from `date` on, one old unit is `ratio` units. */
+export interface Split {
+  date: string;
+  ratio: number;
+}
+
+/**
+ * One asset's splits from the person's SPLIT records and from the price source: a record a few
+ * days off a reported split is that split (the source has the day the price changed).
+ */
+export function mergeSplits(recorded: readonly Split[], reported: readonly Split[]): Split[] {
+  const out: Split[] = [];
+  for (const s of [...reported, ...recorded]) {
+    if (!(s.ratio > 0) || s.ratio === 1) continue;
+    if (!out.some((o) => dayDiff(o.date, s.date) <= MATCH_WINDOW_DAYS)) out.push(s);
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+/** How many of today's units one unit held on `day` has become. */
+export const splitFactor = (splits: readonly Split[], day: string): number =>
+  splits.reduce((f, s) => (s.date > day ? f * s.ratio : f), 1);
+
+interface DayPrices {
+  date: string;
+  close: number;
+  open?: number;
+  high?: number;
+  low?: number;
+}
+
+/** Stored (as traded) daily prices in today's units, so a split is not a cliff on a chart. */
+export function adjustDays<D extends DayPrices>(days: readonly D[], splits: readonly Split[]): D[] {
+  if (!splits.length) return days as D[];
+  return days.map((d) => {
+    const f = splitFactor(splits, d.date);
+    if (f === 1) return d;
+    const out = { ...d, close: d.close / f };
+    for (const k of ['open', 'high', 'low'] as const) {
+      const v = d[k];
+      if (v !== undefined && v !== null) out[k] = v / f;
+    }
+    return out;
+  });
+}

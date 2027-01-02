@@ -1,8 +1,8 @@
-import { addDays, trDay } from '@/domain';
+import { addDays, splitFactor } from '@/domain';
 
 import type { SqlExecutor } from '../db/driver';
 import { fxAssetId } from '../engine';
-import { loadSplits } from '../repo/market';
+import { loadSplitMap } from '../repo/market';
 import { loadCloses } from '../repo/prices';
 import type { PortfolioView } from '../view/portfolioView';
 
@@ -44,19 +44,7 @@ export async function loadAssetHistory(
   const fxIds = new Map(currencies.map((c) => [c, fxAssetId(view.portfolio.kind, c)]));
   const closes = await loadCloses(db, [...ids, ...fxIds.values()], start);
 
-  const splits = new Map<string, { date: string; ratio: number }[]>();
-  const addSplit = (assetId: string, date: string, ratio: number) => {
-    if (!(ratio > 0) || ratio === 1) return;
-    const list = splits.get(assetId) ?? [];
-    if (!list.some((s) => s.date === date)) list.push({ date, ratio });
-    splits.set(assetId, list);
-  };
-  for (const t of view.data.txns) {
-    if (t.type === 'SPLIT' && t.assetId && t.splitRatio)
-      addSplit(t.assetId, trDay(t.ts), Number(t.splitRatio));
-  }
-  for (const s of await loadSplits(db, ids)) addSplit(s.assetId, s.date, Number(s.ratio));
-  for (const list of splits.values()) list.sort((a, b) => (a.date < b.date ? -1 : 1));
+  const splits = await loadSplitMap(db, ids);
 
   const carry = (byDay: Record<string, number> | undefined) => {
     const known = Object.keys(byDay ?? {}).sort();
@@ -76,8 +64,7 @@ export async function loadAssetHistory(
     // Before a split, one old unit is `ratio` of today's units: divide the old price by it.
     const adjusted = local.map((p, i) => {
       if (p === null) return null;
-      const factor = assetSplits.filter((s) => s.date > dates[i]).reduce((f, s) => f * s.ratio, 1);
-      return p / factor;
+      return p / splitFactor(assetSplits, dates[i]);
     });
     const fx =
       asset.currency === 'TRY' ? dates.map(() => 1) : carry(closes[fxIds.get(asset.currency)!]);

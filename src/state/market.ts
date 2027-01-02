@@ -1,4 +1,6 @@
 import { AppState, type AppStateStatus } from 'react-native';
+import { trDay } from '@/domain/order';
+import { adjustDays, splitFactor } from '@/domain/splits';
 import { create } from 'zustand';
 
 import { getDatabase } from '@/data/database';
@@ -26,6 +28,7 @@ import {
   setWatchMark,
   type StoredQuote,
   type WatchGroup,
+  loadSplitMap,
 } from '@/data/repo/market';
 import { latestCloses } from '@/data/repo/prices';
 import {
@@ -163,6 +166,8 @@ async function readWatchlist(): Promise<WatchItem[]> {
   const ids = entries.map((e) => e.assetId);
   const quotes = await loadQuotes(db, ids);
   const closes = await latestCloses(db, ids, 30);
+  // Across a split, the earlier prices and the mark are shown in today's units.
+  const splits = await loadSplitMap(db, ids);
   useMarketStore.setState({
     watchGroups: await loadWatchGroups(db),
     compareIds: await loadCompareAssets(db),
@@ -174,10 +179,15 @@ async function readWatchlist(): Promise<WatchItem[]> {
       {
         instrument,
         quote: quotes.get(instrument.id) ?? null,
-        spark: (closes[instrument.id] ?? []).map((c) => c.close),
+        spark: adjustDays(closes[instrument.id] ?? [], splits.get(instrument.id) ?? []).map(
+          (c) => c.close,
+        ),
         groupId: e.groupId,
         addedAt: e.addedAt,
-        addedPrice: e.addedPrice,
+        addedPrice:
+          e.addedPrice === null || e.addedAt === null
+            ? e.addedPrice
+            : e.addedPrice / splitFactor(splits.get(instrument.id) ?? [], trDay(e.addedAt)),
       },
     ];
   });
@@ -458,7 +468,10 @@ export const useMarketStore = create<MarketState>()((set) => ({
   },
 
   setWatchMark: async (assetId, t, price) => {
-    await setWatchMark(await getDatabase(), assetId, t, price);
+    // Stored as traded on its day; the chart gives it in today's units.
+    const db = await getDatabase();
+    const splits = (await loadSplitMap(db, [assetId])).get(assetId) ?? [];
+    await setWatchMark(db, assetId, t, price * splitFactor(splits, trDay(t)));
     set({ watchlist: await readWatchlist() });
   },
 

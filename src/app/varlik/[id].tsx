@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { splitFactor, type Split } from '@/domain/splits';
 import { Bell, BellRing, CircleAlert, Maximize2, Star } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -15,7 +16,7 @@ import { TxnDetailSheet } from '@/components/TxnDetailSheet';
 import { txnVisual } from '@/components/txnVisual';
 import { getDatabase } from '@/data/database';
 import { instrumentFor, type Instrument } from '@/data/market/instruments';
-import { loadQuotes, type StoredQuote } from '@/data/repo/market';
+import { loadQuotes, type StoredQuote, loadSplitMap } from '@/data/repo/market';
 import { ensureAsset } from '@/data/service/trade';
 import type { StoredAsset } from '@/data/types';
 import { loadCloses } from '@/data/repo/prices';
@@ -63,6 +64,7 @@ type RecordTab = 'BUY' | 'SELL' | 'all';
 interface Loaded {
   dates: string[];
   closes: number[];
+  splits: Split[];
   quote: StoredQuote | null;
 }
 
@@ -116,8 +118,10 @@ export default function AssetScreen() {
       const db = await getDatabase();
       const byDay = (await loadCloses(db, [id]))[id] ?? {};
       const dates = Object.keys(byDay).sort();
+      const splits = (await loadSplitMap(db, [id])).get(id) ?? [];
       const quote = (await loadQuotes(db, [id])).get(id) ?? null;
-      if (alive) setLoaded({ dates, closes: dates.map((d) => byDay[d]), quote });
+      const closes = dates.map((d) => byDay[d] / splitFactor(splits, d));
+      if (alive) setLoaded({ dates, closes, splits, quote });
     })().catch(() => undefined);
     return () => {
       alive = false;
@@ -146,7 +150,7 @@ export default function AssetScreen() {
       return [
         {
           index: i === -1 ? shownDates.length - 1 : i,
-          price: r.price!,
+          price: r.price! / splitFactor(loaded?.splits ?? [], day),
           side: r.type as 'BUY' | 'SELL',
         },
       ];

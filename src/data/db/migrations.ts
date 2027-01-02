@@ -293,6 +293,14 @@ export const MIGRATIONS: readonly Migration[] = [
         WHERE portfolio_id IS NOT NULL AND portfolio_id NOT IN (SELECT id FROM portfolio);
     `,
   },
+  {
+    version: 12,
+    description: 'Fetch the history of split shares again (older ranges were stored adjusted)',
+    sql: `
+      DELETE FROM price_sync
+        WHERE asset_id IN (SELECT asset_id FROM corporate_action WHERE type = 'SPLIT');
+    `,
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

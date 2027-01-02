@@ -1,4 +1,5 @@
 import { tradingDay, venueOf } from '../market/session';
+import { splitFactor } from '@/domain/splits';
 import { trDay, type Quote } from '@/domain';
 
 import { BENCHMARKS, benchmarkAssetId } from '../benchmarks';
@@ -6,7 +7,7 @@ import type { SqlDriver } from '../db/driver';
 import { DEFAULT_ENGINE, fxAssetId, type EngineOptions } from '../engine';
 import { getAssets } from '../repo/assets';
 import { instrumentFor } from '../market/instruments';
-import { loadCompareAssets, loadQuotes } from '../repo/market';
+import { loadCompareAssets, loadQuotes, loadSplitMap } from '../repo/market';
 import { getPortfolio } from '../repo/portfolios';
 import { latestCloses, loadCloses } from '../repo/prices';
 import type { BenchmarkSeries, PortfolioData } from '../view/portfolioView';
@@ -128,6 +129,16 @@ export async function loadPortfolioData(
       ),
     ];
     const closes = await loadCloses(db, [...wanted.map((w) => w.id), ...extraFx], dates[0]);
+    // A compared share that split must not look like it fell.
+    const splits = await loadSplitMap(
+      db,
+      wanted.map((w) => w.id),
+    );
+    for (const [id, list] of splits) {
+      for (const [day, close] of Object.entries(closes[id] ?? {})) {
+        closes[id][day] = close / splitFactor(list, day);
+      }
+    }
     /** Daily values on the portfolio's days, carrying the last close (first one before it). */
     const align = (byDay: Record<string, number>) => {
       const known = Object.keys(byDay).sort();

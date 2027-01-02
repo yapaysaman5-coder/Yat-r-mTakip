@@ -1,3 +1,5 @@
+import { mergeSplits, type Split } from '@/domain/splits';
+import { trDay } from '@/domain/order';
 import { insertMany, placeholders, type SqlExecutor } from '../db/driver';
 
 export interface StoredQuote {
@@ -337,4 +339,34 @@ export async function addCompareAsset(db: SqlExecutor, assetId: string): Promise
 
 export async function removeCompareAsset(db: SqlExecutor, assetId: string): Promise<void> {
   await db.run('DELETE FROM compare_asset WHERE asset_id = ?', [assetId]);
+}
+
+/**
+ * Each asset's splits (the source's and the person's SPLIT records), for showing stored
+ * as-traded prices in today's units.
+ */
+export async function loadSplitMap(
+  db: SqlExecutor,
+  assetIds: readonly string[],
+): Promise<Map<string, Split[]>> {
+  if (assetIds.length === 0) return new Map();
+  const reported = await loadSplits(db, assetIds);
+  const recorded = await db.all<{ asset_id: string; ts: string; split_ratio: string | null }>(
+    `SELECT asset_id, ts, split_ratio FROM txn
+     WHERE type = 'SPLIT' AND asset_id IN (${placeholders(assetIds.length)})`,
+    assetIds,
+  );
+  const out = new Map<string, Split[]>();
+  for (const id of assetIds) {
+    const splits = mergeSplits(
+      recorded
+        .filter((r) => r.asset_id === id)
+        .map((r) => ({ date: trDay(r.ts), ratio: Number(r.split_ratio) })),
+      reported
+        .filter((r) => r.assetId === id)
+        .map((r) => ({ date: r.date, ratio: Number(r.ratio) })),
+    );
+    if (splits.length) out.set(id, splits);
+  }
+  return out;
 }
