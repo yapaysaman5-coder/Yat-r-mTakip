@@ -61,6 +61,7 @@ import {
   formatPercent,
   MONTHS_TR,
   sinceDate,
+  MASK,
 } from '@/utils/format';
 
 type Section = 'whatif' | 'performance' | 'allocation' | 'davranis';
@@ -143,6 +144,7 @@ export default function AnalysisScreen() {
 function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
   const { summary, series } = usePortfolioView();
   const m = useAnalysis().metrics;
+  const privacy = useSettings((s) => s.privacyMode);
   const today = pct(summary.dailyChangeRatio, 2);
   return (
     <Card>
@@ -158,12 +160,14 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
           {series.dates.length ? sinceDate(`${series.dates[0]}T12:00:00Z`) : ''}
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs + 2 }}>
         <MetricTile
           label="Bugün"
           value={today}
           tone={tone(summary.dailyChangeRatio)}
-          sub={formatMoney(summary.dailyChange, { sign: 'always', decimals: 0 })}
+          sub={
+            privacy ? `₺${MASK}` : formatMoney(summary.dailyChange, { sign: 'always', decimals: 0 })
+          }
           onPress={() => onInfo('today', today)}
           basis="30%"
         />
@@ -183,7 +187,7 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
         />
         {m && !m.annualized ? (
           <MetricTile
-            label="Para ağırlıklı"
+            label="Getirin"
             value={pct(m.mwr)}
             tone={tone(m.mwr)}
             sub="dönem · XIRR 1 yılda"
@@ -192,10 +196,10 @@ function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
           />
         ) : (
           <MetricTile
-            label="XIRR (yıllık)"
+            label="XIRR"
             value={pct(m?.xirr ?? null)}
             tone={tone(m?.xirr ?? null)}
-            sub="para akışıyla"
+            sub="yıllık, para akışıyla"
             onPress={() => onInfo('xirr', pct(m?.xirr ?? null))}
             basis="30%"
           />
