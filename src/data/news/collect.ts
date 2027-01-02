@@ -29,20 +29,32 @@ const STOP = new Set(
   ].map(lowerTr),
 );
 
-/** The words of a title that carry meaning. */
+/** The words of a title that carry meaning; numbers are kept whole ("6,5"). */
 export function titleWords(title: string): Set<string> {
   return new Set(
-    lowerTr(title)
-      .split(/[^0-9a-zçğıöşüâîû]+/)
-      .filter((w) => w.length >= 3 && !STOP.has(w)),
+    (lowerTr(title).match(/\d+(?:[.,]\d+)*|[0-9a-zçğıöşüâîû]+/g) ?? []).filter(
+      (w) => /^\d/.test(w) || (w.length >= 3 && !STOP.has(w)),
+    ),
   );
 }
+
+// prettier-ignore
+const MONTHS = new Set([
+  'ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim',
+  'kasım', 'aralık',
+]);
+/** An amount, a year or a month: what tells two stories of the same kind apart. */
+const isFigure = (w: string) => /\d/.test(w) || MONTHS.has(w);
 
 /** Two titles about the same story: most of the shorter one's words are in the other. */
 export function sameStory(a: Set<string>, b: Set<string>): boolean {
   const small = a.size <= b.size ? a : b;
   const large = small === a ? b : a;
   if (small.size < 4) return false;
+  // Each with a figure the other lacks: last month's story and this month's.
+  const ownFigure = (x: Set<string>, y: Set<string>) =>
+    [...x].some((w) => isFigure(w) && !y.has(w));
+  if (ownFigure(small, large) && ownFigure(large, small)) return false;
   let common = 0;
   for (const w of small) if (large.has(w)) common++;
   return common / small.size >= 0.7;

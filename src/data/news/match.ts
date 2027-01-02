@@ -49,7 +49,7 @@ const COMMON_NAMES = new Set(
 );
 
 /** Names people use besides the listed one. */
-const ALIASES: Record<string, readonly string[]> = {
+export const ALIASES: Record<string, readonly string[]> = {
   'BIST:THYAO': ['THY', 'Türk Hava Yolları', 'Turkish Airlines'],
   'BIST:BIMAS': ['BİM'],
   'BIST:EREGL': ['Erdemir', 'Ereğli Demir Çelik'],
@@ -259,9 +259,32 @@ export interface Matcher {
   match(text: string, feed: Pick<NewsFeed, 'lang' | 'topic'>): string[];
 }
 
+/** "Golden" prizes and sayings: not the metal. */
+const NOT_GOLD = [
+  'Altın Portakal',
+  'Altın Küre',
+  'Altın Palmiye',
+  'Altın Top',
+  'Altın Ayakkabı',
+  'Altın Kelebek',
+  'Altın Koza',
+  'altın madalya',
+  'altın çağ',
+];
+
 export function createMatcher(assets: readonly NewsAsset[]): Matcher {
   const held = assets.flatMap(termsFor);
-  const all = [...held, ...blockers(held)];
+  const prizes: Term[] = held.some((t) => t.key === 'altın')
+    ? NOT_GOLD.map((text) => ({
+        text,
+        key: lowerTr(text),
+        kind: 'word' as const,
+        assetId: null,
+        capital: false,
+        feeds: 'all' as const,
+      }))
+    : [];
+  const all = [...held, ...blockers(held), ...prizes];
   return {
     match(text, feed) {
       if (!text) return [];

@@ -1,5 +1,6 @@
 import type { Currency, Market } from '@/domain';
 
+import { ALIASES } from '../news/match';
 import bistCatalog from './catalog/bist.json';
 import cryptoCatalog from './catalog/crypto.json';
 import { US_CATALOG } from './catalog/us';
@@ -89,6 +90,18 @@ export const catalogSize = () => ({
 
 const SYMBOL = /^[A-Z0-9.-]{1,12}$/;
 
+/** Search-only nicknames, on top of the ones the news knows. */
+const SEARCH_ALIASES: Record<string, readonly string[]> = {
+  'US:META': ['Facebook'],
+  'US:GOOGL': ['Google'],
+  'INDEX:XU100': ['BIST100', 'BIST 100'],
+  'INDEX:XU030': ['BIST30', 'BIST 30'],
+  'FX:USDTRY': ['USDTRY', 'USD/TRY', 'dolar'],
+  'FX:EURTRY': ['EURTRY', 'EUR/TRY', 'euro'],
+};
+
+const aliasesOf = (id: string) => [...(ALIASES[id] ?? []), ...(SEARCH_ALIASES[id] ?? [])].map(fold);
+
 export function searchInstruments(
   query: string,
   { market, limit = 30 }: { market?: Market; limit?: number } = {},
@@ -99,10 +112,13 @@ export function searchInstruments(
   for (const e of ENTRIES) {
     if (market && e.market !== market) continue;
     const sym = fold(e.symbol);
+    const aliases = aliasesOf(e.id);
+    const words = `${e.key} ${aliases.join(' ')}`.split(/\s+/);
     let score: number;
     if (sym === q) score = 0;
+    else if (aliases.includes(q)) score = 0.5;
     else if (sym.startsWith(q)) score = 1;
-    else if (e.key.split(/\s+/).some((w) => w.startsWith(q))) score = 2;
+    else if (words.some((w) => w.startsWith(q))) score = 2;
     else if (e.key.includes(q)) score = 3;
     else continue;
     scored.push({ e, score });
@@ -115,7 +131,12 @@ export function searchInstruments(
 
   // A ticker not in the catalogs (a new listing, a US stock outside the popular list).
   const typed = query.trim().toUpperCase();
-  if (SYMBOL.test(typed) && !results.some((r) => r.symbol === typed)) {
+  // No made-up rows when the words typed plainly name something listed.
+  const named = scored.some(
+    ({ e, score }) =>
+      (q.length >= 4 && score <= 2) || score === 0.5 || e.key.split(/\s+/).includes(q),
+  );
+  if (SYMBOL.test(typed) && !named && !results.some((r) => r.symbol === typed)) {
     const markets: Market[] = market ? [market] : ['BIST', 'US', 'CRYPTO'];
     for (const m of markets) {
       if (m !== 'BIST' && m !== 'US' && m !== 'CRYPTO') continue;

@@ -570,3 +570,22 @@ describe('the news scan', () => {
     expect(assets.find((a) => a.id === 'CRYPTO:SOL')?.name).toBe('Solana');
   });
 });
+
+describe('stories that only look alike', () => {
+  it('are kept apart when their figures differ', () => {
+    const a = titleWords('THY Kasım ayında 6,5 milyon yolcu taşıdı');
+    const b = titleWords('THY Aralık ayında 7,1 milyon yolcu taşıdı');
+    expect(sameStory(a, b)).toBe(false);
+    // The same figure told twice is still one story.
+    expect(sameStory(a, titleWords('THY Kasım ayında 6,5 milyon yolcu taşıdı: rekor'))).toBe(true);
+  });
+
+  it('a prize named "golden" is not gold', () => {
+    const m = createMatcher([
+      { id: 'COMMODITY:GAU', symbol: 'GAU', name: 'Gram Altın', market: 'commodity' },
+    ]);
+    expect(m.match('Altın Portakal Film Festivali başladı', TR)).toEqual([]);
+    expect(m.match('Filmi Altın Küre ödülünü kazandı', TR)).toEqual([]);
+    expect(m.match('Gram altın fiyatı yükseldi', TR)).toEqual(['COMMODITY:GAU']);
+  });
+});
