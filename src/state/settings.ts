@@ -379,7 +379,11 @@ export const useSettings = create<SettingsState>()(
   ),
 );
 
-/** The settings a backup file carries (Ayarlar › Veri ve Yedekleme). */
+/**
+ * The settings a backup file carries (Ayarlar › Veri ve Yedekleme): every preference, so a
+ * new install looks as the old one did. The lock, screen protection and notes about this
+ * phone's own files stay behind (a test holds the list).
+ */
 export function settingsForBackup() {
   const s = useSettings.getState();
   return {
@@ -396,6 +400,30 @@ export function settingsForBackup() {
     chartDrawings: s.chartDrawings,
     dividendDismissed: s.dividendDismissed,
     splitDismissed: s.splitDismissed,
+    activePortfolioId: s.activePortfolioId,
+    holdingSort: s.holdingSort,
+    homeChartMode: s.homeChartMode,
+    displayCurrency: s.displayCurrency,
+    portfolioChart: s.portfolioChart,
+    assetChart: s.assetChart,
+    whatIfCurrency: s.whatIfCurrency,
+    whatIfBasis: s.whatIfBasis,
+    drawingMagnet: s.drawingMagnet,
+    chartFavorites: s.chartFavorites,
+    chartDockOpen: s.chartDockOpen,
+    chartCrosshair: s.chartCrosshair,
+    chartInfoOpen: s.chartInfoOpen,
+    chartFreeMove: s.chartFreeMove,
+    chartPaneWeights: s.chartPaneWeights,
+    perfCompare: s.perfCompare,
+    perfPanelOpen: s.perfPanelOpen,
+    newsEnabled: s.newsEnabled,
+    newsDisabled: s.newsDisabled,
+    newsRoutine: s.newsRoutine,
+    notifyKap: s.notifyKap,
+    notifySummary: s.notifySummary,
+    notifySummaryAt: s.notifySummaryAt,
+    autoBackup: s.autoBackup,
   };
 }
 
