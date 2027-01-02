@@ -1,17 +1,5 @@
 import { useRouter } from 'expo-router';
-import {
-  ArrowDownToLine,
-  ArrowUpDown,
-  ArrowUpFromLine,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Newspaper,
-  PiggyBank,
-  Settings,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { ArrowUpDown, ChevronDown, Eye, EyeOff, Newspaper, Settings } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -21,15 +9,16 @@ import { instrumentFor } from '@/data/market/instruments';
 import { EmptyPortfolio } from '@/components/EmptyPortfolio';
 import { ConfirmHoldingDelete, HoldingMenu, useHoldingActions } from '@/components/HoldingMenu';
 import { HoldingRow } from '@/components/HoldingRow';
-import { MarketTicker } from '@/components/MarketTicker';
 import { NewsCard } from '@/components/news/NewsList';
 import { PortfolioSheet } from '@/components/PortfolioSheet';
 import { PreviewNote } from '@/components/PreviewNote';
-import type { Holding, HoldingMarket, Summary } from '@/data/view/portfolioView';
+import type { Holding, HoldingMarket } from '@/data/view/portfolioView';
 import { tr } from '@/i18n/tr';
 import { useMarketStore } from '@/state/market';
 import { useNewsStore } from '@/state/news';
 import { BesCard } from '@/components/BesCard';
+import { AllocationStrip } from '@/components/home/AllocationStrip';
+import { BudgetCard } from '@/components/home/BudgetCard';
 import { BackupReminder } from '@/components/home/BackupReminder';
 import { CostList } from '@/components/home/CostList';
 import { SplitNotices } from '@/components/splits/SplitSuggestionRow';
@@ -46,13 +35,10 @@ import { useSettings, type HoldingSort } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, radius, space } from '@/theme/tokens';
 import {
-  AllocationBar,
   AmountCurrency,
   Card,
-  ChangeBadge,
   Chip,
   IconButton,
-  IconWell,
   Money,
   PressableScale,
   Screen,
@@ -241,7 +227,6 @@ export default function PortfolioScreen() {
         <PreviewNote />
       )}
       {view.empty ? <EmptyPortfolio /> : null}
-      {view.empty ? <MarketTicker /> : null}
       {view.empty ? null : (
         <>
           {/* First: until it is recorded, the totals below are wrong. */}
@@ -252,6 +237,11 @@ export default function PortfolioScreen() {
             onCurrency={dollarsAvailable(lira) ? setDisplayCurrency : undefined}
             onExpand={() => router.push('/grafik')}
           />
+
+          <AmountCurrency currency={view.currency}>
+            <BudgetCard summary={summary} />
+          </AmountCurrency>
+          <AllocationStrip summary={summary} />
 
           {holdings.length > 0 || filter !== 'all' ? (
             <View style={{ gap: space.md }}>
@@ -359,67 +349,6 @@ export default function PortfolioScreen() {
           ) : null}
 
           {view.portfolio.bes ? <BesCard /> : null}
-          <AmountCurrency currency={view.currency}>
-            <BudgetCard summary={summary} />
-          </AmountCurrency>
-
-          <MarketTicker />
-
-          <Card>
-            <SectionHeader title={tr.home.allocation} style={{ marginBottom: space.md }} />
-            <AllocationBar
-              segments={[
-                {
-                  key: 'bist',
-                  label: tr.markets.bist,
-                  value: summary.allocation.bist,
-                  color: colors.market.bist,
-                },
-                {
-                  key: 'us',
-                  label: tr.markets.us,
-                  value: summary.allocation.us,
-                  color: colors.market.us,
-                },
-                {
-                  key: 'crypto',
-                  label: tr.markets.crypto,
-                  value: summary.allocation.crypto,
-                  color: colors.market.crypto,
-                },
-                {
-                  key: 'fund',
-                  label: tr.markets.fund,
-                  value: summary.allocation.fund,
-                  color: colors.market.fund,
-                },
-                {
-                  key: 'fx',
-                  label: tr.markets.fx,
-                  value: summary.allocation.fx,
-                  color: colors.market.fx,
-                },
-                {
-                  key: 'gold',
-                  label: tr.markets.gold,
-                  value: summary.allocation.gold,
-                  color: colors.market.gold,
-                },
-                {
-                  key: 'fixed',
-                  label: tr.markets.fixed,
-                  value: summary.allocation.fixed,
-                  color: colors.market.fixed,
-                },
-                {
-                  key: 'cash',
-                  label: tr.markets.cash,
-                  value: summary.cash,
-                  color: colors.market.cash,
-                },
-              ].filter((segment) => segment.value > 0)}
-            />
-          </Card>
 
           {view.portfolio.kind === 'user' ? <NetWorthCard /> : null}
           <DividendNudge />
@@ -428,161 +357,5 @@ export default function PortfolioScreen() {
         </>
       )}
     </Screen>
-  );
-}
-
-function BudgetCard({ summary }: { summary: Summary }) {
-  const { colors } = useTheme();
-  const [open, setOpen] = useState(false);
-  const tiles: { label: string; value: number; icon: LucideIcon; color: string; bg: string }[] = [
-    {
-      label: tr.home.deposited,
-      value: summary.deposited,
-      icon: ArrowDownToLine,
-      color: colors.accent,
-      bg: colors.accentSoft,
-    },
-    {
-      label: tr.home.withdrawn,
-      value: summary.withdrawn,
-      icon: ArrowUpFromLine,
-      color: colors.warning,
-      bg: colors.warningSoft,
-    },
-    {
-      label: tr.home.netInvested,
-      value: summary.netInvested,
-      icon: PiggyBank,
-      color: colors.accent2,
-      bg: colors.accent2Soft,
-    },
-    {
-      label: tr.home.cash,
-      value: summary.cash,
-      icon: Wallet,
-      color: colors.market.cash,
-      bg: colors.upSoft,
-    },
-  ];
-  return (
-    <Card>
-      {/* No "live" dot here: these are sums of records, not prices. */}
-      <SectionHeader title={tr.home.budget} style={{ marginBottom: space.md }} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {tiles.map((t) => (
-          <View
-            key={t.label}
-            style={{
-              flexBasis: '47%',
-              flexGrow: 1,
-              backgroundColor: colors.surfaceAlt,
-              borderRadius: radius.md,
-              padding: space.md,
-              gap: space.sm,
-            }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <IconWell background={t.bg} size={28}>
-                <t.icon size={15} color={t.color} strokeWidth={2.5} />
-              </IconWell>
-              <Text variant="caption" tone="secondary">
-                {t.label}
-              </Text>
-            </View>
-            <Money value={t.value} variant="numM" />
-          </View>
-        ))}
-      </View>
-      <View
-        style={{
-          marginTop: space.sm,
-          borderRadius: radius.md,
-          backgroundColor: summary.netPnl >= 0 ? colors.upSoft : colors.downSoft,
-          paddingHorizontal: space.md,
-          paddingVertical: space.md,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}>
-        <Text variant="subhead">{tr.home.netPnl}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Money value={summary.netPnl} variant="numL" colorize sign="always" />
-          {summary.netPnlRatio !== null ? (
-            <ChangeBadge value={summary.netPnlRatio} variant="plain" size="md" />
-          ) : null}
-        </View>
-      </View>
-      <PressableScale
-        onPress={() => setOpen((o) => !o)}
-        haptic="selection"
-        highlight
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`Net K/Z ayrıntıları, ${open ? 'gizle' : 'göster'}`}
-        style={{
-          marginTop: space.sm,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 4,
-          paddingVertical: space.xs,
-        }}>
-        <Text variant="caption" tone="secondary">
-          {tr.home.budgetDetail}
-        </Text>
-        <ChevronDown
-          size={15}
-          color={colors.textSecondary}
-          strokeWidth={2.4}
-          style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}
-        />
-      </PressableScale>
-      {open ? <BudgetBreakdown summary={summary} /> : null}
-    </Card>
-  );
-}
-
-/** Where the net P/L comes from (docs/02-HESAPLAMA-MOTORU.md §6). */
-function BudgetBreakdown({ summary }: { summary: Summary }) {
-  const { colors } = useTheme();
-  const rows: { label: string; value: number; note?: string }[] = [
-    { label: tr.home.unrealized, value: summary.unrealized },
-    { label: tr.home.realized, value: summary.realized },
-    { label: tr.home.dividends, value: summary.dividends },
-    { label: tr.home.accountFees, value: -summary.accountFees },
-  ];
-  // In dollars: what lira cash lost or gained against the dollar.
-  if (summary.cashFxEffect !== undefined) {
-    rows.push({ label: tr.home.cashFxEffect, value: summary.cashFxEffect });
-  }
-  return (
-    <Animated.View entering={FadeIn.duration(220)} style={{ marginTop: space.xs, gap: space.sm }}>
-      {rows.map((r) => (
-        <View
-          key={r.label}
-          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text variant="body" tone="secondary">
-            {r.label}
-          </Text>
-          <Money value={r.value} variant="numS" colorize sign="always" />
-        </View>
-      ))}
-      <View style={{ height: 1, backgroundColor: colors.border }} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="bodyStrong">= {tr.home.netPnl}</Text>
-        <Money value={summary.netPnl} variant="numS" colorize sign="always" />
-      </View>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginTop: space.xs,
-        }}>
-        <Text variant="caption" tone="tertiary">
-          {tr.home.commissions} (maliyete dahil)
-        </Text>
-        <Money value={summary.commissions} variant="numS" tone="tertiary" />
-      </View>
-    </Animated.View>
   );
 }

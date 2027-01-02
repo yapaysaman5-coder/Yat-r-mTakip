@@ -18,15 +18,18 @@ export function AllocationBar({
   segments,
   height = 10,
   showLegend = true,
+  dense = false,
 }: {
   segments: AllocationSegment[];
   height?: number;
   showLegend?: boolean;
+  /** Tighter spacing, for a slim card. */
+  dense?: boolean;
 }) {
   const colors = useColors();
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
   return (
-    <View style={{ gap: space.md }}>
+    <View style={{ gap: dense ? space.sm : space.md }}>
       <View
         style={{ flexDirection: 'row', gap: 4, height }}
         accessibilityLabel={segments
@@ -49,7 +52,12 @@ export function AllocationBar({
       </View>
       {showLegend ? (
         <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs }}>
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            columnGap: dense ? space.md : space.lg,
+            rowGap: space.xs,
+          }}>
           {segments.map((s) => (
             <View
               key={s.key}

@@ -10,6 +10,7 @@
  */
 import {
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Maximize2,
@@ -153,6 +154,8 @@ export function PortfolioChartCard({
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [detail, setDetail] = useState<HistoryItem | null>(null);
+  // Dönem özeti: closed until asked for.
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [list, setList] = useState<{ title: string; items: HistoryItem[] } | null>(null);
 
   // "1H": how many weeks back the card shows (‹ › under the chart).
@@ -389,6 +392,8 @@ export function PortfolioChartCard({
           history={view.history}
           onClear={clear}
           onRecord={setDetail}
+          summaryOpen={summaryOpen}
+          onToggleSummary={() => setSummaryOpen((o) => !o)}
         />
       </AmountCurrency>
     </Card>
@@ -589,6 +594,8 @@ function Readout({
   history,
   onClear,
   onRecord,
+  summaryOpen,
+  onToggleSummary,
 }: {
   chart: HomeChart;
   mode: ChartMode;
@@ -596,6 +603,9 @@ function Readout({
   history: readonly HistoryItem[];
   onClear: () => void;
   onRecord: (h: HistoryItem) => void;
+  /** The period's summary is open; a day or a measurement read by finger always shows. */
+  summaryOpen: boolean;
+  onToggleSummary: () => void;
 }) {
   const { colors } = useTheme();
   const today = chart.span === 'day';
@@ -717,6 +727,33 @@ function Readout({
   }
 
   const selected = reading.kind !== 'period';
+  const toggle = (
+    <PressableScale
+      onPress={onToggleSummary}
+      haptic="selection"
+      accessibilityRole="button"
+      accessibilityState={{ expanded: summaryOpen }}
+      accessibilityLabel={`Dönem özeti, ${summaryOpen ? 'gizle' : 'göster'}`}
+      hitSlop={6}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+        paddingVertical: space.sm,
+      }}>
+      <Text variant="caption" tone="secondary">
+        Dönem özeti
+      </Text>
+      <ChevronDown
+        size={15}
+        color={colors.textSecondary}
+        strokeWidth={2.4}
+        style={{ transform: [{ rotate: summaryOpen ? '180deg' : '0deg' }] }}
+      />
+    </PressableScale>
+  );
+  if (!selected && !summaryOpen) return <View style={{ paddingBottom: space.xs }}>{toggle}</View>;
   return (
     <View
       style={{
@@ -728,9 +765,13 @@ function Readout({
         gap: space.sm,
       }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 24 }}>
-        <Text variant="caption" tone="secondary" style={{ flex: 1 }} numberOfLines={1}>
-          {title}
-        </Text>
+        {selected ? (
+          <Text variant="caption" tone="secondary" style={{ flex: 1 }} numberOfLines={1}>
+            {title}
+          </Text>
+        ) : (
+          <View style={{ marginVertical: -space.sm }}>{toggle}</View>
+        )}
         {selected ? (
           <PressableScale
             onPress={onClear}
@@ -749,8 +790,12 @@ function Readout({
             <X size={14} color={colors.textSecondary} strokeWidth={2.6} />
           </PressableScale>
         ) : (
-          <Text variant="caption" tone="tertiary" numberOfLines={1}>
-            dokun: nokta · iki parmak: ölçüm
+          <Text
+            variant="caption"
+            tone="tertiary"
+            numberOfLines={1}
+            style={{ flex: 1, textAlign: 'right' }}>
+            dokun: nokta · 2 parmak: ölç
           </Text>
         )}
       </View>

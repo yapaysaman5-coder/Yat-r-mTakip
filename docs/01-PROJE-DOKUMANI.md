@@ -253,16 +253,14 @@ Kilit Ekranı (Face ID)
 │ ╰──────────────────────────────────╯ │
 │ 1G 1H [1A] 3A 6A 1Y YB Tümü  📅      │
 │                                      │
-│ ┌ CANLI BÜTÇE ─────────────────────┐ │
-│ │ Yatırılan          ₺1.150.000,00 │ │
-│ │ Çekilen               ₺80.318,00 │ │
-│ │ Net Yatırılan      ₺1.069.682,00 │ │
-│ │ Nakit                 ₺24.150,00 │ │
-│ │ Net K/Z    ▲ ₺214.880   %20,09   │ │
+│ ┌──────────────────────────────────┐ │
+│ │ CANLI BÜTÇE        +₺214.880   ⌄ │ │
+│ │ Net K/Z              %20,09      │ │
 │ └──────────────────────────────────┘ │
-│                                      │
-│ ████████████▓▓▓▓▓▓▓▓░░░░░            │
-│ BIST %48 · ABD %34 · Kripto %18      │
+│ ┌──────────────────────────────────┐ │
+│ │ ████████████▓▓▓▓▓▓▓▓░░░░░      › │ │
+│ │ BIST %48 · ABD %34 · Kripto %18  │ │
+│ └──────────────────────────────────┘ │
 │                                      │
 │ [Tümü] BIST  ABD  Kripto   ⇅ Değer   │
 │ ──────────────────────────────────── │
@@ -286,12 +284,15 @@ Kilit Ekranı (Face ID)
   - Noktaya dokununca son güncelleme saati ve kaynak bilgisi görünür.
 - **Başlık sabitlenir:** Liste kaydırıldığında büyük bakiye küçülüp üst bara yapışır, böylece canlı bakiye **her zaman görünür** kalır.
 - **Grafiğe dokunup sürükleyince** üstteki bakiye o anın değerini, o tarihi ve dönem başına göre değişimi gösterir (bkz. [Bölüm 7](#7-grafik-tasarımı)).
-- **Canlı Bütçe kartı** dokununca genişler ve şunları gösterir:
-  - Bu ay yatırılan ve çekilen
-  - Gerçekleşen ve gerçekleşmemiş K/Z ayrımı
-  - Alınan temettü
-  - Ödenen toplam komisyon
-- **Dağılım çubuğu:** Dokununca Analiz > Dağılım ekranına gider.
+- **Sıra (2 Ocak 2027):** grafik, Canlı Bütçe, dağılım şeridi, varlıklar. Piyasalar şeridi
+  kaldırıldı; izlenen fiyatlar İzleme sekmesindedir.
+- **Dönem özeti** (grafiğin altında) kapalı gelir; dokununca açılır. Grafikte bir güne dokununca
+  o günün dökümü her zaman görünür.
+- **Canlı Bütçe kartı** tek satırdır (Net K/Z); dokununca açılır ve şunları gösterir:
+  - Yatırılan, Çekilen, Nakit
+  - Net K/Z'nin parçaları: açık ve gerçekleşen kâr/zarar, temettü, hesap masrafı (sıfır olan
+    yazılmaz)
+- **Dağılım şeridi:** Dokununca Analiz > Dağılım ekranına gider.
 - **Varlık satırı:**
   - Sol: logo, sembol, adet ve anlık fiyat.
   - Sağ: piyasa değeri, günlük % ve toplam %.

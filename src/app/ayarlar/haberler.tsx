@@ -48,7 +48,7 @@ export default function NewsSettingsScreen() {
         />
         <ListRow
           title="İngilizce haberler"
-          subtitle="Yahoo Finance, CoinDesk, Cointelegraph ve Decrypt başlıkları, çevrilmeden"
+          subtitle="Yahoo, CoinDesk, Cointelegraph, Decrypt; çevrilmez"
           trailing={
             <Toggle
               value={foreign}
