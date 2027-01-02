@@ -14,7 +14,7 @@ import { insertPortfolio } from '../../repo/portfolios';
 import { heldNewsAssets, newsAssets, scanNews } from '../../service/news';
 import { saveTransaction } from '../../service/transactions';
 import { canonicalLink, collect, sameStory, titleWords } from '../collect';
-import { RSS_FEEDS } from '../feeds';
+import { disabledSources, inChosenLanguage, RSS_FEEDS } from '../feeds';
 import { decodeEntities, parseFeed, parseFeedDate, plainText } from '../feed';
 import { isRoutine, parseKap, parseKapDate } from '../kap';
 import { cleanName, createMatcher, matchStory } from '../match';
@@ -255,6 +255,7 @@ describe('matching headlines to holdings', () => {
       const file = {
         bloomberght: 'bloomberght.xml',
         aa: 'aa-ekonomi.xml',
+        cointelegraphtr: 'cointelegraph-tr.xml',
         coindesk: 'coindesk.xml',
         cointelegraph: 'cointelegraph.xml',
         decrypt: 'decrypt.xml',
@@ -460,6 +461,7 @@ describe('the news scan', () => {
     [/bloomberght/, fixture('bloomberght.xml')],
     [/aa\.com\.tr/, fixture('aa-ekonomi.xml')],
     [/coindesk/, fixture('coindesk.xml')],
+    [/tr\.cointelegraph\.com/, fixture('cointelegraph-tr.xml')],
     [/cointelegraph/, fixture('cointelegraph.xml')],
     [/decrypt/, new MarketError('timeout', 'Zaman aşımı: decrypt.co')],
     [/kap\.org\.tr.*members/, fixture('kap-companies.json')],
@@ -534,7 +536,7 @@ describe('the news scan', () => {
       db,
       fakeHttp(
         only(
-          /cointelegraph/,
+          /\/\/cointelegraph\.com/,
           feed('Ethereum Foundation finds devastating attack on signatures', 'https://ct.test/eth'),
         ),
       ),
@@ -587,5 +589,75 @@ describe('stories that only look alike', () => {
     expect(m.match('Altın Portakal Film Festivali başladı', TR)).toEqual([]);
     expect(m.match('Filmi Altın Küre ödülünü kazandı', TR)).toEqual([]);
     expect(m.match('Gram altın fiyatı yükseldi', TR)).toEqual(['COMMODITY:GAU']);
+  });
+});
+
+describe('news in Turkish', () => {
+  const TR_CRYPTO = { lang: 'tr', topic: 'crypto' } as const;
+
+  it('reads the Turkish crypto feed (recorded 2 Jan 2027)', () => {
+    const entries = parseFeed(fixture('cointelegraph-tr.xml'));
+    expect(entries).toHaveLength(30);
+    for (const e of entries) {
+      expect(e.title).not.toMatch(/<|&[a-z]+;|CDATA/);
+      expect(e.link).toMatch(/^https:\/\/cointelegraph-tr\.com\//);
+      expect(e.publishedAt).toBeGreaterThan(Date.UTC(2026, 11, 1));
+    }
+    expect(entries[0].title).toBe('Bugün kriptoda yaşananlar');
+  });
+
+  it('does not take "digital gold" for gold', () => {
+    const matcher = createMatcher([
+      {
+        id: 'COMMODITY:GAU',
+        symbol: 'GAU',
+        name: 'Gram Altın',
+        market: 'COMMODITY',
+      },
+    ]);
+    expect(matcher.match('Bitcoin dijital altın olma iddiasını koruyor', TR_CRYPTO)).toEqual([]);
+    expect(matcher.match('Altın yükselirken Bitcoin geriledi', TR_CRYPTO)).toEqual([
+      'COMMODITY:GAU',
+    ]);
+  });
+
+  it('tells "under" (altında, altını çiz) from gold', () => {
+    const matcher = createMatcher([
+      { id: 'COMMODITY:GAU', symbol: 'GAU', name: 'Gram Altın', market: 'COMMODITY' },
+    ]);
+    const gold = (title: string) => matcher.match(title, TR).length > 0;
+    for (const title of [
+      'Çin, sistemlerin kontrol altında tutulmasını isteyen bir yasa önerdi',
+      'Bitcoin 51.000 doların altına indi',
+      'Enflasyon beklentinin altından geldi',
+      '500 milyon doların risk altındaki kısmı',
+      'Bakan mücadelenin altını çizdi',
+    ]) {
+      expect([title, gold(title)]).toEqual([title, false]);
+    }
+    for (const title of [
+      'Altında yatay seyir',
+      'Gram altında yeni rekor',
+      'Piyasalar: Altından güçlü çıkış',
+      'Yatırımcı altına hücum etti, ons altın yükseldi',
+      'Merkez bankaları altını biriktiriyor',
+    ]) {
+      expect([title, gold(title)]).toEqual([title, true]);
+    }
+  });
+
+  it('hides headlines already stored from other languages', () => {
+    const items = [{ source: 'coindesk' as const }, { source: 'kap' as const }];
+    expect(inChosenLanguage(items, false)).toEqual([{ source: 'kap' }]);
+    expect(inChosenLanguage(items, true)).toEqual(items);
+  });
+
+  it('leaves sources in other languages out unless asked for', () => {
+    const off = disabledSources({ newsDisabled: ['aa'], newsForeign: false });
+    expect([...off].sort()).toEqual(['aa', 'coindesk', 'cointelegraph', 'decrypt', 'yahoo']);
+    expect([...disabledSources({ newsDisabled: ['aa'], newsForeign: true })]).toEqual(['aa']);
+    // Every feed that is on by default is a Turkish one.
+    const all = disabledSources({ newsDisabled: [], newsForeign: false });
+    expect(RSS_FEEDS.filter((f) => !all.has(f.id)).map((f) => f.lang)).toEqual(['tr', 'tr', 'tr']);
   });
 });

@@ -598,10 +598,14 @@ Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.
 | Bloomberg HT | `www.bloomberght.com/rss` | RSS, GMT | Ad, kısa ad, BIST sembolü, kur ve altın sözcükleri |
 | AA Ekonomi | `www.aa.com.tr/tr/rss/default?cat=ekonomi` | RSS, +0300 | Aynı |
 | Yahoo Finance | `query2.finance.yahoo.com/v1/finance/search?q=SYM&newsCount=10` | JSON; `relatedTickers` | ABD sembolü (kaynak bildirir); en fazla 12 sembol, sırayla |
+| Cointelegraph Türkçe | `tr.cointelegraph.com/rss` (`cointelegraph-tr.com`'a yönlenir) | RSS | Coin adı ve sembolü, Türkçe sözcükler |
 | CoinDesk | `www.coindesk.com/arc/outboundfeeds/rss/` | RSS | Coin adı ve sembolü, ABD şirket adı |
 | Cointelegraph | `cointelegraph.com/rss` | RSS | Aynı |
 | Decrypt | `decrypt.co/feed` | RSS | Aynı |
 
+- **Dil (2 Ocak 2027):** Yalnız Türkçe kaynaklar okunur. İngilizce olanlar (Yahoo, CoinDesk,
+  Cointelegraph, Decrypt) Ayarlar › Haberler › **İngilizce haberler** açılınca eklenir; kapatılınca
+  saklanmış İngilizce başlıklar da gizlenir. Başlıklar çevrilmez.
 - **Bildirim bağlantısı:** `https://www.kap.org.tr/tr/Bildirim/{disclosureIndex}`. Başlık,
   bildirimin özetidir; konu özetten farklıysa altında küçük yazıyla gösterilir.
 - **Rutin bildirimler** konu başlığına göre ayrılır (haftalık rapor, likidite sağlayıcılık,
@@ -617,6 +621,8 @@ Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.
     bilinenler dışında).
   - Engelleyici: elde olmayan daha uzun bir ad aynı yeri kaplıyorsa eşleşme düşer (Bitcoin Cash,
     Ethereum Classic, Tether Gold).
+  - "altında / altına / altından" yalnız cümle başında ya da "gram, ons…" ardından altın sayılır
+    ("kontrol altında", "altını çizdi" sayılmaz); "dijital altın" da sayılmaz.
   - Güç: `source` (KAP, Yahoo), `title`, `summary`. Döviz ve altın yalnızca başlıkta sayılır.
 - **Birleştirme:** Farklı sitelerdeki aynı haber, 36 saat içinde ve başlık sözcüklerinin %70'i
   ortaksa tek kayıt olur (`also_in`). Önceki taramalarda saklanan haberlerle de karşılaştırılır.
@@ -629,7 +635,6 @@ Portföy haberleri telefonda toplanır (`src/data/news`, `src/data/service/news.
   - Yahoo'nun sembol başına RSS'i kapanmış (404).
   - Nasdaq RSS zaman aşımına uğruyor, SEC EDGAR bot isteklerini reddediyor (403).
   - SPK ve TCMB duyuruları portföye göre eşleşmiyor.
-  - Cointelegraph Türkçe başka bir alan adına yönleniyor.
 - **Canlı deneme (21 Aralık 2026):**
   - Test portföyü THYAO, ASELS, GARAN, BTC, ETH, NVDA ve gram altından oluşuyordu; 55 başlık bulundu.
   - Başlıkların dağılımı: KAP 8, Decrypt 23, Cointelegraph 11, CoinDesk 7, Bloomberg HT 6.

@@ -130,6 +130,8 @@ interface SettingsState {
   newsEnabled: boolean;
   /** News sources the person turned off. */
   newsDisabled: NewsSourceId[];
+  /** News in English is read too (off: Turkish sources only). */
+  newsForeign: boolean;
   /** Routine KAP filings (weekly reports, repo contracts) are listed too. */
   newsRoutine: boolean;
   /** Ayarlar › Bildirimler: new KAP filings, and the day's summary at a time (minutes). */
@@ -192,6 +194,7 @@ interface SettingsState {
   setDrawingMagnet: (v: boolean) => void;
   setNewsEnabled: (v: boolean) => void;
   toggleNewsSource: (id: NewsSourceId) => void;
+  setNewsForeign: (v: boolean) => void;
   setNewsRoutine: (v: boolean) => void;
 }
 
@@ -233,6 +236,7 @@ export const useSettings = create<SettingsState>()(
       perfPanelOpen: false,
       newsEnabled: true,
       newsDisabled: [],
+      newsForeign: false,
       newsRoutine: false,
       notifyKap: false,
       notifySummary: false,
@@ -308,6 +312,7 @@ export const useSettings = create<SettingsState>()(
             : [...s.newsDisabled, id],
         })),
       setNewsRoutine: (newsRoutine) => set({ newsRoutine }),
+      setNewsForeign: (newsForeign) => set({ newsForeign }),
       setNotifyKap: (notifyKap) => set({ notifyKap }),
       setNotifySummary: (notifySummary) => set({ notifySummary }),
       setNotifySummaryAt: (notifySummaryAt) => set({ notifySummaryAt }),
@@ -364,6 +369,7 @@ export const useSettings = create<SettingsState>()(
         perfPanelOpen: s.perfPanelOpen,
         newsEnabled: s.newsEnabled,
         newsDisabled: s.newsDisabled,
+        newsForeign: s.newsForeign,
         newsRoutine: s.newsRoutine,
         notifyKap: s.notifyKap,
         notifySummary: s.notifySummary,
@@ -419,6 +425,7 @@ export function settingsForBackup() {
     perfPanelOpen: s.perfPanelOpen,
     newsEnabled: s.newsEnabled,
     newsDisabled: s.newsDisabled,
+    newsForeign: s.newsForeign,
     newsRoutine: s.newsRoutine,
     notifyKap: s.notifyKap,
     notifySummary: s.notifySummary,

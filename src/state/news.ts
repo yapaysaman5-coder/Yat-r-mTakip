@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { getDatabase } from '@/data/database';
 import { usesMockPrices } from '@/data/market';
 import { createHttp } from '@/data/market/http';
+import { disabledSources, inChosenLanguage } from '@/data/news/feeds';
 import type { NewsItem, NewsSourceId } from '@/data/news/types';
 import { loadNews, markAllNewsRead, markNewsRead } from '@/data/repo/news';
 import {
@@ -119,12 +120,11 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
     const key = [...held].sort().join(',');
     const changed = heldKey !== null && key !== heldKey;
     heldKey = key;
-    const items = (
-      await loadNews(db, {
-        since: Date.now() - SHOWN_DAYS * 86_400_000,
-        routine: useSettings.getState().newsRoutine,
-      })
-    )
+    const stored = await loadNews(db, {
+      since: Date.now() - SHOWN_DAYS * 86_400_000,
+      routine: useSettings.getState().newsRoutine,
+    });
+    const items = inChosenLanguage(stored, useSettings.getState().newsForeign)
       // A holding sold since keeps its old headlines out of the way.
       .map((n) => ({ ...n, assets: n.assets.filter((a) => held.has(a.id)) }))
       .filter((n) => n.assets.length > 0);
@@ -147,7 +147,7 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
     lookBack = false;
     try {
       const report = await scanNews(await getDatabase(), createHttp(fetch, 20_000), {
-        disabled: new Set(settings.newsDisabled),
+        disabled: disabledSources(settings),
         lastScan: whole ? null : last,
       });
       if (scanFailed(report)) {
@@ -225,6 +225,10 @@ export const useNewsStore = create<NewsState>()((set, get) => ({
       if (now.newsRoutine !== before.newsRoutine) void get().reload();
       if (now.newsEnabled && !before.newsEnabled) void get().scan(true);
       if (now.newsDisabled !== before.newsDisabled) void get().reload();
+      if (now.newsForeign !== before.newsForeign) {
+        void get().reload();
+        if (now.newsForeign) void get().scan(true);
+      }
     });
   },
 }));

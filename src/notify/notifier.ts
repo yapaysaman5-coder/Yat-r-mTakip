@@ -41,6 +41,7 @@ const LAST_CHECK_KEY = 'last_check';
 const NOT_KAP: NewsSourceId[] = [
   'bloomberght',
   'aa',
+  'cointelegraphtr',
   'yahoo',
   'coindesk',
   'cointelegraph',

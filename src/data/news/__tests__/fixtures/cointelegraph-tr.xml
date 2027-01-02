@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:wfw="http://wellformedweb.org/CommentAPI/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Cointelegraph.com News</title>
+    <link>https://cointelegraph-tr.com</link>
+    <atom:link href="https://cointelegraph-tr.com/rss" rel="self" type="application/rss+xml"/>
+    <description>Cointelegraph covers fintech, blockchain and Bitcoin bringing you the latest crypto news and analyses on the future of money.</description>
+    <generator>cointelegraph-tr.com</generator>
+    <lastBuildDate>Sat, 02 Jan 2027 18:14:05 +0000</lastBuildDate>
+    <language>tr</language>
+    <sy:updatePeriod>hourly</sy:updatePeriod>
+    <sy:updateFrequency>1</sy:updateFrequency>
+    <image>
+      <title>Cointelegraph.com News</title>
+      <link>https://cointelegraph-tr.com</link>
+      <url>https://s3.cointelegraph.com/storage/uploads/view/b9ea15d46738b4df64e6e100ab59b373.png</url>
+      <description>Cointelegraph covers fintech, blockchain and Bitcoin bringing you the latest crypto news and analyses on the future of money.</description>
+    </image>
+    <item>
+      <title>Bugün kriptoda yaşananlar</title>
+      <pubDate>Sat, 02 Jan 2027 13:53:00 +0000</pubDate>
+      <atom:updated>Sat, 02 Jan 2027 14:15:41 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/what-happened-in-crypto-today</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/what-happened-in-crypto-today?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/article-covers-110589-what-happened-in-crypto-today.jpg" alt="Bugün kriptoda yaşananlar" class="type:primaryImage"></p><p>Bugün kriptoda neler olduğunu bilmeniz mi gerekiyor? Bitcoin fiyatını, blockchain’i, DeFi’yi, Web3’ü ve kripto düzenlemelerini etkileyen günlük trendler ve olaylarla ilgili son haberler burada.</p>]]></description>
+      <dc:creator>Cointelegraph by Michael Millard</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/article-covers-110589-what-happened-in-crypto-today.jpg" fileSize="848525" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/article-covers-110589-what-happened-in-crypto-today.jpg" length="848525" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Washington’daki yargıç, bahis yasağını ihlal ettiği gerekçesiyle Kalshi’yi mahkemeye itaatsizlikten sorumlu buldu ve para cezası verdi</title>
+      <pubDate>Sat, 02 Jan 2027 13:38:00 +0000</pubDate>
+      <atom:updated>Sat, 02 Jan 2027 16:28:27 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/washington-judge-holds-kalshi-in-contempt-levies-fines-for-breaching-betting-injunction</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/washington-judge-holds-kalshi-in-contempt-levies-fines-for-breaching-betting-injunction?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M1HKH1HH1DMHKVCZWY8RFR6Q/b-lawsuit-kalshi-3.jpg" alt="Washington’daki yargıç, bahis yasağını ihlal ettiği gerekçesiyle Kalshi’yi mahkemeye itaatsizlikten sorumlu buldu ve para cezası verdi" class="type:primaryImage"></p><p>Washington başsavcısı, kararın Kalshi’nin Washington yasalarını ciddiye alması gerektiğini gösterdiğini söyledi.</p>]]></description>
+      <dc:creator>Cointelegraph by Michael Millard</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M1HKH1HH1DMHKVCZWY8RFR6Q/b-lawsuit-kalshi-3.jpg" fileSize="375280" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M1HKH1HH1DMHKVCZWY8RFR6Q/b-lawsuit-kalshi-3.jpg" length="375280" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>PeckShield’e göre aralık ayında kripto hack’lerinden kaynaklanan kayıplar yüzde 25 düşerek 206 milyon dolara geriledi</title>
+      <pubDate>Sat, 02 Jan 2027 08:51:00 +0000</pubDate>
+      <atom:updated>Sat, 02 Jan 2027 16:28:27 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/december-crypto-hack-losses-fall-25-to-206m-peckshield-says</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/december-crypto-hack-losses-fall-25-to-206m-peckshield-says?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MBASDKNSVDZDKGWG38X0KPKV/hi-top-hacks-list.jpg" alt="PeckShield’e göre aralık ayında kripto hack’lerinden kaynaklanan kayıplar yüzde 25 düşerek 206 milyon dolara geriledi" class="type:primaryImage"></p><p>Güvenlik şirketi, Coinbase’in Noel Günü hack’inin yaklaşık 80 milyon dolarla aralık ayındaki en büyük vaka olduğunu söyledi; ancak şirket kaybı daha yüksek açıkladı.</p>]]></description>
+      <dc:creator>Cointelegraph by Michael Millard</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MBASDKNSVDZDKGWG38X0KPKV/hi-top-hacks-list.jpg" fileSize="363334" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MBASDKNSVDZDKGWG38X0KPKV/hi-top-hacks-list.jpg" length="363334" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Çin, şirketlerin sistemleri kontrol altında tutmasını gerektiren bir yapay zeka yasası önerdi</title>
+      <pubDate>Sat, 02 Jan 2027 07:31:00 +0000</pubDate>
+      <atom:updated>Sat, 02 Jan 2027 16:28:27 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/china-proposes-ai-law-requiring-companies-to-keep-systems-under-control</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/china-proposes-ai-law-requiring-companies-to-keep-systems-under-control?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MBAMH0WCNZG8HX3ASX1XVC4N/hi-china-own-ai1.jpg" alt="Çin, şirketlerin sistemleri kontrol altında tutmasını gerektiren bir yapay zeka yasası önerdi" class="type:primaryImage"></p><p>Önerilen çerçeve, güvenlik yükümlülüklerini yapay zeka geliştirmesine verilen destekle birleştiriyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Michael Millard</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MBAMH0WCNZG8HX3ASX1XVC4N/hi-china-own-ai1.jpg" fileSize="640509" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MBAMH0WCNZG8HX3ASX1XVC4N/hi-china-own-ai1.jpg" length="640509" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Kriptonun 2026’daki en büyük tahminleri nerede yanıldı</title>
+      <pubDate>Fri, 01 Jan 2027 17:13:39 +0000</pubDate>
+      <atom:updated>Sat, 02 Jan 2027 16:28:27 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/magazine/where-cryptos-biggest-predictions-went-wrong-2026</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/magazine/where-cryptos-biggest-predictions-went-wrong-2026?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1SEGZH7TVJ5FQK6NTHDG0S/bitcoin-plain-background.png" alt="Kriptonun 2026’daki en büyük tahminleri nerede yanıldı" class="type:primaryImage"></p><p>Yükselen faiz oranları, siyasi gerilemeler ve ortaya çıkan güvenlik tehditleri, sektörün en iyimser tahminlerinden bazılarını altüst etti.</p>]]></description>
+      <dc:creator>Cointelegraph by Isabelle Castro</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1SEGZH7TVJ5FQK6NTHDG0S/bitcoin-plain-background.png" fileSize="1602045" type="image/png" medium="image" height="966" width="1450">
+        <caption>bitcoin character with a bandaid holding a crystal ball</caption>
+        <credit>Cointelegraph</credit>
+        <media:description type="plain">bitcoin character with a bandaid holding a crystal ball</media:description>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1SEGZH7TVJ5FQK6NTHDG0S/bitcoin-plain-background.png" length="1602045" type="image/png"/>
+      <category>Dergi</category>
+    </item>
+    <item>
+      <title>ABD Bitcoin ETF’leri, yatırımcıların 7,3 milyar dolar çekmesiyle ilk yıllık net çıkışlarını kaydetti</title>
+      <pubDate>Fri, 01 Jan 2027 13:33:03 +0000</pubDate>
+      <atom:updated>Fri, 01 Jan 2027 16:32:22 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/bitcoin-etfs-2026-first-year-net-sales</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/bitcoin-etfs-2026-first-year-net-sales?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MB8P56QEY5ZTNYVXX27FR5R2/coin-fall-bitcoin-etf.jpg" alt="ABD Bitcoin ETF’leri, yatırımcıların 7,3 milyar dolar çekmesiyle ilk yıllık net çıkışlarını kaydetti" class="type:primaryImage"></p><p>ABD’deki spot Bitcoin ETF’leri, Bitcoin fiyatının yüzde 43’ten fazla düştüğü bir yılın sonunda, 2026’nın son işlem haftasında 155,9 milyon dolar net giriş kaydetti.</p>]]></description>
+      <dc:creator>Cointelegraph by Zoltan Vardai</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MB8P56QEY5ZTNYVXX27FR5R2/coin-fall-bitcoin-etf.jpg" fileSize="311767" type="image/jpeg" medium="image" height="966" width="1449">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MB8P56QEY5ZTNYVXX27FR5R2/coin-fall-bitcoin-etf.jpg" length="311767" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Relay, 2027'nin başlamasıyla şüpheli 11 milyon dolarlık saldırının ardından hizmetlerini durdurdu</title>
+      <pubDate>Fri, 01 Jan 2027 11:43:13 +0000</pubDate>
+      <atom:updated>Fri, 01 Jan 2027 16:32:22 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/relay-protocol-halts-services-zachxbt-11m-exploit</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/relay-protocol-halts-services-zachxbt-11m-exploit?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MB8F4E6JSY0RAKQDZFMTGARY/hi-hackers-keeping-stolen-crypto-what-is-the-long-term-solution-1.jpg" alt="Relay, 2027'nin başlamasıyla şüpheli 11 milyon dolarlık saldırının ardından hizmetlerini durdurdu" class="type:primaryImage"></p><p>Relay, olayın kaynağını belirledikten sonra bir çözüm üzerinde çalıştığını ve hiçbir kullanıcı fonunun risk altında olmadığını söyledi.</p>]]></description>
+      <dc:creator>Cointelegraph by Zoltan Vardai</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MB8F4E6JSY0RAKQDZFMTGARY/hi-hackers-keeping-stolen-crypto-what-is-the-long-term-solution-1.jpg" fileSize="823692" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2027/01/01MB8F4E6JSY0RAKQDZFMTGARY/hi-hackers-keeping-stolen-crypto-what-is-the-long-term-solution-1.jpg" length="823692" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Kriptonun Yeni Yıl kararları: Sektör liderleri 2027’de ne görmek istiyor?</title>
+      <pubDate>Thu, 31 Dec 2026 18:00:00 +0000</pubDate>
+      <atom:updated>Fri, 01 Jan 2027 01:01:00 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/magazine/cryptos-new-years-resolutions-what-industry-leaders-want-2027</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/magazine/cryptos-new-years-resolutions-what-industry-leaders-want-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA2SP0FZHMAZC8J9H1XWRB6T/ethereum-10-year-anniversary-of-whitepaper-2.png" alt="Kriptonun Yeni Yıl kararları: Sektör liderleri 2027’de ne görmek istiyor?" class="type:primaryImage"></p><p>Stablecoin’leri günlük yaşamın bir parçası haline getirmekten blockchain ağlarını kuantum bilişime hazırlamaya kadar kripto yöneticileri önümüzdeki yıl için önceliklerini paylaşıyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Nate Kostar</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA2SP0FZHMAZC8J9H1XWRB6T/ethereum-10-year-anniversary-of-whitepaper-2.png" fileSize="1861752" type="image/png" medium="image" height="848" width="1264">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA2SP0FZHMAZC8J9H1XWRB6T/ethereum-10-year-anniversary-of-whitepaper-2.png" length="1861752" type="image/png"/>
+      <category>Dergi</category>
+    </item>
+    <item>
+      <title>Ethereum araştırmacısı gizlilik protokollerinden para çekilmesini istedi, 500 milyon doların risk altında olduğu uyarısında bulundu</title>
+      <pubDate>Thu, 31 Dec 2026 16:59:29 +0000</pubDate>
+      <atom:updated>Fri, 01 Jan 2027 01:01:00 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/ethereum-researcher-urges-privacy-protocol-withdrawals-warns-500m-at-risk?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB6EVW28YKCT0KQMDP8QHKB3/16codemonitor.png" alt="Ethereum araştırmacısı gizlilik protokollerinden para çekilmesini istedi, 500 milyon doların risk altında olduğu uyarısında bulundu" class="type:primaryImage"></p><p>Justin Drake, BN254 eliptik eğrisine dayanan havuzların günler veya haftalar içinde boşaltılabileceği uyarısında bulundu; ancak kamuya açık şekilde doğrulanabilir bir kanıt sunmadı.</p>]]></description>
+      <dc:creator>Cointelegraph by Nate Kostar</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB6EVW28YKCT0KQMDP8QHKB3/16codemonitor.png" fileSize="1739125" type="image/png" medium="image" height="848" width="1264">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB6EVW28YKCT0KQMDP8QHKB3/16codemonitor.png" length="1739125" type="image/png"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Bitcoin aktif adresleri bir haftada yüzde 11 düşerek 2019'dan bu yana en düşük seviyeye indi</title>
+      <pubDate>Thu, 31 Dec 2026 10:25:50 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 15:39:38 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/markets/bitcoin-active-addresses-fall-2019-levels-return</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/markets/bitcoin-active-addresses-fall-2019-levels-return?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB5QQMTYRZ7NQM7GDZZ9G7KQ/article-covers-246823-bitcoin-difficulty-drops-11-worst-2021-china-ban-960x640.webp" alt="Bitcoin aktif adresleri bir haftada yüzde 11 düşerek 2019'dan bu yana en düşük seviyeye indi" class="type:primaryImage"></p><p>Bitcoin işlem ücretleri, Noel haftasında günlük işlem sayısı yüzde 37 artmasına rağmen Ocak 2020'den bu yana en düşük seviyesine geriledi.</p>]]></description>
+      <dc:creator>Cointelegraph by William Suberg</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB5QQMTYRZ7NQM7GDZZ9G7KQ/article-covers-246823-bitcoin-difficulty-drops-11-worst-2021-china-ban-960x640.webp" fileSize="84510" type="image/webp" medium="image" height="640" width="960">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB5QQMTYRZ7NQM7GDZZ9G7KQ/article-covers-246823-bitcoin-difficulty-drops-11-worst-2021-china-ban-960x640.webp" length="84510" type="image/webp"/>
+      <category>Piyasalar</category>
+    </item>
+    <item>
+      <title>Bitcoin kısa süreliğine 51.000 doların üzerine çıktı; 350 milyon dolarlık BTC short pozisyonu tasfiye edildi</title>
+      <pubDate>Thu, 31 Dec 2026 02:14:05 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 15:38:54 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/markets/bitcoin-briefly-tops-51k-as-350m-in-btc-shorts-liquidated</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/markets/bitcoin-briefly-tops-51k-as-350m-in-btc-shorts-liquidated?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB4XK0NCP28NNC39S4AD31HX/greenish-green-bitcoin-grow-up-3.jpg" alt="Bitcoin kısa süreliğine 51.000 doların üzerine çıktı; 350 milyon dolarlık BTC short pozisyonu tasfiye edildi" class="type:primaryImage"></p><p>Bitcoin’in perşembe günkü erken saatlerdeki rallisi, kuantum güvenliğine ilişkin gelişmeler ve Fed’in şahin tutanaklarının yayımlanmasının ortasında gerçekleşti.</p>]]></description>
+      <dc:creator>Cointelegraph by Felix Ng</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB4XK0NCP28NNC39S4AD31HX/greenish-green-bitcoin-grow-up-3.jpg" fileSize="478967" type="image/jpeg" medium="image" height="966" width="1450">
+        <caption>Illustration of a Bitcoin character in front of green price charts.</caption>
+        <credit>Cointelegraph</credit>
+        <media:description type="plain">Illustration of a Bitcoin character in front of green price charts.</media:description>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB4XK0NCP28NNC39S4AD31HX/greenish-green-bitcoin-grow-up-3.jpg" length="478967" type="image/jpeg"/>
+      <category>Piyasalar</category>
+    </item>
+    <item>
+      <title>NSA, yapay zeka ilerlemeleri karşısında risk altındaki kriptografik algoritmaları açıkladı</title>
+      <pubDate>Wed, 30 Dec 2026 23:26:58 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 15:39:43 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M1K0R10249Q6B17ZZ511GTM6/hi-ethereum-etfs-navigating-tracking-difference-vs-tracking-error.jpg" alt="NSA, yapay zeka ilerlemeleri karşısında risk altındaki kriptografik algoritmaları açıkladı" class="type:primaryImage"></p><p>Kriptografi profesörü Matthew Green, uyarının Ethereum’un kuantuma dayanıklı doğrulayıcı imzalarına geçiş planının aciliyetini pekiştirdiğini söylüyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Felix Ng</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M1K0R10249Q6B17ZZ511GTM6/hi-ethereum-etfs-navigating-tracking-difference-vs-tracking-error.jpg" fileSize="286855" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M1K0R10249Q6B17ZZ511GTM6/hi-ethereum-etfs-navigating-tracking-difference-vs-tracking-error.jpg" length="286855" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Trump, ABD tahmin piyasalarında savaş ve ölüm bahislerini yasaklayan yasayı imzaladı: Rapor</title>
+      <pubDate>Wed, 30 Dec 2026 22:11:27 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 15:39:43 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/trump-signs-law-banning-war-death-bets-on-us-prediction-markets-report</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/trump-signs-law-banning-war-death-bets-on-us-prediction-markets-report?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB4DPAJVYCVY0BVKETX92X9X/trump-signing-papers-1.jpg" alt="Trump, ABD tahmin piyasalarında savaş ve ölüm bahislerini yasaklayan yasayı imzaladı: Rapor" class="type:primaryImage"></p><p>ABD’nin Küba’ya yönelik askeri saldırıları öncesinde Polymarket’te yapılan kazançlı bahisler, içeriden öğrenenlerin ticaretiyle ilgili endişeleri yeniden gündeme getirerek yeni yasanın kapsamının sınırlarını ortaya koydu.</p>]]></description>
+      <dc:creator>Cointelegraph by Isabelle Castro</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB4DPAJVYCVY0BVKETX92X9X/trump-signing-papers-1.jpg" fileSize="619792" type="image/jpeg" medium="image" height="966" width="1450">
+        <caption>trump signing papers </caption>
+        <credit>Cointelegraph</credit>
+        <media:description type="plain">trump signing papers </media:description>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB4DPAJVYCVY0BVKETX92X9X/trump-signing-papers-1.jpg" length="619792" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Fed yetkilileri daha büyük faiz artırımlarını gündeme getiriyor</title>
+      <pubDate>Wed, 30 Dec 2026 21:46:13 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 15:39:38 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/fed-officials-float-larger-rate-hikes-asinflation-progress-stalls</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/fed-officials-float-larger-rate-hikes-asinflation-progress-stalls?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB46S4B20W46GAH1G5VG2TCR/us-federal-reserve-rate-1.jpg" alt="Fed yetkilileri daha büyük faiz artırımlarını gündeme getiriyor" class="type:primaryImage"></p><p>Fed politika yapıcılarının neredeyse tamamı daha fazla parasal sıkılaştırma beklerken Bitcoin, aralık toplantısı tutanaklarının yayımlanmasının ardından 48.500 dolar civarında seyretti.</p>]]></description>
+      <dc:creator>Cointelegraph by Jona Jaupi</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB46S4B20W46GAH1G5VG2TCR/us-federal-reserve-rate-1.jpg" fileSize="431674" type="image/jpeg" medium="image" height="967" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB46S4B20W46GAH1G5VG2TCR/us-federal-reserve-rate-1.jpg" length="431674" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>New York, GENIUS Act’in yürürlüğe girmesi öncesinde stablecoin kurallarını elden geçiriyor</title>
+      <pubDate>Wed, 30 Dec 2026 19:38:27 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 15:39:49 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/new-york-overhauls-stablecoin-rules-genius-act-rollout</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/new-york-overhauls-stablecoin-rules-genius-act-rollout?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB42T3PJ9BH36EEQKZFSBAQ5/hi-how-to-buy-usd-coin-usdc-in-united-states-2.png" alt="New York, GENIUS Act’in yürürlüğe girmesi öncesinde stablecoin kurallarını elden geçiriyor" class="type:primaryImage"></p><p>Eyalet, stablecoin ihraççılarını denetlemeyi sürdürmek üzere federal sertifika almaya çalışırken düzenleyici çerçevesini güncelledi.</p>]]></description>
+      <dc:creator>Cointelegraph by Nate Kostar</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB42T3PJ9BH36EEQKZFSBAQ5/hi-how-to-buy-usd-coin-usdc-in-united-states-2.png" fileSize="1404276" type="image/png" medium="image" height="848" width="1264">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB42T3PJ9BH36EEQKZFSBAQ5/hi-how-to-buy-usd-coin-usdc-in-united-states-2.png" length="1404276" type="image/png"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Ethereum araştırmacısı, yapay zeka ilerlemesinin kripto cüzdan güvenliğini zayıflatabileceğini öne sürdü</title>
+      <pubDate>Wed, 30 Dec 2026 19:09:45 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 15:39:49 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/ethereum-foundation-researcher-claims-unverified-advance-in-elliptic-curve-cryptography</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/ethereum-foundation-researcher-claims-unverified-advance-in-elliptic-curve-cryptography?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3VAPX3HA5BQFN72SC8YN9E/hi-what-is-brain-chip.png" alt="Ethereum araştırmacısı, yapay zeka ilerlemesinin kripto cüzdan güvenliğini zayıflatabileceğini öne sürdü" class="type:primaryImage"></p><p>Araştırmacılar, geleneksel bilgisayarlar kullanarak iki eliptik eğriye saldırmak için daha hızlı bir yöntem geliştirdiklerini öne sürüyor. Ancak Bitcoin ve Ethereum yakın zamanda herhangi bir tehditle karşı karşıya değil.</p>]]></description>
+      <dc:creator>Cointelegraph by Nate Kostar</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3VAPX3HA5BQFN72SC8YN9E/hi-what-is-brain-chip.png" fileSize="1612572" type="image/png" medium="image" height="848" width="1264">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3VAPX3HA5BQFN72SC8YN9E/hi-what-is-brain-chip.png" length="1612572" type="image/png"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Coinbase Bitcoin sürekli vadeli işlemleri için neden yeni bir takas merkezine ihtiyaç duyabilir?</title>
+      <pubDate>Wed, 30 Dec 2026 16:21:32 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:26:39 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/why-coinbase-may-need-new-clearinghouse-bitcoin-perpetuals</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/why-coinbase-may-need-new-clearinghouse-bitcoin-perpetuals?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M2MT4V83BPCA5X7B3XFWNYE8/hi-crypto-derivatives-are-now-available-how-much-interest-is-there-for-us-coinbase.jpg" alt="Coinbase Bitcoin sürekli vadeli işlemleri için neden yeni bir takas merkezine ihtiyaç duyabilir?" class="type:primaryImage"></p><p>CME’nin hukuki itirazı, Coinbase’i ABD’de kaldıraçlı Bitcoin sürekli vadeli işlemleri faaliyetleri için yeni bir takas ortağı aramaya zorlayabilir.</p>]]></description>
+      <dc:creator>Cointelegraph by Adrian Zmudzinski</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M2MT4V83BPCA5X7B3XFWNYE8/hi-crypto-derivatives-are-now-available-how-much-interest-is-there-for-us-coinbase.jpg" fileSize="727854" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M2MT4V83BPCA5X7B3XFWNYE8/hi-crypto-derivatives-are-now-available-how-much-interest-is-there-for-us-coinbase.jpg" length="727854" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Zcash kurucu ortağı, gizlilik kanıtlarını haftalar içinde kuantuma dayanıklı hale getirmeyi hedefliyor</title>
+      <pubDate>Wed, 30 Dec 2026 13:48:57 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:26:39 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/zcash-co-founder-quantum-proof-private-transactions-weeks</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/zcash-co-founder-quantum-proof-private-transactions-weeks?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/11/01M6ZCTV693BR2130FJ37YTBT0/hi-bounties-and-do-they-work-zcash-2.jpg" alt="Zcash kurucu ortağı, gizlilik kanıtlarını haftalar içinde kuantuma dayanıklı hale getirmeyi hedefliyor" class="type:primaryImage"></p><p>Önerilen Hinoki yükseltmesi, Zcash’in Ironwood korumalı havuzunun temelindeki kriptografik kanıtları kuantuma dayanıklı alternatiflerle değiştirecek.</p>]]></description>
+      <dc:creator>Cointelegraph by Zoltan Vardai</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/11/01M6ZCTV693BR2130FJ37YTBT0/hi-bounties-and-do-they-work-zcash-2.jpg" fileSize="270428" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/11/01M6ZCTV693BR2130FJ37YTBT0/hi-bounties-and-do-they-work-zcash-2.jpg" length="270428" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>ABD'li yargıç, Coinbase ve Kalshi'deki hisse senedi sürekli vadeli işlem onaylarını dondurdu</title>
+      <pubDate>Wed, 30 Dec 2026 13:07:52 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:21:10 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/us-judge-cftc-stock-perpetual-coinbase-bitnomial-kalshi</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/us-judge-cftc-stock-perpetual-coinbase-bitnomial-kalshi?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3A6HDFW6T23KDZCZCZ0S11/hi-court-law-judge.jpg" alt="ABD'li yargıç, Coinbase ve Kalshi'deki hisse senedi sürekli vadeli işlem onaylarını dondurdu" class="type:primaryImage"></p><p>CFTC Başkanı Michael Selig, Coinbase, Bitnomial ve Kalshi'deki sözleşmeleri etkileyen karara kurumun itiraz etmeyi planladığını söyledi.</p>]]></description>
+      <dc:creator>Cointelegraph by Zoltan Vardai</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3A6HDFW6T23KDZCZCZ0S11/hi-court-law-judge.jpg" fileSize="185083" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3A6HDFW6T23KDZCZCZ0S11/hi-court-law-judge.jpg" length="185083" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Kriptonun 2027’de Wall Street’le bağlarını derinleştirebileceği üç yol</title>
+      <pubDate>Wed, 30 Dec 2026 11:00:00 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:27:06 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/magazine/three-ways-crypto-deepen-ties-wall-street-2027</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/magazine/three-ways-crypto-deepen-ties-wall-street-2027?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA4H0XP6WNKC7QCQ47ZA6YT3/hi-3-trends-that-will-make-crypto-mainstream.jpg" alt="Kriptonun 2027’de Wall Street’le bağlarını derinleştirebileceği üç yol" class="type:primaryImage"></p><p>Tokenleştirilmiş finansal varlıklar, kurumsal Bitcoin yatırımları ve yeni finansal veri araçları olarak ortaya çıkan tahmin piyasaları, 2027’de sektörün benimsenmesini şekillendirebilecek kripto trendleri arasında yer alıyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Zoltan Vardai</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA4H0XP6WNKC7QCQ47ZA6YT3/hi-3-trends-that-will-make-crypto-mainstream.jpg" fileSize="491140" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MA4H0XP6WNKC7QCQ47ZA6YT3/hi-3-trends-that-will-make-crypto-mainstream.jpg" length="491140" type="image/jpeg"/>
+      <category>Dergi</category>
+    </item>
+    <item>
+      <title>50.000 dolarlık kırılma ihtimali sürerken Bitcoin alıcıları Coinbase ve Binance’te odakta</title>
+      <pubDate>Wed, 30 Dec 2026 10:25:56 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 10:42:55 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/markets/bitcoin-buyers-coinbase-binance-focus-50k-breakout-in-play</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/markets/bitcoin-buyers-coinbase-binance-focus-50k-breakout-in-play?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3611FX57EQS4HC6XHD69ZK/hi-bitcoin-could-be-the-next-big-inflation-hedge-960x640.webp" alt="50.000 dolarlık kırılma ihtimali sürerken Bitcoin alıcıları Coinbase ve Binance’te odakta" class="type:primaryImage"></p><p>Glassnode’a göre, işlem aralığının üst sınırı yakınındaki nispeten zayıf satış baskısı, alıcıların Bitcoin’i 50.000 doların üzerine taşımasını sağlayabilir.</p>]]></description>
+      <dc:creator>Cointelegraph by William Suberg</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3611FX57EQS4HC6XHD69ZK/hi-bitcoin-could-be-the-next-big-inflation-hedge-960x640.webp" fileSize="52312" type="image/webp" medium="image" height="640" width="960">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB3611FX57EQS4HC6XHD69ZK/hi-bitcoin-could-be-the-next-big-inflation-hedge-960x640.webp" length="52312" type="image/webp"/>
+      <category>Piyasalar</category>
+    </item>
+    <item>
+      <title>Güney Kore, Naver Financial’ın Upbit işletmecisi Dunamu’yu satın alma teklifini engelledi</title>
+      <pubDate>Wed, 30 Dec 2026 07:44:17 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:21:09 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/south-koreas-ftc-blocks-naver-acquisition-upbit-dunamu</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/south-koreas-ftc-blocks-naver-acquisition-upbit-dunamu?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB2XCPCS0JR0WSYTRG1AGMF8/hi-what-crypto-industry-should-expect-from-regulators-in-2022-experts-answer-part-3.jpg" alt="Güney Kore, Naver Financial’ın Upbit işletmecisi Dunamu’yu satın alma teklifini engelledi" class="type:primaryImage"></p><p>FTC, anlaşmanın kripto ticareti, çevrim içi ödemeler ve won cinsinden stablecoin ihracı dahil sekiz piyasada rekabeti kısıtlayabileceği uyarısında bulundu.</p>]]></description>
+      <dc:creator>Cointelegraph by Zoltan Vardai</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB2XCPCS0JR0WSYTRG1AGMF8/hi-what-crypto-industry-should-expect-from-regulators-in-2022-experts-answer-part-3.jpg" fileSize="904286" type="image/jpeg" medium="image" height="1365" width="2048">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB2XCPCS0JR0WSYTRG1AGMF8/hi-what-crypto-industry-should-expect-from-regulators-in-2022-experts-answer-part-3.jpg" length="904286" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Coinbase, Noel Günü saldırısından kaynaklanan 87,5 milyon dolarlık kaybı doğruladı</title>
+      <pubDate>Wed, 30 Dec 2026 03:58:16 +0000</pubDate>
+      <atom:updated>Thu, 31 Dec 2026 03:00:36 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/coinbase-confirms-875m-loss-from-christmas-day-exploit</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/coinbase-confirms-875m-loss-from-christmas-day-exploit?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M2MT4V83BPCA5X7B3XFWNYE8/hi-crypto-derivatives-are-now-available-how-much-interest-is-there-for-us-coinbase.jpg" alt="Coinbase, Noel Günü saldırısından kaynaklanan 87,5 milyon dolarlık kaybı doğruladı" class="type:primaryImage"></p><p>Coinbase, sahte para yatırma işlemlerini sekiz dakika içinde tespit ettiğini ve o zamandan beri Solana işlemlerini durdurmak için otomatik bir güvenlik önlemi devreye aldığını söyledi.</p>]]></description>
+      <dc:creator>Cointelegraph by Felix Ng</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M2MT4V83BPCA5X7B3XFWNYE8/hi-crypto-derivatives-are-now-available-how-much-interest-is-there-for-us-coinbase.jpg" fileSize="727854" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M2MT4V83BPCA5X7B3XFWNYE8/hi-crypto-derivatives-are-now-available-how-much-interest-is-there-for-us-coinbase.jpg" length="727854" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Microsoft AI CEO’su kendi kendini sürdüren yapay zeka ajanlarının “kesinlikle yasaklanması” çağrısında bulundu</title>
+      <pubDate>Wed, 30 Dec 2026 01:54:18 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:16:52 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/microsoft-ai-ceo-calls-for-outright-ban-on-self-sustaining-ai-agents</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/microsoft-ai-ceo-calls-for-outright-ban-on-self-sustaining-ai-agents?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M368H3Z8D0XWGWSGQZKMAXQJ/ai-crypto.jpg" alt="Microsoft AI CEO’su kendi kendini sürdüren yapay zeka ajanlarının “kesinlikle yasaklanması” çağrısında bulundu" class="type:primaryImage"></p><p>Mustafa Suleyman, yapay zeka ajanlarının 2027’de bütün şirketleri yönetebilecek, kendi geçimlerini sağlayabilecek ve çalışmaya devam etmek için ihtiyaç duydukları kaynakları satın alabileceklerini öngörüyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Felix Ng</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M368H3Z8D0XWGWSGQZKMAXQJ/ai-crypto.jpg" fileSize="421863" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/09/01M368H3Z8D0XWGWSGQZKMAXQJ/ai-crypto.jpg" length="421863" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>21Shares ocak ayında 9 ABD kripto ETF’sini kapatacak</title>
+      <pubDate>Tue, 29 Dec 2026 23:02:40 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:21:13 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/21shares-to-shutter-9-us-crypto-etfs-in-january</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/21shares-to-shutter-9-us-crypto-etfs-in-january?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1ZSYTCRRXENE1JPJ1HF48W/japan-crypto-etf-stablecoin-sakura-spring-business-1.jpg" alt="21Shares ocak ayında 9 ABD kripto ETF’sini kapatacak" class="type:primaryImage"></p><p>Son kapanışlar arasında Ethereum ve Solana staking ETF’leri ile bir Dogecoin ETF’si yer alıyor; karar, varlık yöneticisinin ABD ürün yelpazesine ilişkin “rutin incelemesinin” ardından geldi.</p>]]></description>
+      <dc:creator>Cointelegraph by Felix Ng</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1ZSYTCRRXENE1JPJ1HF48W/japan-crypto-etf-stablecoin-sakura-spring-business-1.jpg" fileSize="363974" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1ZSYTCRRXENE1JPJ1HF48W/japan-crypto-etf-stablecoin-sakura-spring-business-1.jpg" length="363974" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Strategy 2.500 BTC ekledi ancak hisse başına Bitcoin varlıkları yüzde 5 düştü</title>
+      <pubDate>Tue, 29 Dec 2026 22:12:43 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:16:12 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/strategy-bought-2500-bitcoin-but-btc-per-share-fell-5</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/strategy-bought-2500-bitcoin-but-btc-per-share-fell-5?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/10/01M5W4P12K292NZBRSP8W9DG6M/michael-saylors-big-bet-institutional-investments-role-in-bitcoins-price3-1.jpg" alt="Strategy 2.500 BTC ekledi ancak hisse başına Bitcoin varlıkları yüzde 5 düştü" class="type:primaryImage"></p><p>Strategy, dört hafta içinde imtiyazlı hisseleri geri almak için 1,17 milyar dolar harcadı; bu, Bitcoin yatırımının 10 katından fazlaydı.</p>]]></description>
+      <dc:creator>Cointelegraph by Adrian Zmudzinski</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/10/01M5W4P12K292NZBRSP8W9DG6M/michael-saylors-big-bet-institutional-investments-role-in-bitcoins-price3-1.jpg" fileSize="647338" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/10/01M5W4P12K292NZBRSP8W9DG6M/michael-saylors-big-bet-institutional-investments-role-in-bitcoins-price3-1.jpg" length="647338" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Polygon’ın 1 trilyon dolarlık stablecoin yılı, ödemelere yönelişi izliyor</title>
+      <pubDate>Tue, 29 Dec 2026 22:09:54 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:27:06 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/polygons-1-trillion-stablecoin-year-follows-shift-toward-payments</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/polygons-1-trillion-stablecoin-year-follows-shift-toward-payments?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1WQ172V19CVE7MP2GGEG5E/hi-polygon-blockchain-explaine-1.jpg" alt="Polygon’ın 1 trilyon dolarlık stablecoin yılı, ödemelere yönelişi izliyor" class="type:primaryImage"></p><p>Polygon, gelişmekte olan pazarlarda ödeme işini genişletip yeni gelir kaynakları ararken 2026’da rekor 2,4 milyar işlem gerçekleştirdi.</p>]]></description>
+      <dc:creator>Cointelegraph by Jona Jaupi</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1WQ172V19CVE7MP2GGEG5E/hi-polygon-blockchain-explaine-1.jpg" fileSize="244467" type="image/jpeg" medium="image" height="966" width="1450">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1WQ172V19CVE7MP2GGEG5E/hi-polygon-blockchain-explaine-1.jpg" length="244467" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Solana borç verme platformu Save, istismarın ardından yapay zeka güvenliği risklerine atıfla kapanacak</title>
+      <pubDate>Tue, 29 Dec 2026 21:59:45 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:21:53 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/solana-lender-save-shut-down-exploit-ai-security-risks</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/solana-lender-save-shut-down-exploit-ai-security-risks?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1R2X6QDTJWYBD6TDST56T4/hi-bancor-excludes-japan-users.png" alt="Solana borç verme platformu Save, istismarın ardından yapay zeka güvenliği risklerine atıfla kapanacak" class="type:primaryImage"></p><p>Save, borç verme havuzlarından üçünü etkileyen 10.000 dolarlık istismarın ardından beş yılı aşkın faaliyetlerini sonlandırıyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Nate Kostar</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1R2X6QDTJWYBD6TDST56T4/hi-bancor-excludes-japan-users.png" fileSize="1611407" type="image/png" medium="image" height="848" width="1264">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1R2X6QDTJWYBD6TDST56T4/hi-bancor-excludes-japan-users.png" length="1611407" type="image/png"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>BitMart tasfiye memurları ve kurucusu yetkisiz kripto transferleri konusunda karşı karşıya</title>
+      <pubDate>Tue, 29 Dec 2026 21:25:13 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:26:39 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/bitmart-linked-assets-moved-after-liquidators-flag-unauthorized-transfers</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/bitmart-linked-assets-moved-after-liquidators-flag-unauthorized-transfers?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAZCBBSA9RQA9D0AX91W5WN9/transactions-stopped.jpg" alt="BitMart tasfiye memurları ve kurucusu yetkisiz kripto transferleri konusunda karşı karşıya" class="type:primaryImage"></p><p>Müşteri çekimleri ağustostan bu yana askıya alınmışken, ocak ayındaki mahkeme duruşması öncesinde BitMart’ın kalan varlıklarına ilişkin belirsizlik artıyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Isabelle Castro</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAZCBBSA9RQA9D0AX91W5WN9/transactions-stopped.jpg" fileSize="476414" type="image/jpeg" medium="image" height="966" width="1450">
+        <caption>map of transaztions</caption>
+        <credit>Cointelegraph</credit>
+        <media:description type="plain">map of transaztions</media:description>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MAZCBBSA9RQA9D0AX91W5WN9/transactions-stopped.jpg" length="476414" type="image/jpeg"/>
+      <category>En Son Haberler</category>
+    </item>
+    <item>
+      <title>Ethereum, yapay zeka güvenliği endişeleri nedeniyle doğrulayıcı kesintisini duraklatacak</title>
+      <pubDate>Tue, 29 Dec 2026 20:35:54 +0000</pubDate>
+      <atom:updated>Wed, 30 Dec 2026 17:21:10 +0000</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph-tr.com/news/ethereum-to-pause-attester-slashing-over-ai-security-concerns</guid>
+      <link><![CDATA[https://cointelegraph-tr.com/news/ethereum-to-pause-attester-slashing-over-ai-security-concerns?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound]]></link>
+      <description><![CDATA[<p style="float:right; margin:0 0 10px 15px; width:240px;"><img src="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1JD3S67F699BG74Y3M3A63/hi-key-ethereum-eips-to-watch.png" alt="Ethereum, yapay zeka güvenliği endişeleri nedeniyle doğrulayıcı kesintisini duraklatacak" class="type:primaryImage"></p><p>7 Ocak yükseltmesi, Ethereum kuantum dirençli imzalara geçerken doğrulayıcıları toplu mali cezalardan korumayı amaçlıyor.</p>]]></description>
+      <dc:creator>Cointelegraph by Nate Kostar</dc:creator>
+      <media:content url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1JD3S67F699BG74Y3M3A63/hi-key-ethereum-eips-to-watch.png" fileSize="1949956" type="image/png" medium="image" height="848" width="1264">
+        <credit>Cointelegraph</credit>
+        <media:credit role="publishing company">Cointelegraph</media:credit>
+      </media:content>
+      <enclosure url="https://s3-images.ctmedia.io/media/article-covers/2026/12/01MB1JD3S67F699BG74Y3M3A63/hi-key-ethereum-eips-to-watch.png" length="1949956" type="image/png"/>
+      <category>En Son Haberler</category>
+    </item>
+  </channel>
+</rss>

@@ -9,6 +9,7 @@ export type NewsSourceId =
   | 'kapfund'
   | 'bloomberght'
   | 'aa'
+  | 'cointelegraphtr'
   | 'yahoo'
   | 'coindesk'
   | 'cointelegraph'

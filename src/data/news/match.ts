@@ -219,6 +219,22 @@ function blockers(held: readonly Term[]): Term[] {
   return out;
 }
 
+/**
+ * "altında", "altına", "altından" and "altını çizmek" are mostly "under" and "underline", not
+ * gold ("kontrol altında"). They count as gold only where "under" cannot be meant: at the start
+ * of a sentence, or after a word that names a kind of gold.
+ */
+const UNDER_FORM = /^(?:a|da|dan|daki)$/;
+const BEFORE_GOLD = /(?:^|[.!?:;|–—]|(?:^|\s)(?:gram|ons|çeyrek|yarım|spot|fiziki))\s*["'“‘]?\s*$/;
+
+function meansUnder(lower: string, start: number, end: number): boolean {
+  let k = end;
+  while (isWord(lower[k])) k++;
+  const suffix = lower.slice(end, k);
+  if (suffix === 'ı' && lower.slice(k).startsWith(' çiz')) return true;
+  return UNDER_FORM.test(suffix) && !BEFORE_GOLD.test(lower.slice(0, start));
+}
+
 interface Hit {
   term: Term;
   start: number;
@@ -242,6 +258,7 @@ function find(term: Term, text: string, lower: string): Hit[] {
       while (isWord(hay[k])) k++;
       if (!TURKISH_SUFFIX.test(hay.slice(end, k))) continue;
     }
+    if (term.key === 'altın' && meansUnder(hay, i, end)) continue;
     if (term.capital && text[i] !== text[i].toUpperCase()) continue;
     hits.push({ term, start: i, end });
   }
@@ -270,6 +287,8 @@ const NOT_GOLD = [
   'Altın Koza',
   'altın madalya',
   'altın çağ',
+  // What Bitcoin is called.
+  'dijital altın',
 ];
 
 export function createMatcher(assets: readonly NewsAsset[]): Matcher {

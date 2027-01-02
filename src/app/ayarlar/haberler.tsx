@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { NEWS_NOTE } from '@/components/news/NewsList';
-import { NEWS_SOURCE_NAME, NEWS_SOURCES } from '@/data/news/feeds';
+import { FOREIGN_SOURCES, NEWS_SOURCE_NAME, NEWS_SOURCES } from '@/data/news/feeds';
 import { useNewsStore } from '@/state/news';
 import { useSettings } from '@/state/settings';
 import { space } from '@/theme/tokens';
@@ -16,6 +16,8 @@ export default function NewsSettingsScreen() {
   const toggleSource = useSettings((s) => s.toggleNewsSource);
   const routine = useSettings((s) => s.newsRoutine);
   const setRoutine = useSettings((s) => s.setNewsRoutine);
+  const foreign = useSettings((s) => s.newsForeign);
+  const setForeign = useSettings((s) => s.setNewsForeign);
   const lastScan = useNewsStore((s) => s.lastScan);
   const failed = useNewsStore((s) => s.failed);
 
@@ -44,12 +46,23 @@ export default function NewsSettingsScreen() {
             />
           }
         />
+        <ListRow
+          title="İngilizce haberler"
+          subtitle="Yahoo Finance, CoinDesk, Cointelegraph ve Decrypt başlıkları, çevrilmeden"
+          trailing={
+            <Toggle
+              value={foreign}
+              onValueChange={setForeign}
+              accessibilityLabel="İngilizce haberler"
+            />
+          }
+        />
       </Card>
 
       <View style={{ gap: space.sm }}>
         <SectionHeader title="KAYNAKLAR" style={{ paddingHorizontal: space.xs }} />
         <Card padding={0} style={{ paddingHorizontal: space.lg }}>
-          {NEWS_SOURCES.map((s) => {
+          {NEWS_SOURCES.filter((s) => foreign || !FOREIGN_SOURCES.includes(s.id)).map((s) => {
             const fail = failed.find((f) => f.source === s.id);
             return (
               <ListRow
