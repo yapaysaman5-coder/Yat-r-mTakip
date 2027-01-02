@@ -307,7 +307,9 @@ export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
 
 export class NewerSchemaError extends Error {
   constructor(readonly found: number) {
-    super(`Database schema ${found} is newer than this app (${SCHEMA_VERSION}).`);
+    super(
+      `Kayıtlar uygulamanın daha yeni bir sürümüyle yazılmış; uygulamayı güncelle. (${found} > ${SCHEMA_VERSION})`,
+    );
     this.name = 'NewerSchemaError';
   }
 }

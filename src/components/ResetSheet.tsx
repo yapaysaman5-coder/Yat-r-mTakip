@@ -126,17 +126,23 @@ export function ResetSheet({ visible, onClose }: { visible: boolean; onClose: ()
         </View>
         <Text variant="footnote" tone="secondary">
           Sonra hoş geldin ekranı açılır; boş bir Ana Portföy ve örnek portföyle yeniden başlarsın.
-          Kayıtların telefon dışında hiçbir yerde tutulmadığı için yedeği olmayan veri geri
+          Telefondaki yedek dosyaları silinmez (Ayarlar › Veri); onların dışında kalan veri geri
           getirilemez.
         </Text>
         <Button
-          label={backedUp ? 'Yedek alındı' : 'Önce yedek al'}
+          label={backedUp ? 'Yedek paylaşıldı' : 'Önce yedek al'}
           icon={backedUp ? CircleCheck : Download}
           variant="secondary"
           onPress={backup}
           disabled={busy !== null}
           fullWidth
         />
+        {backedUp ? (
+          // The share menu does not tell whether it was closed without saving.
+          <Text variant="caption" tone="secondary">
+            Dosyanın Drive’da ya da e-postanda göründüğünü kontrol et.
+          </Text>
+        ) : null}
         <TextField
           label={`Onaylamak için ${WORD} yaz`}
           value={typed}

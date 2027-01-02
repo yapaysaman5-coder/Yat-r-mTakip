@@ -9,7 +9,9 @@ import {
   autoBackupName,
   backupReminderDue,
   listStoredBackups,
+  SAFETY_PREFIX,
   writeAutoBackup,
+  writeSafetyCopy,
   type BackupStore,
 } from '../service/autoBackup';
 import { saveTransaction } from '../service/transactions';
@@ -119,5 +121,26 @@ describe('automatic backups', () => {
     expect(backupReminderDue({ ...base, externalAt: day(-29).toISOString() })).toBe(false);
     expect(backupReminderDue({ ...base, externalAt: day(-31).toISOString() })).toBe(true);
     expect(backupReminderDue({ ...base, snoozedUntil: day(3).toISOString() })).toBe(false);
+  });
+});
+
+describe('the copy written before a restore', () => {
+  it('keeps what is about to be replaced, and the three newest of them', async () => {
+    const d = await db();
+    const store = memoryStore();
+    const first = await writeSafetyCopy(d, store, { now: day(0) });
+    expect(first?.name.startsWith(SAFETY_PREFIX)).toBe(true);
+    const [listed] = await listStoredBackups(store);
+    expect(listed.summary?.transactions).toBeGreaterThan(0);
+
+    for (const n of [1, 2, 3]) await writeSafetyCopy(d, store, { now: day(n) });
+    expect((await store.list()).length).toBe(3);
+    expect(await store.list()).not.toContain(first!.name);
+  });
+
+  it('is not written when there is nothing of the person’s own to lose', async () => {
+    const store = memoryStore();
+    expect(await writeSafetyCopy(await db({ own: false }), store, { now: NOW })).toBeNull();
+    expect(await store.list()).toEqual([]);
   });
 });

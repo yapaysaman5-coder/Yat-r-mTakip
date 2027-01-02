@@ -19,7 +19,12 @@ import { getDatabase } from '@/data/database';
 import { lastOpenReport } from '@/data/db/openReport';
 import { removeDemo, seedDemo } from '@/data/demo/seed';
 import { usesMockPrices } from '@/data/market';
-import { AUTO_KEEP, AUTO_PREFIX, type StoredBackup } from '@/data/service/autoBackup';
+import {
+  AUTO_KEEP,
+  AUTO_PREFIX,
+  SAFETY_PREFIX,
+  type StoredBackup,
+} from '@/data/service/autoBackup';
 import {
   parseBackup,
   type BackupError,
@@ -304,7 +309,11 @@ export default function DataScreen() {
               key={b.name}
               title={storedTitle(b)}
               subtitle={
-                (b.name.startsWith(AUTO_PREFIX) ? 'Otomatik · ' : '') +
+                (b.name.startsWith(AUTO_PREFIX)
+                  ? 'Otomatik · '
+                  : b.name.startsWith(SAFETY_PREFIX)
+                    ? 'Geri yüklemeden önce · '
+                    : '') +
                 (b.summary
                   ? `${formatNumber(b.summary.transactions)} kayıt`
                   : 'okunamadı, geri yüklenemez')

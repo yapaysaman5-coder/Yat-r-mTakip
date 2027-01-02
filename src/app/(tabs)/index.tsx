@@ -53,7 +53,6 @@ import {
   Chip,
   IconButton,
   IconWell,
-  LiveDot,
   Money,
   PressableScale,
   Screen,
@@ -467,16 +466,8 @@ function BudgetCard({ summary }: { summary: Summary }) {
   ];
   return (
     <Card>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: space.md,
-        }}>
-        <SectionHeader title={tr.home.budget} />
-        <LiveDot status="live" showLabel={false} />
-      </View>
+      {/* No "live" dot here: these are sums of records, not prices. */}
+      <SectionHeader title={tr.home.budget} style={{ marginBottom: space.md }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {tiles.map((t) => (
           <View

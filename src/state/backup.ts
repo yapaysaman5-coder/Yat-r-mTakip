@@ -7,6 +7,7 @@ import {
   listStoredBackups,
   ownRecords,
   writeAutoBackup,
+  writeSafetyCopy,
   type StoredBackup,
 } from '@/data/service/autoBackup';
 import {
@@ -45,6 +46,12 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
   const market = useMarketStore.getState();
   await market.pause();
   try {
+    // A wrong file picked must not cost the records: what is here now is kept first.
+    if (!usesMockPrices()) {
+      await writeSafetyCopy(await getDatabase(), phoneBackupStore, {
+        settings: settingsForBackup(),
+      });
+    }
     await importBackup(await getDatabase(), backup);
     const s = backup.settings;
     if (s) {

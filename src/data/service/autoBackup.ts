@@ -15,6 +15,9 @@ import { exportBackup, parseBackup, type BackupSummary } from './backup';
 
 export const AUTO_PREFIX = 'otomatik-';
 export const AUTO_KEEP = 4;
+/** Copies of what a restore replaced, so a wrong file picked can be taken back. */
+export const SAFETY_PREFIX = 'onceki-';
+export const SAFETY_KEEP = 3;
 export const AUTO_EVERY_DAYS = 7;
 /** Days without a backup outside the phone before the reminder shows. */
 export const REMIND_AFTER_DAYS = 30;
@@ -82,6 +85,20 @@ export async function writeAutoBackup(
     if (old !== fullest) await store.remove(old);
   }
   return { name, transactions: file.transactions.length };
+}
+
+/** The records as they are now, kept just before a restore replaces them. */
+export async function writeSafetyCopy(
+  db: SqlDriver,
+  store: BackupStore,
+  { now = new Date(), settings }: { now?: Date; settings?: Record<string, unknown> } = {},
+): Promise<{ name: string } | null> {
+  if ((await ownRecords(db)).count === 0) return null;
+  const name = `${SAFETY_PREFIX}${now.toISOString().replace(/[:.]/g, '-')}.json`;
+  await store.write(name, JSON.stringify(await exportBackup(db, { now, settings })));
+  const copies = (await store.list()).filter((n) => n.startsWith(SAFETY_PREFIX)).sort();
+  for (const old of copies.slice(0, -SAFETY_KEEP)) await store.remove(old);
+  return { name };
 }
 
 /** How many records a stored file holds (-1 when it cannot be read). */
