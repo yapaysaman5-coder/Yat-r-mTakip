@@ -245,6 +245,15 @@ describe('drawings: long and short positions', () => {
     expect(indexOfTime(times, d.points[1].t)).toBeCloseTo(5, 9); // at least 3 points on
   });
 
+  it('never starts a target or a stop below zero, however wide the window is', () => {
+    // An entry far below the window's range (a coin that has since multiplied).
+    for (const kind of ['long', 'short'] as const) {
+      const d = newDrawing(kind, { t: times[2], p: 1 }, ctx(), 'n', 1, 5);
+      expect(Math.min(d.target!, d.stop!)).toBeGreaterThan(0);
+      expect(positionMetrics(d).ratio).toBeCloseTo(2, 9);
+    }
+  });
+
   it('flipping a position mirrors it around the entry and keeps its R/K', () => {
     const f = flipped(long);
     expect(f.kind).toBe('short');

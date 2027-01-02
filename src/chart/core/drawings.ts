@@ -467,11 +467,13 @@ export function newDrawing(
     return { ...base, points: [at, b, { t: mid, p: priceAtY(midY, c) }] };
   }
   const up = kind === 'long' ? 1 : -1;
+  // Capped so that a wide window never asks for a level at or below zero.
+  const risk = Math.min(range * 0.06, Math.abs(at.p) * 0.25);
   return {
     ...base,
     points: [at, { t: later, p: at.p }],
-    target: at.p + up * range * 0.12,
-    stop: at.p - up * range * 0.06,
+    target: at.p + up * risk * 2,
+    stop: at.p - up * risk,
   };
 }
 

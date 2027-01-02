@@ -169,7 +169,11 @@ function limitsFor(model: ChartModel, mode: 'inspect' | 'navigate'): ViewportLim
   );
   return {
     count: model.times.length,
-    minSpan: Math.min(model.times.length, model.interval === 'day' ? 12 : 24),
+    // Weeks and months may be zoomed to a handful: a month is only five weekly candles.
+    minSpan: Math.min(
+      model.times.length,
+      model.interval !== 'day' ? 24 : model.starts?.some((t, i) => t !== model.times[i]) ? 4 : 12,
+    ),
     // Room after the last point; more when a series reaches ahead (Ichimoku's cloud).
     rightRoom: mode === 'navigate' ? Math.max(4, (model.ahead ?? 0) + 2) : 0,
     edge: candles ? 0.6 : 0,

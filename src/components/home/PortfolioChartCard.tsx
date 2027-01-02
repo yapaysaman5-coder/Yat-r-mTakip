@@ -536,6 +536,11 @@ function Headline({
     );
   }
 
+  // The value header has a second line; reading a point must not pull the chart up under
+  // the finger.
+  const pad =
+    mode === 'value' && !today && (reading.kind === 'point' || reading.kind === 'measure');
+
   return (
     <View style={{ gap: 2 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -545,7 +550,10 @@ function Headline({
         {aside}
       </View>
       {big}
-      <View style={{ marginTop: 2 }}>{sub}</View>
+      <View style={{ marginTop: 2, gap: 4 }}>
+        {sub}
+        {pad ? <Text variant="footnote"> </Text> : null}
+      </View>
     </View>
   );
 }

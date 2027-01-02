@@ -272,6 +272,18 @@ describe('full-screen asset model', () => {
     { date: '2025-12-03', close: 10.5, open: 11, high: 11.4, low: 10.1 },
   ];
 
+  it('says so when there are too few days for an indicator', () => {
+    const f = fullAssetModel(days, {
+      type: 'line',
+      scale: 'linear',
+      period: 'day',
+      indicators: [{ id: 'sma', params: { length: 200 } }],
+      palette,
+      symbol: '₺',
+    });
+    expect(f.legend.find((l) => l.choice?.id === 'sma')?.note).toBe('Veri yetersiz');
+  });
+
   it('draws values the screen computed (Ucuzluk) as named levels, with a note where none', () => {
     const f = fullAssetModel(days, {
       type: 'line',
@@ -463,6 +475,9 @@ describe('full-screen reading', () => {
     expect(priceSpan(close, 3, 1)).toBeNull();
     const wicks = { high: [10.5, 11.5, 9.5, 12.8, 13.1], low: [9.5, 10.6, 8.7, 11.2, 12.4] };
     expect(priceSpan(close, 1, 3, wicks)).toMatchObject({ amount: 1, high: 12.8, low: 8.7 });
+    // With candles the change starts at the first candle's close, its high and low at its start.
+    expect(priceSpan(close, 1, 3, wicks, 0)).toMatchObject({ amount: 1, high: 12.8, low: 8.7 });
+    expect(priceSpan(close, 3, 4, wicks, 2)).toMatchObject({ high: 13.1, low: 8.7 });
   });
 
   it('records of one kind inside one candle become one marker', () => {

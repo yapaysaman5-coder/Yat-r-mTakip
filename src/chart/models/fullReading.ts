@@ -41,11 +41,13 @@ export function priceSpan(
   from: number,
   to: number,
   wicks?: { high: readonly number[]; low: readonly number[] },
+  /** Where high and low start: a candle's first day, before the close the change starts at. */
+  rangeFrom = from,
 ): { amount: number; ratio: number | null; high: number; low: number } | null {
   if (from < 0 || to >= close.length || to < from) return null;
   let high = -Infinity;
   let low = Infinity;
-  for (let i = from; i <= to; i++) {
+  for (let i = rangeFrom; i <= to; i++) {
     high = Math.max(high, wicks?.high[i] ?? close[i]);
     low = Math.min(low, wicks?.low[i] ?? close[i]);
   }

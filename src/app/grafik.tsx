@@ -23,7 +23,13 @@ import {
   SlidersHorizontal,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Pressable,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  ScrollView,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isIntradayPeriod, type CandlePeriod } from '@/chart/core/candles';
@@ -852,8 +858,9 @@ function AssetFull({ id }: { id: string }) {
       ? full.candles.last.filter((i) => i >= startDay).length + 1
       : dates.length - startDay;
   }
+  const hiddenDrawings = inUsd && drawings.length > 0 ? 'Çizimlerin TL görünümünde duruyor.' : null;
   const notice = !hourly
-    ? null
+    ? hiddenDrawings
     : !loaded
       ? 'Saatlik veriler yükleniyor…'
       : !onBars
@@ -885,7 +892,9 @@ function AssetFull({ id }: { id: string }) {
     let to: number;
     let label: string;
     let point: number | null = null;
+    let firstShown = a;
     if (sel.range && sel.range[0] !== sel.range[1]) {
+      firstShown = Math.min(sel.range[0], sel.range[1]);
       [from, to] = sourceRange(full, sel.range[0], sel.range[1]);
       label = `ÖLÇÜM · ${spanOf(pointTimes[from], pointTimes[to], onBars ? 'intraday' : 'day')}`;
     } else if (sel.cross !== null) {
@@ -908,6 +917,8 @@ function AssetFull({ id }: { id: string }) {
           ? { high: hourBars!.map((b) => b.high), low: hourBars!.map((b) => b.low) }
           : { high: list.map((d) => d.high ?? d.close), low: list.map((d) => d.low ?? d.close) }
         : undefined,
+      // The first candle's whole range, as the labels on the chart read it.
+      full.candles ? full.candles.first[firstShown] : from,
     );
     if (!span) return null;
     // Small prices (many coins) need more than two decimals: $0,004615, not $0,00.
@@ -1171,6 +1182,7 @@ function FullLayout({
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const [again, setAgain] = useState(0);
   const rotate = useRotation();
   const [ruler, setRuler] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -1485,7 +1497,7 @@ function FullLayout({
             theme={theme}
             mode="navigate"
             ruler={ruler && !tool}
-            dataKey={dataKey}
+            dataKey={again ? `${dataKey}#${again}` : dataKey}
             initialSpan={initialSpan}
             selection={sel}
             onSelection={(s) => setSelState({ key: dataKey, sel: s })}
@@ -1521,21 +1533,26 @@ function FullLayout({
         ) : null}
       </View>
       {picked && draw ? (
-        <DrawingPanel
-          drawing={picked}
-          times={full.model.times}
-          prices={pricesOf(full.model)}
-          last={draw.last}
-          currency={draw.currency}
-          palette={theme.drawings}
-          onChange={(d) => {
-            setColor(d.color);
-            replace(d);
-          }}
-          onDelete={() => removeDrawings([picked.id])}
-          onClose={() => setSelected(null)}
-          onQty={() => setQtyFor(picked.id)}
-        />
+        // Lying down, the panel scrolls in part of the height so the chart stays in sight.
+        <ScrollView
+          style={{ flexGrow: 0, maxHeight: landscape ? Math.round(height * 0.42) : undefined }}
+          keyboardShouldPersistTaps="handled">
+          <DrawingPanel
+            drawing={picked}
+            times={full.model.times}
+            prices={pricesOf(full.model)}
+            last={draw.last}
+            currency={draw.currency}
+            palette={theme.drawings}
+            onChange={(d) => {
+              setColor(d.color);
+              replace(d);
+            }}
+            onDelete={() => removeDrawings([picked.id])}
+            onClose={() => setSelected(null)}
+            onQty={() => setQtyFor(picked.id)}
+          />
+        </ScrollView>
       ) : pickedAlarm && draw ? (
         <AlertMarkPanel
           price={pickedAlarm.points[0].p}
@@ -1583,7 +1600,7 @@ function FullLayout({
         <ChartDock
           ranges={ranges}
           range={range}
-          onRange={onRange}
+          onRange={(r) => (r === range ? setAgain((n) => n + 1) : onRange(r))}
           types={TYPES}
           type={full.type}
           onType={(t) => {

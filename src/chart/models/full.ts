@@ -260,6 +260,16 @@ function externalOutputs(
 
 const isBars = (o: IndicatorOutput) => o.style === 'histogram' || o.style === 'columns';
 
+/** Legend items of indicators the history is too short for say so, not an empty line. */
+function noteEmpty(legend: LegendItem[]) {
+  for (const item of legend) {
+    if (!item.choice || item.note || !item.read?.length) continue;
+    if (item.read.every((r) => r.values.every((v) => !Number.isFinite(v)))) {
+      item.note = 'Veri yetersiz';
+    }
+  }
+}
+
 /**
  * Indicators over the drawn bars: lines (and fills) over the price, or panes of their own
  * below it. `bars(def)` gives each indicator its input.
@@ -577,6 +587,7 @@ export function fullPortfolioModel(c: HomeChart, o: FullPortfolioOptions): FullC
     (def) => (def.id === 'drawdown' ? closeBars(units) : priceBars),
     palette,
   );
+  noteEmpty(legend);
 
   const markers = o.events?.length ? eventMarkers(eventsOn(grid, o.events), palette) : undefined;
   return {
@@ -742,6 +753,7 @@ export function fullAssetModel(days: readonly DailyClose[], o: FullAssetOptions)
     };
   }
   addIndicators(main, panes, legend, o.indicators, () => priceBars, palette, external);
+  noteEmpty(legend);
   const markers = o.events?.length ? eventMarkers(eventsOn(grid, o.events), palette) : undefined;
   const trades: TradeMark[] = [];
   for (const t of o.trades ?? []) {

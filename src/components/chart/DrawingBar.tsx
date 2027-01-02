@@ -548,7 +548,7 @@ function Measure({
       <Text variant="caption" color={color} style={{ fontWeight: '700' }}>
         {label}
       </Text>
-      <Text variant="footnote" numberOfLines={1} style={{ fontWeight: '600' }}>
+      <Text variant="footnote" numberOfLines={2} style={{ fontWeight: '600' }}>
         {value}
         {change ? (
           <Text variant="footnote" tone="secondary">
