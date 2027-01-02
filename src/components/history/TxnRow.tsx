@@ -37,7 +37,9 @@ export function TxnRow({
   const { formatMoney, formatQuantity } = useAmounts();
   const colors = useColors();
   const v = txnVisual(txn.type, colors);
-  const label = txn.isAuto ? `${tr.txn[txn.type]} (${tr.txn.auto})` : tr.txn[txn.type];
+  const label = txn.isAuto
+    ? `${tr.txn[txn.type]} (${txn.newMoney ? 'alışla' : tr.txn.auto})`
+    : tr.txn[txn.type];
   const title = txn.symbol ? `${label} · ${txn.symbol}` : label;
   const detail =
     txn.quantity !== undefined && txn.price !== undefined

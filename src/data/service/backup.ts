@@ -10,7 +10,7 @@ import {
 } from '@/domain';
 
 import type { SqlDriver } from '../db/driver';
-import { REPAIR_RECORDS_SQL, SCHEMA_VERSION } from '../db/migrations';
+import { LINK_NEW_MONEY_SQL, REPAIR_RECORDS_SQL, SCHEMA_VERSION } from '../db/migrations';
 import { writeDemoPrices } from '../demo/seed';
 import { DEFAULT_ENGINE } from '../engine';
 import { loadAlerts, saveAlert, type Alert } from '../repo/alerts';
@@ -346,6 +346,7 @@ export function parseBackup(text: string): ParsedBackup {
       !optStr(t.note) ||
       TEXT_FIELDS.some((f) => !optStr(t[f])) ||
       (t.withdrawProceeds !== undefined && typeof t.withdrawProceeds !== 'boolean') ||
+      (t.newMoney !== undefined && typeof t.newMoney !== 'boolean') ||
       t.isAuto
     ) {
       return malformed('transaction');
@@ -471,6 +472,7 @@ export async function importBackup(
     }
     if (backup.wealth) await replaceWealth(tx, backup.wealth);
     if (backup.schemaVersion < 11) await tx.exec(REPAIR_RECORDS_SQL);
+    if (backup.schemaVersion < 13) await tx.exec(LINK_NEW_MONEY_SQL);
   });
   pinSources(backup.assets);
 }

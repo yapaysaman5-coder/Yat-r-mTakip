@@ -92,7 +92,6 @@ export default function TradeScreen() {
   const save = usePortfolioStore((s) => s.save);
   const fees = useSettings((s) => s.fees);
   const amounts = useAmounts();
-  const remove = usePortfolioStore((s) => s.remove);
 
   const editing = params.id ? view.history.find((h) => h.id === params.id)?.source : undefined;
   const [now] = useState(() => new Date());
@@ -136,7 +135,7 @@ export default function TradeScreen() {
           defaultFee(initialAsset.market, Number(editing.quantity) * Number(editing.price), fees)),
   );
   const [note, setNote] = useState(editing?.note ?? '');
-  const [payment, setPayment] = useState<Payment>('cash');
+  const [payment, setPayment] = useState<Payment>(editing?.newMoney ? 'external' : 'cash');
   const [withdraw, setWithdraw] = useState(!!editing?.withdrawProceeds);
   // Typed by hand (or loaded for an edit): never replaced by a suggestion.
   const [priceTouched, setPriceTouched] = useState(!!editing);
@@ -208,6 +207,7 @@ export default function TradeScreen() {
           fee: String(feeN),
           fxRate: foreign ? String(fxN) : '1',
           ...(side === 'SELL' && withdraw ? { withdrawProceeds: true } : {}),
+          ...(side === 'BUY' && payment === 'external' ? { newMoney: true } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
         }
       : null;
@@ -237,21 +237,8 @@ export default function TradeScreen() {
     const db = await getDatabase();
     if (!view.isDemo) await ensureAsset(db, asset);
 
-    // "Dışarıdan yeni para": the whole cost comes in as a deposit right before the purchase.
-    let depositId: string | null = null;
-    if (buy && payment === 'external' && !editing) {
-      const dep = await save({
-        id: '',
-        type: 'DEPOSIT',
-        ts: draft.ts,
-        amount: String(Math.ceil(totalTRY * 100) / 100),
-        note: `${asset.symbol} alışı için`,
-      });
-      if (dep.ok) depositId = dep.txn.id;
-    }
     const result = await save({ ...draft, id: editing?.id ?? '' });
     if (!result.ok) {
-      if (depositId) await remove(depositId);
       lock.release();
       const r = result.rejection;
       setError(r.code === 'INVALID' ? issueText(r.issues[0]) : rejectionText(r, view.history));
@@ -478,25 +465,23 @@ export default function TradeScreen() {
                 label={`Yeni ${qtyWord}`}
                 value={formatQuantity(preview.quantityAfter.toNumber())}
               />
-              {!editing ? (
-                <View style={{ gap: space.xs, marginTop: space.xs }}>
-                  <Text variant="caption" tone="secondary">
-                    Ödeme
-                  </Text>
-                  <SegmentedControl
-                    size="sm"
-                    value={payment}
-                    onChange={setPayment}
-                    options={[
-                      {
-                        key: 'cash',
-                        label: `Portföy nakdi (${amounts.formatMoney(preview.cashBefore.toNumber(), { decimals: 0 })})`,
-                      },
-                      { key: 'external', label: 'Dışarıdan yeni para' },
-                    ]}
-                  />
-                </View>
-              ) : null}
+              <View style={{ gap: space.xs, marginTop: space.xs }}>
+                <Text variant="caption" tone="secondary">
+                  Ödeme
+                </Text>
+                <SegmentedControl
+                  size="sm"
+                  value={payment}
+                  onChange={setPayment}
+                  options={[
+                    {
+                      key: 'cash',
+                      label: `Portföy nakdi (${amounts.formatMoney(preview.cashBefore.toNumber(), { decimals: 0 })})`,
+                    },
+                    { key: 'external', label: 'Dışarıdan yeni para' },
+                  ]}
+                />
+              </View>
               {payment === 'cash' && preview.autoDeposit ? (
                 <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
                   <TriangleAlert size={16} color={colors.warning} strokeWidth={2.4} />
@@ -506,10 +491,10 @@ export default function TradeScreen() {
                   </Text>
                 </View>
               ) : null}
-              {payment === 'external' && !editing ? (
+              {payment === 'external' && preview.autoDeposit ? (
                 <Text variant="footnote" tone="secondary">
-                  Alışla aynı anda {formatMoney(Math.ceil(totalTRY * 100) / 100)} para girişi de
-                  kaydedilir.
+                  Alışla birlikte {formatMoney(preview.autoDeposit.toNumber())} para girişi
+                  kaydedilir. Alışı silersen para girişi de silinir.
                 </Text>
               ) : null}
             </>

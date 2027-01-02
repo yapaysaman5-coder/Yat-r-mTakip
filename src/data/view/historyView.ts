@@ -154,7 +154,8 @@ function addCash(t: CashTotals, h: HistoryItem) {
   switch (h.type) {
     case 'DEPOSIT':
       t.deposited += h.amountTRY;
-      if (h.isAuto) t.depositedAuto += h.amountTRY;
+      // A top-up the app made on its own, not one the person chose with the purchase.
+      if (h.isAuto && !h.newMoney) t.depositedAuto += h.amountTRY;
       break;
     case 'WITHDRAW':
       t.withdrawn += -h.amountTRY;

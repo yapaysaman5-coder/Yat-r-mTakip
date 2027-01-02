@@ -4,8 +4,9 @@ import type { Transaction } from './types';
 
 /**
  * Automatic, linked records (docs/02-HESAPLAMA-MOTORU.md §2):
- * - a DEPOSIT covering the shortfall (rounded up to whole kuruş) when a BUY costs more than
- *   the cash on hand (when the "automatic deposit" setting is on), and
+ * - a DEPOSIT of the whole cost of a BUY marked "paid with new money",
+ * - else a DEPOSIT covering the shortfall (rounded up to whole kuruş) when a BUY costs more
+ *   than the cash on hand (when the "automatic deposit" setting is on), and
  * - a WITHDRAW of the proceeds for a SELL marked "withdraw proceeds".
  *
  * They are never edited by hand. After any change, all of them are regenerated from the
@@ -16,6 +17,9 @@ import type { Transaction } from './types';
 export interface AutoRecordOptions {
   autoDeposit: boolean;
 }
+
+/** On the derived deposit; the export carries it, so an import can tie the two again. */
+export const NEW_MONEY_NOTE = 'Dışarıdan yeni para';
 
 export const autoDepositId = (buyId: string) => `auto-dep-${buyId}`;
 export const autoWithdrawId = (sellId: string) => `auto-wd-${sellId}`;
@@ -50,19 +54,21 @@ export function reconcileAutoRecords(
 
   for (const t of manual) {
     const effect = cashEffect(t);
-    if (t.type === 'BUY' && options.autoDeposit) {
-      // Round the shortfall up to whole kuruş: a real deposit, and cash stays ≥ 0.
-      const shortfall = effect.neg().minus(cash).toDecimalPlaces(2, D.ROUND_UP);
-      if (shortfall.gt(0)) {
+    if (t.type === 'BUY' && (t.newMoney || options.autoDeposit)) {
+      // Rounded up to whole kuruş: a real deposit, and cash stays ≥ 0.
+      const due = t.newMoney ? effect.neg() : effect.neg().minus(cash);
+      const deposit = due.toDecimalPlaces(2, D.ROUND_UP);
+      if (deposit.gt(0)) {
         out.push({
           id: autoDepositId(t.id),
           type: 'DEPOSIT',
           ts: t.ts,
-          amount: toStr(shortfall),
+          amount: toStr(deposit),
           isAuto: true,
           linkedTo: t.id,
+          ...(t.newMoney ? { newMoney: true, note: NEW_MONEY_NOTE } : {}),
         });
-        cash = cash.plus(shortfall);
+        cash = cash.plus(deposit);
       }
     }
     out.push(t);

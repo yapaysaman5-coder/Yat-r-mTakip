@@ -41,6 +41,11 @@ export interface Transaction {
   splitRatio?: string;
   /** SELL: also withdraw the proceeds from the portfolio (creates a linked WITHDRAW). */
   withdrawProceeds?: boolean;
+  /**
+   * BUY: paid with money from outside, so a linked DEPOSIT of the whole cost is derived (and
+   * goes when the purchase goes). The derived DEPOSIT carries the mark too.
+   */
+  newMoney?: boolean;
   /** Created automatically for another transaction (auto deposit / proceeds withdrawal). */
   isAuto?: boolean;
   /** The transaction this automatic record belongs to. */

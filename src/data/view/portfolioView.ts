@@ -111,6 +111,8 @@ export interface HistoryItem {
   taxTRY?: number;
   /** Created automatically for another record. */
   isAuto?: boolean;
+  /** Paid with new money: the purchase, and the deposit that came with it. */
+  newMoney?: boolean;
   linkedTo?: string;
   note?: string;
   /** The record as stored (manual records only), for editing and undo. */
@@ -291,6 +293,7 @@ export function buildPortfolioView(data: PortfolioData): PortfolioView {
             : undefined,
         taxTRY: t.type === 'DIVIDEND' && t.tax ? Number(t.tax) * Number(t.fxRate ?? 1) : undefined,
         isAuto: t.isAuto,
+        newMoney: t.newMoney,
         linkedTo: t.linkedTo,
         note: t.note,
         source: t.isAuto ? undefined : t,

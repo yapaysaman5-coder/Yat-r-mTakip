@@ -1,4 +1,5 @@
 import {
+  NEW_MONEY_NOTE,
   addDays,
   dec,
   toStr,
@@ -297,6 +298,7 @@ export async function planImport(
   }
 
   markWithdrawnProceeds(rows, autoRows);
+  markNewMoney(rows, autoRows);
   errors.sort((a, b) => a.line - b.line);
   return {
     rows,
@@ -325,6 +327,23 @@ function markWithdrawnProceeds(rows: PlannedRow[], autoRows: readonly ImportRow[
       return Math.abs(proceeds.toNumber() - taken) <= 0.05 + taken * 1e-6;
     });
     if (sale) sale.txn = { ...sale.txn, withdrawProceeds: true };
+  }
+}
+
+/** Likewise a purchase paid with new money and its automatic deposit. */
+function markNewMoney(rows: PlannedRow[], autoRows: readonly ImportRow[]) {
+  for (const d of autoRows) {
+    if (d.type !== 'DEPOSIT' || d.note !== NEW_MONEY_NOTE || !d.cashTry) continue;
+    const paid = Math.abs(Number(d.cashTry));
+    const purchase = rows.find(({ txn }) => {
+      if (txn.type !== 'BUY' || txn.newMoney || trDay(txn.ts) !== d.day) return false;
+      const cost = dec(txn.quantity)
+        .times(dec(txn.price))
+        .plus(dec(txn.fee))
+        .times(dec(txn.fxRate ?? '1'));
+      return Math.abs(cost.toNumber() - paid) <= 0.05 + paid * 1e-6;
+    });
+    if (purchase) purchase.txn = { ...purchase.txn, newMoney: true };
   }
 }
 

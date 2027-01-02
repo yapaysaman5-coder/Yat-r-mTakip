@@ -102,7 +102,9 @@ export function TxnDetailSheet({
       visible={!!item}
       onClose={onClose}
       title={item ? (tr.txn[item.type] ?? item.type) : ''}
-      subtitle={item?.isAuto ? 'Otomatik kayıt' : undefined}>
+      subtitle={
+        item?.isAuto ? (item.newMoney ? 'Alışa bağlı kayıt' : 'Otomatik kayıt') : undefined
+      }>
       {item && v ? (
         <View style={{ gap: space.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -157,9 +159,11 @@ export function TxnDetailSheet({
             <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
               <Link2 size={16} color={colors.textSecondary} strokeWidth={2.4} />
               <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
-                {item.type === 'DEPOSIT'
-                  ? `Bu para girişi, ${linked?.symbol ?? ''} alışında nakit yetmediği için otomatik eklendi (eksik tutar, bir üst kuruşa yuvarlanarak). `
-                  : 'Satış tutarı, satışla birlikte otomatik çekildi. '}
+                {item.type === 'DEPOSIT' && item.newMoney
+                  ? `Bu para girişi, ${linked?.symbol ?? ''} alışını “Dışarıdan yeni para” ile kaydettiğin için alışa bağlı; alışı silersen bu da silinir. `
+                  : item.type === 'DEPOSIT'
+                    ? `Bu para girişi, ${linked?.symbol ?? ''} alışında nakit yetmediği için otomatik eklendi (eksik tutar, bir üst kuruşa yuvarlanarak). `
+                    : 'Satış tutarı, satışla birlikte otomatik çekildi. '}
                 Bağlı olduğu kayıt değişince kendiliğinden güncellenir.
                 {linked ? ` Tutar: ${formatMoney(Math.abs(item.amountTRY))}.` : ''}
               </Text>

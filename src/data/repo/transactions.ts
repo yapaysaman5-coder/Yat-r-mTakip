@@ -16,6 +16,7 @@ interface TxnRow {
   tax: string | null;
   split_ratio: string | null;
   withdraw_proceeds: number;
+  new_money: number;
   note: string | null;
 }
 
@@ -32,6 +33,7 @@ function fromRow(r: TxnRow): Transaction {
   if (r.tax !== null) t.tax = r.tax;
   if (r.split_ratio !== null) t.splitRatio = r.split_ratio;
   if (r.withdraw_proceeds) t.withdrawProceeds = true;
+  if (r.new_money) t.newMoney = true;
   const note = opt(r.note);
   if (note) t.note = note;
   return t;
@@ -51,6 +53,7 @@ const COLUMNS = [
   'tax',
   'split_ratio',
   'withdraw_proceeds',
+  'new_money',
   'note',
   'created_at',
   'updated_at',
@@ -71,6 +74,7 @@ function toRow(portfolioId: string, t: Transaction, now: string): SqlValue[] {
     t.tax ?? null,
     t.splitRatio ?? null,
     t.withdrawProceeds ? 1 : 0,
+    t.newMoney ? 1 : 0,
     t.note ?? null,
     now,
     now,

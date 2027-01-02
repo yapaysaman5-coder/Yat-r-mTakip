@@ -61,7 +61,6 @@ export default function FixedIncomeScreen() {
   const router = useRouter();
   const view = usePortfolioView();
   const save = usePortfolioStore((s) => s.save);
-  const remove = usePortfolioStore((s) => s.remove);
   const [now] = useState(() => new Date());
   const today = trDay(now);
 
@@ -193,22 +192,12 @@ export default function FixedIncomeScreen() {
     };
     await ensureAsset(db, asset);
     const ts = tradeTime('CUSTOM', start, now);
-    let depositId: string | null = null;
-    if (payment === 'external') {
-      const dep = await save({
-        id: '',
-        type: 'DEPOSIT',
-        ts,
-        amount: String(Math.ceil(plan.cost * (fxN ?? 1) * 100) / 100),
-        note: `${asset.name} için`,
-      });
-      if (dep.ok) depositId = dep.txn.id;
-    }
     const buy: Transaction = {
       id: '',
       type: 'BUY',
       ts,
       assetId: asset.id,
+      ...(payment === 'external' ? { newMoney: true } : {}),
       quantity: String(plan.quantity),
       price: String(plan.price),
       fee: '0',
@@ -216,7 +205,6 @@ export default function FixedIncomeScreen() {
     };
     const result = await save(buy);
     if (!result.ok) {
-      if (depositId) await remove(depositId);
       lock.release();
       const r = result.rejection;
       setError(r.code === 'INVALID' ? issueText(r.issues[0]) : rejectionText(r, view.history));
@@ -401,7 +389,7 @@ export default function FixedIncomeScreen() {
         <Text variant="footnote" tone="secondary">
           {payment === 'cash'
             ? 'Nakit yetmezse eksik kısım için otomatik para yatırma eklenir.'
-            : 'Tutar kadar para girişi de aynı anda kaydedilir.'}
+            : 'Tutar kadar para girişi de kaydedilir; bu kaydı silersen o da silinir.'}
         </Text>
       </View>
 

@@ -307,6 +307,16 @@ describe('importing', () => {
       },
       { id: 'g', type: 'FEE', ts: at('06-02'), amount: '120' },
       { id: 'h', type: 'WITHDRAW', ts: at('07-02'), amount: '1000' },
+      {
+        id: 'i',
+        type: 'BUY',
+        ts: at('08-03'),
+        assetId: 'BIST:THYAO',
+        quantity: '5',
+        price: '300',
+        fee: '3',
+        newMoney: true,
+      },
     ] as const;
     for (const t of records) {
       expect((await saveTransaction(db, 'main', t, { now: NOW })).ok).toBe(true);
@@ -330,5 +340,8 @@ describe('importing', () => {
     );
     expect(copy.summary.realized).toBeCloseTo(main.summary.realized, 1);
     expect(copy.summary.netInvested).toBeCloseTo(main.summary.netInvested, 1);
+    // The purchase paid with new money is still tied to its deposit.
+    const linked = (await listTransactions(db, 'copy')).filter((t) => t.newMoney);
+    expect(linked.map((t) => [t.type, t.quantity])).toEqual([['BUY', '5']]);
   });
 });

@@ -37,6 +37,31 @@ export const REPAIR_RECORDS_SQL = `
     WHERE type IN ('WITHDRAW','FEE') AND ts LIKE '%T21:00:00.000Z';
 `;
 
+/**
+ * Before schema 13 "paid with new money" wrote a deposit of its own beside the purchase, which
+ * stayed behind when the purchase was deleted. A deposit that still matches its purchase (same
+ * moment, note and sum) becomes the purchase's mark; equal ones pair off one for one.
+ */
+export const LINK_NEW_MONEY_SQL = `
+  CREATE TEMP TABLE new_money_pair AS
+  SELECT b.id AS buy_id, d.id AS dep_id FROM (
+    SELECT t.id, t.portfolio_id, t.ts, a.symbol || ' alışı için' AS note, a.name || ' için' AS named,
+      (t.quantity * t.price + COALESCE(t.fee, 0)) * COALESCE(t.fx_rate, 1) AS cost,
+      ROW_NUMBER() OVER (
+        PARTITION BY t.portfolio_id, t.ts, t.asset_id, t.quantity, t.price, t.fee, t.fx_rate
+        ORDER BY t.id) AS n
+    FROM txn t JOIN asset a ON a.id = t.asset_id WHERE t.type = 'BUY'
+  ) b JOIN (
+    SELECT id, portfolio_id, ts, note, amount,
+      ROW_NUMBER() OVER (PARTITION BY portfolio_id, ts, note, amount ORDER BY id) AS n
+    FROM txn WHERE type = 'DEPOSIT'
+  ) d ON d.portfolio_id = b.portfolio_id AND d.ts = b.ts AND (d.note = b.note OR d.note = b.named) AND d.n = b.n
+    AND d.amount - b.cost > -0.001 AND d.amount - b.cost < 0.011;
+  UPDATE txn SET new_money = 1 WHERE id IN (SELECT buy_id FROM new_money_pair);
+  DELETE FROM txn WHERE id IN (SELECT dep_id FROM new_money_pair);
+  DROP TABLE new_money_pair;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
@@ -299,6 +324,14 @@ export const MIGRATIONS: readonly Migration[] = [
     sql: `
       DELETE FROM price_sync
         WHERE asset_id IN (SELECT asset_id FROM corporate_action WHERE type = 'SPLIT');
+    `,
+  },
+  {
+    version: 13,
+    description: 'Link the deposit of a purchase paid with new money to the purchase',
+    sql: `
+      ALTER TABLE txn ADD COLUMN new_money INTEGER NOT NULL DEFAULT 0;
+      ${LINK_NEW_MONEY_SQL}
     `,
   },
 ];
