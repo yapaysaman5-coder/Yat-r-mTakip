@@ -208,29 +208,32 @@ export default function AssetScreen() {
         />
       }
       footer={
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          {custom ? null : (
+        // An index is a measure, not something to own (a record made earlier can be sold).
+        inst.market === 'INDEX' && !holding ? undefined : (
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            {custom || inst.market === 'INDEX' ? null : (
+              <Button
+                label="AL"
+                variant="buy"
+                onPress={() =>
+                  router.push({ pathname: '/islem/al-sat', params: { side: 'BUY', assetId: id } })
+                }
+                style={{ flex: 1 }}
+                fullWidth
+              />
+            )}
             <Button
-              label="AL"
-              variant="buy"
+              label="SAT"
+              variant="sell"
+              disabled={!holding}
               onPress={() =>
-                router.push({ pathname: '/islem/al-sat', params: { side: 'BUY', assetId: id } })
+                router.push({ pathname: '/islem/al-sat', params: { side: 'SELL', assetId: id } })
               }
               style={{ flex: 1 }}
               fullWidth
             />
-          )}
-          <Button
-            label="SAT"
-            variant="sell"
-            disabled={!holding}
-            onPress={() =>
-              router.push({ pathname: '/islem/al-sat', params: { side: 'SELL', assetId: id } })
-            }
-            style={{ flex: 1 }}
-            fullWidth
-          />
-        </View>
+          </View>
+        )
       }>
       <View style={{ gap: 4 }}>
         <Text variant="title3">{inst.name}</Text>

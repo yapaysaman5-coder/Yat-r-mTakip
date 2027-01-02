@@ -14,6 +14,7 @@ import {
   exportBackup,
   importBackup,
   parseBackup,
+  portfolioAfterRestore,
   type BackupFile,
   type ParsedBackup,
 } from '@/data/service/backup';
@@ -67,9 +68,9 @@ export async function restoreBackup(backup: BackupFile): Promise<void> {
         chartDrawings,
         ...dismissed,
         ...noSplits,
-        activePortfolioId: null,
       });
     }
+    useSettings.setState({ activePortfolioId: portfolioAfterRestore(backup) });
     await usePortfolioStore.getState().reload();
     await useAlerts.getState().reload();
   } finally {

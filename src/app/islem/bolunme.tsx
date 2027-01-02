@@ -10,6 +10,7 @@ import {
   dateValueFor,
   type DateValue,
 } from '@/components/form/DateChoice';
+import { useSubmitLock } from '@/components/form/useSubmitLock';
 import type { StoredAsset } from '@/data/types';
 import { holdingMarketOf } from '@/data/view/assetKind';
 import { quantityAt, trDay, trDayStart, type Transaction } from '@/domain';
@@ -67,6 +68,7 @@ export default function SplitScreen() {
   );
   const [ratio, setRatio] = useState((editing?.splitRatio ?? params.ratio ?? '').replace('.', ','));
   const [error, setError] = useState<string | null>(null);
+  const lock = useSubmitLock();
 
   const day = chosenDay(date, now);
   // A split applies from the start of its ex-date (before that day's trades).
@@ -94,8 +96,10 @@ export default function SplitScreen() {
       assetId: asset.id,
       splitRatio: String(r),
     };
+    if (!lock.take()) return;
     const res = await save(txn);
     if (!res.ok) {
+      lock.release();
       setError(
         res.rejection.code === 'INVALID'
           ? issueText(res.rejection.issues[0])
@@ -187,7 +191,7 @@ export default function SplitScreen() {
           </Text>
         </View>
       ) : null}
-      <Button label="Kaydet" onPress={submit} fullWidth />
+      <Button label="Kaydet" onPress={submit} disabled={lock.busy} fullWidth />
 
       <AssetPicker
         visible={picking}

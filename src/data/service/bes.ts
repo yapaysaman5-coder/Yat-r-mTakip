@@ -1,11 +1,12 @@
-import { trDayStart, type Transaction } from '@/domain';
+import type { Transaction } from '@/domain';
 
 import type { SqlDriver, SqlExecutor } from '../db/driver';
 import type { MarketRouter } from '../market/router';
 import { upsertAssets } from '../repo/assets';
 import { getPortfolio, setPortfolioBes } from '../repo/portfolios';
+import { tradeTime } from '../trade';
 import type { BesContract, StoredAsset } from '../types';
-import { createPortfolio, type PortfolioChange } from './portfolios';
+import { createPortfolio, removePortfolio, type PortfolioChange } from './portfolios';
 import { closeOnDay } from './trade';
 import { saveTransaction } from './transactions';
 
@@ -18,8 +19,8 @@ import { saveTransaction } from './transactions';
  */
 /** Units are kept to 6 decimals, as the pension companies do. */
 const units6 = (n: number) => Math.floor(n * 1e6) / 1e6;
-/** Midday in Istanbul on a day: a time inside every session for a record without a time. */
-const midday = (day: string) => new Date(trDayStart(day) + 12 * 3_600_000).toISOString();
+/** Records carry no time of day: midday on an earlier day, now for today (never the future). */
+const recordTime = (day: string, now: Date) => tradeTime('FUND', day, now);
 
 export type BesError =
   | { code: 'NO_PRICE'; funds: string[] }
@@ -136,7 +137,7 @@ export async function createBesPortfolio(
           portfolioId,
           {
             type: 'BUY',
-            ts: midday(input.day),
+            ts: recordTime(input.day, now),
             assetId: `FUND:${code}`,
             quantity: String(units6(u)),
             price: String(prices.get(code)),
@@ -159,6 +160,8 @@ export async function createBesPortfolio(
       await setStateBalance(db, portfolioId, input.day, input.opening.stateBalance);
     }
   } catch (e) {
+    // Nothing half-made stays behind: the person can simply try again.
+    await db.transaction((tx) => removePortfolio(tx, portfolioId));
     return { ok: false, error: { code: 'SAVE', detail: String(e) } };
   }
   return { ok: true, portfolioId };
@@ -225,7 +228,7 @@ export async function addContribution(
         portfolioId,
         {
           type: 'BUY',
-          ts: midday(day),
+          ts: recordTime(day, now),
           assetId: `FUND:${l.code}`,
           quantity: String(l.units),
           price: String(l.price),
@@ -282,13 +285,17 @@ export async function switchFund(
   if (missing.length) return { ok: false, error: { code: 'NO_PRICE', funds: missing } };
   const amount = units * prices.get(from)!;
   const boughtUnits = units6(amount / prices.get(to)!);
+  // The sale first: at one moment the ledger would take the purchase first and, finding no
+  // cash for it, add a deposit that never happened.
+  const ts = recordTime(day, now);
+  const after = new Date(Date.parse(ts) + 1000).toISOString();
   try {
     await save(
       db,
       portfolioId,
       {
         type: 'SELL',
-        ts: midday(day),
+        ts,
         assetId: `FUND:${from}`,
         quantity: String(units6(units)),
         price: String(prices.get(from)),
@@ -301,7 +308,7 @@ export async function switchFund(
       portfolioId,
       {
         type: 'BUY',
-        ts: midday(day),
+        ts: after,
         assetId: `FUND:${to}`,
         quantity: String(boughtUnits),
         price: String(prices.get(to)),

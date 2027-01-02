@@ -14,6 +14,29 @@ export interface Migration {
   sql: string;
 }
 
+/**
+ * Records written wrongly before schema 11 (also run on a restored older backup):
+ * - a BES fund switch stored both sides at one moment, so the purchase was taken first and
+ *   brought in money that did not exist: it moves a second after its sale;
+ * - a backdated withdrawal or fee was stored at 00:00 of the following day.
+ */
+export const REPAIR_RECORDS_SQL = `
+  UPDATE portfolio SET series_dirty_from = (
+    SELECT MIN(date(t.ts, '-1 day')) FROM txn t WHERE t.portfolio_id = portfolio.id
+  )
+  WHERE id IN (
+    SELECT portfolio_id FROM txn
+    WHERE note = 'Fon değişimi' OR (type IN ('WITHDRAW','FEE') AND ts LIKE '%T21:00:00.000Z')
+  );
+  UPDATE txn SET ts = strftime('%Y-%m-%dT%H:%M:%fZ', ts, '+1 seconds')
+    WHERE type = 'BUY' AND note = 'Fon değişimi' AND EXISTS (
+      SELECT 1 FROM txn s WHERE s.portfolio_id = txn.portfolio_id AND s.type = 'SELL'
+        AND s.note = 'Fon değişimi' AND s.ts = txn.ts
+    );
+  UPDATE txn SET ts = strftime('%Y-%m-%dT%H:%M:%fZ', ts, '-1 seconds')
+    WHERE type IN ('WITHDRAW','FEE') AND ts LIKE '%T21:00:00.000Z';
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   {
     version: 1,
@@ -259,6 +282,15 @@ export const MIGRATIONS: readonly Migration[] = [
         updated_at TEXT NOT NULL,
         created_at TEXT NOT NULL
       ) WITHOUT ROWID;
+    `,
+  },
+  {
+    version: 11,
+    description: 'Put right records earlier versions wrote wrongly, drop left-over alarms',
+    sql: `
+      ${REPAIR_RECORDS_SQL}
+      DELETE FROM alert
+        WHERE portfolio_id IS NOT NULL AND portfolio_id NOT IN (SELECT id FROM portfolio);
     `,
   },
 ];

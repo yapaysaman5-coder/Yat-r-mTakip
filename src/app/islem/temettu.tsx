@@ -11,6 +11,7 @@ import {
   type DateValue,
 } from '@/components/form/DateChoice';
 import { toInput } from '@/components/form/numbers';
+import { useSubmitLock } from '@/components/form/useSubmitLock';
 import { getDatabase } from '@/data/database';
 import { fxAssetId } from '@/data/engine';
 import { getMarketRouter } from '@/data/market';
@@ -92,9 +93,11 @@ export default function DividendScreen() {
   const [fx, setFx] = useState(
     editing?.fxRate && editing.fxRate !== '1' ? editing.fxRate.replace('.', ',') : '',
   );
+  // Typed by hand (or loaded for an edit): the day's rate does not replace it.
+  const [fxTouched, setFxTouched] = useState(!!editing);
   const [note, setNote] = useState(editing?.note ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
 
   const day = chosenDay(date, now);
   const foreign = !!asset && asset.currency !== 'TRY';
@@ -111,14 +114,14 @@ export default function DividendScreen() {
         fxAssetId(view.portfolio.kind, asset.currency),
         day,
       );
-      if (alive && r) setFx((f) => f || toInput(r.close, 4));
+      if (alive && !fxTouched) setFx(r ? toInput(r.close, 4) : '');
     })().catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [asset, day, view.isDemo, view.portfolio.kind]);
+  }, [asset, day, view.isDemo, view.portfolio.kind, fxTouched]);
 
-  const ts = asset && day ? tradeTime(asset.market, day, now, date.time) : null;
+  const ts = asset && day ? tradeTime(asset.market, day, now, date.time, editing?.ts) : null;
   const held = asset && ts ? quantityAt(view.data.txns, asset.id, ts).toNumber() : 0;
   const grossInput = num(gross);
   const grossN = grossInput === null ? null : mode === 'perShare' ? grossInput * held : grossInput;
@@ -143,10 +146,10 @@ export default function DividendScreen() {
       fxRate: foreign ? String(fxN) : '1',
       ...(note.trim() ? { note: note.trim() } : {}),
     };
-    setBusy(true);
+    if (!lock.take()) return;
     const r = await save(txn);
-    setBusy(false);
     if (!r.ok) {
+      lock.release();
       setError(
         r.rejection.code === 'INVALID'
           ? issueText(r.rejection.issues[0])
@@ -233,7 +236,10 @@ export default function DividendScreen() {
         <TextField
           label={`Kur (1 ${asset?.currency} kaç ₺)`}
           value={fx}
-          onChangeText={setFx}
+          onChangeText={(t) => {
+            setFxTouched(true);
+            setFx(t);
+          }}
           keyboardType="decimal-pad"
         />
       ) : null}
@@ -273,7 +279,7 @@ export default function DividendScreen() {
       <Button
         label={editing ? 'Kaydet' : 'Temettüyü Kaydet'}
         onPress={submit}
-        disabled={busy}
+        disabled={lock.busy}
         fullWidth
       />
 
@@ -285,6 +291,7 @@ export default function DividendScreen() {
         onPick={(a) => {
           setAsset(a);
           setFx('');
+          setFxTouched(false);
           if (!editing) setTaxPct(toInput(defaultDividendTax(a.market) * 100, 0));
         }}
       />

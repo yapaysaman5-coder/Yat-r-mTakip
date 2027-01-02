@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { chosenDay, DateChoiceField, parseDay, type DateValue } from '@/components/form/DateChoice';
+import { useSubmitLock } from '@/components/form/useSubmitLock';
 import { getDatabase } from '@/data/database';
 import { fxAssetId } from '@/data/engine';
 import { newId } from '@/data/ids';
@@ -82,7 +83,7 @@ export default function FixedIncomeScreen() {
   const [fxTouched, setFxTouched] = useState(false);
   const [payment, setPayment] = useState<Payment>('cash');
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
 
   const start = chosenDay(date, now);
   const foreign = kind === 'bond' && currency !== 'TRY';
@@ -180,7 +181,7 @@ export default function FixedIncomeScreen() {
     if (foreign && !fxN) return setError(`Kuru yaz (1 ${currency} kaç TL).`);
     if (view.isDemo) return setError('Örnek portföye ekleme yapılamaz.');
 
-    setBusy(true);
+    if (!lock.take()) return;
     const db = await getDatabase();
     const asset: StoredAsset = {
       id: `CUSTOM:${newId('c')}`,
@@ -214,9 +215,9 @@ export default function FixedIncomeScreen() {
       fxRate: foreign ? String(fxN) : '1',
     };
     const result = await save(buy);
-    setBusy(false);
     if (!result.ok) {
       if (depositId) await remove(depositId);
+      lock.release();
       const r = result.rejection;
       setError(r.code === 'INVALID' ? issueText(r.issues[0]) : rejectionText(r, view.history));
       return;
@@ -409,7 +410,7 @@ export default function FixedIncomeScreen() {
           {error}
         </Text>
       ) : null}
-      <Button label="Kaydet" fullWidth disabled={busy} onPress={submit} />
+      <Button label="Kaydet" fullWidth disabled={lock.busy} onPress={submit} />
     </Screen>
   );
 }

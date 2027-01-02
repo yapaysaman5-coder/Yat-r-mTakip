@@ -8,7 +8,7 @@ import { useMarketStore } from '@/state/market';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
 import { useColors } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
-import { IconWell, ListRow, Sheet, toast } from '@/ui';
+import { Button, IconWell, ListRow, Sheet, toast } from '@/ui';
 
 /** Navigation and delete-with-undo for a holding, shared by swipes and the long-press menu. */
 export function useHoldingActions() {
@@ -41,6 +41,39 @@ export function useHoldingActions() {
       });
     },
   };
+}
+
+/** A swipe is easy to make by accident: it asks before deleting every record. */
+export function ConfirmHoldingDelete({
+  holding,
+  onClose,
+}: {
+  holding: Holding | null;
+  onClose: () => void;
+}) {
+  const actions = useHoldingActions();
+  const view = usePortfolioView();
+  const count = view.history.filter((r) => r.assetId === holding?.assetId && r.source).length;
+  return (
+    <Sheet
+      visible={!!holding}
+      onClose={onClose}
+      title={holding ? `${holding.symbol} silinsin mi?` : ''}
+      subtitle={`Bu varlığın ${count} kaydı (alış, satış, temettü) silinir. Satmak istiyorsan “Sat” kullan.`}>
+      <View style={{ gap: space.sm }}>
+        <Button
+          label={`Evet, ${count} kaydı sil`}
+          variant="danger"
+          fullWidth
+          onPress={() => {
+            onClose();
+            if (holding) void actions.remove(holding);
+          }}
+        />
+        <Button label="Vazgeç" variant="secondary" fullWidth onPress={onClose} />
+      </View>
+    </Sheet>
+  );
 }
 
 /** Long-press menu of a holding. */

@@ -351,9 +351,9 @@ describe('backup', () => {
       detail: 'watchlist',
     });
     expect(variant((f) => (f.alerts![0].value = -1))).toMatchObject({ detail: 'alerts' });
-    expect(variant((f) => (f.alerts![2].portfolioId = 'nope'))).toMatchObject({
-      detail: 'alerts',
-    });
+    // A left-over alarm of a deleted portfolio is dropped, not a reason to refuse the file.
+    const orphan = variant((f) => (f.alerts![2].portfolioId = 'nope'));
+    expect(orphan.ok && orphan.backup.alerts).toHaveLength(2);
     expect(variant((f) => (f.alerts![1].kind = 'x' as never))).toMatchObject({ detail: 'alerts' });
     expect(variant((f) => f.compare!.push('US:AAPL'))).toMatchObject({ detail: 'compare' });
     expect(variant((f) => (f.transactions[0].amount = 'abc'))).toMatchObject({

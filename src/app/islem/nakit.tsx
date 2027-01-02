@@ -3,7 +3,9 @@ import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { trDay, trDayEnd, trDayStart, type Transaction } from '@/domain';
+import { useSubmitLock } from '@/components/form/useSubmitLock';
+import { cashTime } from '@/data/trade';
+import { trDay, type Transaction } from '@/domain';
 import { issueText, rejectionText } from '@/i18n/rejections';
 import { usePortfolioStore, usePortfolioView } from '@/state/portfolio';
 import { useColors } from '@/theme/ThemeProvider';
@@ -23,11 +25,7 @@ function parseDay(text: string): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso ? null : iso;
 }
 
-/**
- * Para Yatır / Para Çek (Faz 6'dan öne alındı). A deposit on an earlier day is placed at the
- * start of that day and a withdrawal at its end, so that day's trades see the money as a
- * person would expect. Today's records use the current time.
- */
+/** Para Yatır / Para Çek (Faz 6'dan öne alındı). */
 export default function CashFormScreen() {
   const router = useRouter();
   const colors = useColors();
@@ -56,7 +54,7 @@ export default function CashFormScreen() {
   );
   const [note, setNote] = useState(editing?.note ?? '');
   const [errors, setErrors] = useState<{ amount?: string; date?: string; form?: string }>({});
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
 
   const day = choice === 'today' ? today : choice === 'yesterday' ? yesterday : parseDay(otherDay);
   const deposit = type === 'DEPOSIT';
@@ -72,12 +70,7 @@ export default function CashFormScreen() {
     setErrors(next);
     if (next.amount || next.date || !value || !day) return;
 
-    const keepTime = editing && trDay(editing.ts) === day;
-    const ts = keepTime
-      ? editing.ts
-      : day === today
-        ? now.toISOString()
-        : new Date(deposit ? trDayStart(day) : trDayEnd(day)).toISOString();
+    const ts = cashTime(type, day, now, editing?.ts);
     const txn: Transaction = {
       id: editing?.id ?? '',
       type,
@@ -85,10 +78,10 @@ export default function CashFormScreen() {
       amount: value,
       ...(note.trim() ? { note: note.trim() } : {}),
     };
-    setBusy(true);
+    if (!lock.take()) return;
     const result = await save(txn);
-    setBusy(false);
     if (!result.ok) {
+      lock.release();
       const r = result.rejection;
       if (r.code === 'NEGATIVE_CASH') {
         const issue = r.issues[0];
@@ -232,7 +225,7 @@ export default function CashFormScreen() {
         label={editing ? 'Kaydet' : title}
         variant={deposit ? 'primary' : 'secondary'}
         onPress={submit}
-        disabled={busy}
+        disabled={lock.busy}
         fullWidth
       />
     </Screen>

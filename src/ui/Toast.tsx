@@ -49,7 +49,9 @@ const useToastStore = create<ToastState>((set, get) => ({
     const id = nextId++;
     if (timer) clearTimeout(timer);
     set({ current: { id, message, tone, actionLabel, onAction } });
-    timer = setTimeout(() => get().hide(id), durationMs ?? (actionLabel ? 5000 : 3000));
+    // A long explanation (why a delete was refused) stays long enough to be read.
+    const read = Math.min(9000, Math.max(3000, message.length * 70));
+    timer = setTimeout(() => get().hide(id), durationMs ?? (actionLabel ? 5000 : read));
   },
   hide: (id) => {
     const current = get().current;
@@ -110,7 +112,7 @@ export function ToastHost() {
           boxShadow: softShadow(colors.shadow, 3),
         }}>
         <Icon size={20} color={iconColor} strokeWidth={2.4} />
-        <Text variant="callout" color={foreground} style={{ flex: 1 }} numberOfLines={2}>
+        <Text variant="callout" color={foreground} style={{ flex: 1 }} numberOfLines={5}>
           {current.message}
         </Text>
         {current.actionLabel ? (
@@ -125,9 +127,10 @@ export function ToastHost() {
               paddingHorizontal: space.md,
               paddingVertical: space.sm,
               borderRadius: radius.sm,
-              backgroundColor: colors.accentSoft,
+              // The bar is dark in every theme: the label takes its light text colour.
+              backgroundColor: 'rgba(255,255,255,0.16)',
             }}>
-            <Text variant="overline" tone="accent">
+            <Text variant="overline" color={foreground}>
               {current.actionLabel}
             </Text>
           </PressableScale>

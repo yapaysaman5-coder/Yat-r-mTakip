@@ -1,4 +1,4 @@
-import type { SqlDriver } from '../db/driver';
+import type { SqlDriver, SqlExecutor } from '../db/driver';
 import { newId } from '../ids';
 import {
   deletePortfolio,
@@ -66,13 +66,17 @@ export async function deleteOwnPortfolio(db: SqlDriver, id: string): Promise<Por
   if (p.kind === 'user' && all.filter((x) => x.kind === 'user').length === 1) {
     return { ok: false, reason: 'LAST_PORTFOLIO' };
   }
-  await db.transaction(async (tx) => {
-    // Records and cached values go with it (also where foreign keys are not enforced).
-    await tx.run('DELETE FROM txn WHERE portfolio_id = ?', [id]);
-    await tx.run('DELETE FROM portfolio_snapshot WHERE portfolio_id = ?', [id]);
-    await deletePortfolio(tx, id);
-  });
+  await db.transaction((tx) => removePortfolio(tx, id));
   return { ok: true };
+}
+
+/** A portfolio with everything that belongs to it (also where foreign keys are not enforced). */
+export async function removePortfolio(tx: SqlExecutor, id: string): Promise<void> {
+  await tx.run('DELETE FROM txn WHERE portfolio_id = ?', [id]);
+  await tx.run('DELETE FROM portfolio_snapshot WHERE portfolio_id = ?', [id]);
+  // Its alarm would have nothing to watch, and a backup holding it could not be restored.
+  await tx.run('DELETE FROM alert WHERE portfolio_id = ?', [id]);
+  await deletePortfolio(tx, id);
 }
 
 export const PORTFOLIO_REASON: Record<Exclude<PortfolioChange, { ok: true }>['reason'], string> = {

@@ -107,6 +107,13 @@ export default function BesSetupScreen() {
       allocation,
       stateReceived: receivedN !== undefined && Number.isFinite(receivedN) ? receivedN : undefined,
     };
+    if (!editing) {
+      const anyUnits = rows.some((r) => parseNumberInput(r.units || '0') > 0);
+      if (!anyUnits && parseNumberInput(paid || '0') > 0) {
+        setError('Ödediğin toplam katkıyı kaydetmek için fonlardaki pay adedini de yaz.');
+        return;
+      }
+    }
     setError(null);
     setBusy(true);
     try {
@@ -131,13 +138,12 @@ export default function BesSetupScreen() {
           name,
           contract,
           fundNames: Object.fromEntries(rows.map((x) => [x.code, x.name])),
-          opening: Object.keys(units).length
-            ? {
-                units,
-                paid: Number.isFinite(paidN) ? paidN : 0,
-                stateBalance: Number.isFinite(stateN) && stateN > 0 ? stateN : undefined,
-              }
-            : undefined,
+          // The state contribution balance is kept also without fund units.
+          opening: {
+            units,
+            paid: Number.isFinite(paidN) ? paidN : 0,
+            stateBalance: Number.isFinite(stateN) && stateN > 0 ? stateN : undefined,
+          },
           day: trDay(new Date()),
         },
         { router: getMarketRouter() },

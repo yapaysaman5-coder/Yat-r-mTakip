@@ -1,11 +1,13 @@
 import {
   applyTransaction,
   createLedger,
+  D,
   dec,
   ZERO,
   reconcileAutoRecords,
   sortTransactions,
   trDay,
+  trDayEnd,
   trDayStart,
   type Dec,
   type LedgerIssue,
@@ -66,11 +68,27 @@ export function defaultDividendTax(market: Market): number {
 
 const round = (n: number, d: number) => Math.round(n * 10 ** d) / 10 ** d;
 
+/** "SS:DD" in Istanbul of a stored moment. */
+export function trClock(ts: string): string {
+  return new Date(Date.parse(ts) + 3 * 3_600_000).toISOString().slice(11, 16);
+}
+
 /**
  * When a trade on an earlier day happened, if no time is given: during that market's session
  * (BIST 11:00, US 18:00, otherwise 12:00 Istanbul). Today's trades use the current time.
+ * `original` is the stored moment of a record being edited: it stays, to the millisecond,
+ * while its day and time are left alone (the order of a day's records must not change).
  */
-export function tradeTime(market: Market, day: string, now: Date, time?: string): string {
+export function tradeTime(
+  market: Market,
+  day: string,
+  now: Date,
+  time?: string,
+  original?: string,
+): string {
+  if (original && trDay(original) === day && (!time || time === trClock(original))) {
+    return original;
+  }
   if (time && /^\d{1,2}:\d{2}$/.test(time)) {
     const [h, m] = time.split(':').map(Number);
     if (h < 24 && m < 60) return new Date(trDayStart(day) + (h * 60 + m) * 60_000).toISOString();
@@ -78,6 +96,59 @@ export function tradeTime(market: Market, day: string, now: Date, time?: string)
   if (day === trDay(now)) return now.toISOString();
   const hour = market === 'BIST' ? 11 : market === 'US' ? 18 : 12;
   return new Date(trDayStart(day) + hour * 3_600_000).toISOString();
+}
+
+/**
+ * When money went in or out: a deposit on an earlier day is placed at the start of that day
+ * and a withdrawal or fee at its end, so that day's trades see the money as a person would
+ * expect. Today's records use the current time.
+ */
+export function cashTime(
+  type: 'DEPOSIT' | 'WITHDRAW' | 'FEE',
+  day: string,
+  now: Date,
+  original?: string,
+): string {
+  if (original && trDay(original) === day) return original;
+  if (day === trDay(now)) return now.toISOString();
+  return new Date(type === 'DEPOSIT' ? trDayStart(day) : trDayEnd(day) - 1000).toISOString();
+}
+
+/** Whole units (to the market's decimals) an amount of lira pays for. */
+export function amountQuantity(
+  amount: number,
+  price: number,
+  fx: number,
+  decimals: number,
+): number {
+  return dec(amount).div(dec(price).times(fx)).toDecimalPlaces(decimals, D.ROUND_DOWN).toNumber();
+}
+
+/**
+ * The most that can be sold at a moment: what was held then, less what later sales still
+ * need (a later bonus issue or split counts for the units it multiplies).
+ */
+export function sellableQuantity(txns: readonly Transaction[], assetId: string, ts: string): Dec {
+  const at = Date.parse(ts);
+  let held = ZERO;
+  let most: Dec | null = null;
+  let factor = dec(1);
+  for (const t of sortTransactions(txns.filter((x) => x.assetId === assetId && !x.isAuto))) {
+    const later = Date.parse(t.ts) > at;
+    if (later && most === null) most = held;
+    if (t.type === 'BUY') held = held.plus(dec(t.quantity));
+    else if (t.type === 'SELL') held = held.minus(dec(t.quantity));
+    else if (t.type === 'SPLIT') {
+      held = held.times(dec(t.splitRatio));
+      if (later) factor = factor.times(dec(t.splitRatio));
+    } else continue;
+    if (later) {
+      const free = held.div(factor);
+      if (free.lt(most!)) most = free;
+    }
+  }
+  const out = most ?? held;
+  return out.gt(0) ? out : ZERO;
 }
 
 export interface TradePreview {

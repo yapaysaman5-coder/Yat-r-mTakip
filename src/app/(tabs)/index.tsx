@@ -17,7 +17,7 @@ import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { EmptyPortfolio } from '@/components/EmptyPortfolio';
-import { HoldingMenu, useHoldingActions } from '@/components/HoldingMenu';
+import { ConfirmHoldingDelete, HoldingMenu, useHoldingActions } from '@/components/HoldingMenu';
 import { HoldingRow } from '@/components/HoldingRow';
 import { MarketTicker } from '@/components/MarketTicker';
 import { NewsCard } from '@/components/news/NewsList';
@@ -82,6 +82,7 @@ export default function PortfolioScreen() {
   const [listBy, setListBy] = useState<'value' | 'cost'>('value');
   const [picker, setPicker] = useState(false);
   const [menuFor, setMenuFor] = useState<Holding | null>(null);
+  const [deleting, setDeleting] = useState<Holding | null>(null);
   const holdingActions = useHoldingActions();
   const holdingSort = useSettings((s) => s.holdingSort);
   const cycleSort = useSettings((s) => s.cycleHoldingSort);
@@ -215,6 +216,7 @@ export default function PortfolioScreen() {
       }>
       <PortfolioSheet visible={picker} onClose={() => setPicker(false)} />
       <HoldingMenu holding={menuFor} onClose={() => setMenuFor(null)} />
+      <ConfirmHoldingDelete holding={deleting} onClose={() => setDeleting(null)} />
       {view.isDemo ? <PreviewNote /> : null}
       {view.empty ? <EmptyPortfolio /> : null}
       {view.empty ? <MarketTicker /> : null}
@@ -386,7 +388,7 @@ export default function PortfolioScreen() {
                           onDetail: () => holdingActions.detail(h),
                           onBuy: () => holdingActions.buy(h),
                           onSell: () => holdingActions.sell(h),
-                          onDelete: () => void holdingActions.remove(h),
+                          onDelete: () => setDeleting(h),
                           onMenu: () => setMenuFor(h),
                         }}
                       />

@@ -10,7 +10,7 @@ import {
 } from '@/domain';
 
 import type { SqlDriver } from '../db/driver';
-import { SCHEMA_VERSION } from '../db/migrations';
+import { REPAIR_RECORDS_SQL, SCHEMA_VERSION } from '../db/migrations';
 import { writeDemoPrices } from '../demo/seed';
 import { DEFAULT_ENGINE } from '../engine';
 import { loadAlerts, saveAlert, type Alert } from '../repo/alerts';
@@ -90,7 +90,8 @@ export async function exportBackup(
   }
   const watchGroups = await loadWatchGroups(db);
   const watchlist = await loadWatchEntries(db);
-  const alerts = await loadAlerts(db);
+  const own = new Set(portfolios.map((p) => p.id));
+  const alerts = (await loadAlerts(db)).filter((a) => !a.portfolioId || own.has(a.portfolioId));
   const compare = await loadCompareAssets(db);
   const wealth = await loadWealth(db);
   const used = new Set([
@@ -355,6 +356,14 @@ export function parseBackup(text: string): ParsedBackup {
     byPortfolio.set(t.portfolioId, list);
   }
 
+  // An alarm left over from a deleted portfolio (written by earlier versions) is dropped:
+  // it must not make the whole file unreadable.
+  if (Array.isArray(raw.alerts)) {
+    raw.alerts = raw.alerts.filter(
+      (a) => !(isObj(a) && a.kind === 'portfolio' && !portfolioIds.has(a.portfolioId as string)),
+    );
+  }
+
   const extra = validExtras(raw, portfolioIds);
   if (extra) return malformed(extra);
 
@@ -385,6 +394,20 @@ export function parseBackup(text: string): ParsedBackup {
       exportedAt: typeof raw.exportedAt === 'string' ? raw.exportedAt : '',
     },
   };
+}
+
+/**
+ * The portfolio to show after a restore: the one that was open if it is the person's own,
+ * else their first with records, never the example one while they have their own.
+ */
+export function portfolioAfterRestore(backup: BackupFile): string | null {
+  const own = backup.portfolios
+    .filter((p) => p.kind === 'user')
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  const wanted = backup.settings?.activePortfolioId;
+  const withRecords = new Set(backup.transactions.map((t) => t.portfolioId));
+  const pick = own.find((p) => p.id === wanted) ?? own.find((p) => withRecords.has(p.id)) ?? own[0];
+  return pick?.id ?? null;
 }
 
 /** Replaces all data with the backup's (one transaction: all or nothing). */
@@ -447,6 +470,7 @@ export async function importBackup(
       }
     }
     if (backup.wealth) await replaceWealth(tx, backup.wealth);
+    if (backup.schemaVersion < 11) await tx.exec(REPAIR_RECORDS_SQL);
   });
   pinSources(backup.assets);
 }

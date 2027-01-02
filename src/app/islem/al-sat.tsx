@@ -10,16 +10,24 @@ import {
   dateValueFor,
   type DateValue,
 } from '@/components/form/DateChoice';
-import { priceDecimals, toInput } from '@/components/form/numbers';
+import { priceText, toInput } from '@/components/form/numbers';
+import { useSubmitLock } from '@/components/form/useSubmitLock';
 import { getDatabase } from '@/data/database';
 import { fxAssetId } from '@/data/engine';
 import { getMarketRouter } from '@/data/market';
 import { GOLD_COINS, instrumentFor } from '@/data/market/instruments';
 import { closeOnDay, ensureAsset, type DayClose } from '@/data/service/trade';
-import { defaultFee, feeRule, previewTrade, tradeTime } from '@/data/trade';
+import {
+  amountQuantity,
+  defaultFee,
+  feeRule,
+  previewTrade,
+  sellableQuantity,
+  tradeTime,
+} from '@/data/trade';
 import type { StoredAsset } from '@/data/types';
 import { fxBaseOf, holdingMarketOf, unitDecimals, unitWord } from '@/data/view/assetKind';
-import { trDay, type Transaction } from '@/domain';
+import { dec, quantityAt, trDay, type Transaction } from '@/domain';
 import { issueText, rejectionText } from '@/i18n/rejections';
 import { currentEngine, usePortfolioStore, usePortfolioView } from '@/state/portfolio';
 import { useSettings } from '@/state/settings';
@@ -59,9 +67,9 @@ const coin = (id: string) => {
   return c ? { name: c[2], grams: c[3] } : null;
 };
 const avatarMarket = holdingMarketOf;
-/** Decimals a price is filled in with: rates to 4, TEFAS prices to 6, others by size. */
-const rateDecimals = (asset: StoredAsset, close: number) =>
-  fxBaseOf(asset) ? 4 : asset.market === 'FUND' ? 6 : priceDecimals(close);
+/** Bills and bonds are quoted for 100 nominal, as on their own page; records keep per unit. */
+const priceUnit = (asset: StoredAsset | null) =>
+  asset?.terms && asset.terms.kind !== 'deposit' ? 100 : 1;
 const num = (text: string) => {
   const v = parseDecimalInput(text);
   return v === null ? null : Number(v);
@@ -107,12 +115,23 @@ export default function TradeScreen() {
     (editing?.quantity ?? params.quantity)?.replace('.', ',') ?? '',
   );
   const [amount, setAmount] = useState('');
-  const [price, setPrice] = useState(editing?.price?.replace('.', ',') ?? '');
+  const [price, setPrice] = useState(() =>
+    editing?.price
+      ? dec(editing.price).times(priceUnit(initialAsset)).toFixed().replace('.', ',')
+      : '',
+  );
   const [fx, setFx] = useState(
     editing?.fxRate && editing.fxRate !== '1' ? editing.fxRate.replace('.', ',') : '',
   );
   const [fee, setFee] = useState(editing?.fee?.replace('.', ',') ?? '');
-  const [feeTouched, setFeeTouched] = useState(!!editing);
+  // A commission that is just the automatic one keeps following the amount while editing.
+  const [feeTouched, setFeeTouched] = useState(
+    () =>
+      !!editing &&
+      (!initialAsset ||
+        Number(editing.fee ?? 0) !==
+          defaultFee(initialAsset.market, Number(editing.quantity) * Number(editing.price), fees)),
+  );
   const [note, setNote] = useState(editing?.note ?? '');
   const [payment, setPayment] = useState<Payment>('cash');
   const [withdraw, setWithdraw] = useState(!!editing?.withdrawProceeds);
@@ -122,7 +141,7 @@ export default function TradeScreen() {
   const [closeHint, setCloseHint] = useState<DayClose | null>(null);
   const [fxHint, setFxHint] = useState<DayClose | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
 
   const day = chosenDay(date, now);
   const foreign = !!asset && asset.currency !== 'TRY';
@@ -150,30 +169,30 @@ export default function TradeScreen() {
       if (!alive) return;
       setCloseHint(c);
       setFxHint(r);
-      // Fill empty fields with the day's figures (never overwrite what was typed).
-      if (c && !priceTouched) {
-        setPrice(toInput(c.close, rateDecimals(asset, c.close)));
-      }
-      if (r && !fxTouched) setFx(toInput(r.close, 4));
+      // Fill with the day's figures (never over what was typed); a day without one leaves
+      // the field empty rather than holding another day's figure.
+      if (!priceTouched) setPrice(c ? priceText(asset, c.close * priceUnit(asset)) : '');
+      if (!fxTouched) setFx(r ? toInput(r.close, 4) : '');
     })().catch(() => undefined);
     return () => {
       alive = false;
     };
   }, [asset, day, view.isDemo, view.portfolio.kind, priceTouched, fxTouched]);
 
-  const priceN = num(price);
+  const per = priceUnit(asset);
+  const typedPrice = parseDecimalInput(price);
+  const priceN = typedPrice === null ? null : dec(typedPrice).div(per).toNumber();
   const fxN = foreign ? num(fx) : 1;
   const amountN = num(amount);
   const qtyN =
     entry === 'amount' && asset && priceN && fxN && amountN
-      ? Math.floor((amountN / (priceN * fxN)) * 10 ** unitDecimals(asset.market)) /
-        10 ** unitDecimals(asset.market)
+      ? amountQuantity(amountN, priceN, fxN, unitDecimals(asset.market))
       : num(quantity);
   const gross = qtyN && priceN ? qtyN * priceN : 0;
   const autoFee = asset ? defaultFee(asset.market, gross, fees) : 0;
   const feeN = feeTouched ? (num(fee) ?? 0) : autoFee;
 
-  const ts = asset && day ? tradeTime(asset.market, day, now, date.time) : null;
+  const ts = asset && day ? tradeTime(asset.market, day, now, date.time, editing?.ts) : null;
   const draft: Transaction | null =
     asset && ts && qtyN && qtyN > 0 && priceN !== null && fxN
       ? {
@@ -191,16 +210,19 @@ export default function TradeScreen() {
       : null;
   const existing = view.data.txns.filter((t) => !t.isAuto);
   const preview = draft ? previewTrade(existing, draft, currentEngine()) : null;
-  const held =
-    preview?.quantityBefore.toNumber() ??
-    view.holdings.find((h) => h.assetId === asset?.id)?.quantity ??
-    0;
+  // What was held on the chosen day, and how much of it is still free to sell.
+  const others = existing.filter((t) => t.id !== editing?.id);
+  const held = asset && ts ? quantityAt(others, asset.id, ts).toNumber() : 0;
+  const sellable = asset && ts && !buy ? sellableQuantity(others, asset.id, ts) : dec(0);
   const totalAsset = buy ? gross + feeN : gross - feeN;
   const totalTRY = totalAsset * (fxN ?? 1);
 
   const submit = async () => {
     setError(null);
     if (!asset) return setError('Önce varlığı seç.');
+    if (asset.market === 'INDEX') {
+      return setError('Endeks alınıp satılmaz; İzleme listesinde takip edebilirsin.');
+    }
     if (!day) return setError('Tarihi GG.AA.YYYY olarak yaz.');
     if (day > trDay(now)) return setError('İleri tarihli kayıt eklenemez.');
     if (!qtyN || qtyN <= 0) {
@@ -208,8 +230,7 @@ export default function TradeScreen() {
     }
     if (priceN === null || priceN < 0) return setError('Fiyatı yaz.');
     if (foreign && !fxN) return setError('Kuru yaz (1 USD kaç TL).');
-    if (!draft) return;
-    setBusy(true);
+    if (!draft || !lock.take()) return;
     const db = await getDatabase();
     if (!view.isDemo) await ensureAsset(db, asset);
 
@@ -226,9 +247,9 @@ export default function TradeScreen() {
       if (dep.ok) depositId = dep.txn.id;
     }
     const result = await save({ ...draft, id: editing?.id ?? '' });
-    setBusy(false);
     if (!result.ok) {
       if (depositId) await remove(depositId);
+      lock.release();
       const r = result.rejection;
       setError(r.code === 'INVALID' ? issueText(r.issues[0]) : rejectionText(r, view.history));
       return;
@@ -297,6 +318,9 @@ export default function TradeScreen() {
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text variant="footnote" tone="secondary">
             O tarihte elindeki: {formatQuantity(held)} {unitWord(asset)}
+            {sellable.lt(held)
+              ? ` · sonraki satışlar yüzünden en fazla ${formatQuantity(sellable.toNumber())}`
+              : ''}
           </Text>
           <Button
             label="Tümünü sat"
@@ -304,9 +328,7 @@ export default function TradeScreen() {
             variant="ghost"
             onPress={() => {
               setEntry('quantity');
-              const d = unitDecimals(asset.market);
-              const text = toInput(held, d);
-              setQuantity(d > 0 ? text.replace(/,?0+$/, '') || '0' : text);
+              setQuantity(sellable.toFixed().replace('.', ','));
             }}
           />
         </View>
@@ -345,7 +367,13 @@ export default function TradeScreen() {
       )}
 
       <TextField
-        label={held$ ? `Kur (1 ${held$} kaç ₺)` : `Fiyat (${ccy === 'TRY' ? '₺' : '$'})`}
+        label={
+          held$
+            ? `Kur (1 ${held$} kaç ₺)`
+            : per === 100
+              ? `Fiyat (100 nominal için, ${CURRENCY_SYMBOL[ccy]})`
+              : `Fiyat (${CURRENCY_SYMBOL[ccy]})`
+        }
         value={price}
         onChangeText={(t) => {
           setPriceTouched(true);
@@ -355,7 +383,7 @@ export default function TradeScreen() {
         keyboardType="decimal-pad"
         hint={
           closeHint
-            ? `${closeHint.date === day ? 'Seçilen gün' : formatDate(`${closeHint.date}T12:00:00Z`)} kapanışı: ${formatPrice(closeHint.close, ccy)}`
+            ? `${closeHint.date === day ? 'Seçilen gün' : formatDate(`${closeHint.date}T12:00:00Z`)} kapanışı: ${formatPrice(closeHint.close * per, ccy)}`
             : asset
               ? 'Kapanış fiyatı bulunamadı; elle yaz.'
               : undefined
@@ -368,14 +396,12 @@ export default function TradeScreen() {
           da aldığın tutarı yaz.
         </Text>
       ) : null}
-      {closeHint && num(price) !== closeHint.close ? (
+      {asset && closeHint && price !== priceText(asset, closeHint.close * per) ? (
         <Button
-          label={`${held$ ? 'Kapanış kurunu' : 'Kapanışı'} kullan (${formatPrice(closeHint.close, ccy)})`}
+          label={`${held$ ? 'Kapanış kurunu' : 'Kapanışı'} kullan (${formatPrice(closeHint.close * per, ccy)})`}
           size="sm"
           variant="ghost"
-          onPress={() =>
-            asset && setPrice(toInput(closeHint.close, rateDecimals(asset, closeHint.close)))
-          }
+          onPress={() => setPrice(priceText(asset, closeHint.close * per))}
         />
       ) : null}
 
@@ -398,7 +424,7 @@ export default function TradeScreen() {
       ) : null}
 
       <TextField
-        label={`Komisyon (${ccy === 'TRY' ? '₺' : '$'})`}
+        label={`Komisyon (${CURRENCY_SYMBOL[ccy]})`}
         value={feeTouched ? fee : toInput(autoFee, 2)}
         onChangeText={(t) => {
           setFeeTouched(true);
@@ -433,10 +459,12 @@ export default function TradeScreen() {
           {buy ? (
             <>
               <Row
-                label="Yeni ortalama maliyet"
+                label={
+                  per === 100 ? 'Yeni ortalama maliyet (100 nominal)' : 'Yeni ortalama maliyet'
+                }
                 value={
                   preview.averageCostAfter
-                    ? formatPrice(preview.averageCostAfter.toNumber(), ccy)
+                    ? formatPrice(preview.averageCostAfter.times(per).toNumber(), ccy)
                     : '—'
                 }
               />
@@ -551,7 +579,7 @@ export default function TradeScreen() {
         label={editing ? 'Kaydet' : buy ? 'ALIŞI KAYDET' : 'SATIŞI KAYDET'}
         variant={buy ? 'buy' : 'sell'}
         onPress={submit}
-        disabled={busy || !!preview?.issues.length}
+        disabled={lock.busy || !!preview?.issues.length}
         fullWidth
       />
 

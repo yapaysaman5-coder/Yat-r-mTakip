@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { chosenDay, DateChoiceField, type DateValue } from '@/components/form/DateChoice';
+import { useSubmitLock } from '@/components/form/useSubmitLock';
 import { Footnote } from '@/components/science/bits';
 import { getDatabase } from '@/data/database';
 import { getMarketRouter } from '@/data/market';
@@ -32,7 +33,7 @@ export default function ContributionScreen() {
   const [amount, setAmount] = useState(contract?.monthly ? String(contract.monthly) : '');
   const [date, setDate] = useState<DateValue>({ choice: 'today', other: '', time: '' });
   const [lines, setLines] = useState<ContributionLine[] | string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
   const day = chosenDay(date, new Date());
   const amountN = parseNumberInput(amount);
 
@@ -65,16 +66,15 @@ export default function ContributionScreen() {
   const valid = Array.isArray(lines) && !!day && amountN > 0;
 
   const save = async () => {
-    if (!valid || !day) return;
-    setBusy(true);
+    if (!valid || !day || !lock.take()) return;
     const r = await addContribution(
       await getDatabase(),
       view.portfolio.id,
       { day, amount: amountN },
       { router: getMarketRouter() },
     );
-    setBusy(false);
     if (!r.ok) {
+      lock.release();
       toast.show({ message: BES_ERROR[r.error.code] });
       return;
     }
@@ -147,9 +147,9 @@ export default function ContributionScreen() {
       </Card>
 
       <Button
-        label={busy ? 'Kaydediliyor…' : 'Katkı payını kaydet'}
+        label={lock.busy ? 'Kaydediliyor…' : 'Katkı payını kaydet'}
         onPress={save}
-        disabled={!valid || busy}
+        disabled={!valid || lock.busy}
         fullWidth
       />
     </Screen>

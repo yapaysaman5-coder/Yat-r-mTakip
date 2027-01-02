@@ -55,14 +55,43 @@ export async function writeAutoBackup(
 ): Promise<{ name: string; transactions: number } | null> {
   if ((await ownRecords(db)).count === 0) return null;
   const file = await exportBackup(db, { now, settings });
-  const name = autoBackupName(now);
+  const autoNames = async () =>
+    (await store.list())
+      .filter((n) => n.startsWith(AUTO_PREFIX) && n.endsWith('.json'))
+      .sort()
+      .reverse();
+  let name = autoBackupName(now);
+  // Never over a fuller file of the same day (e.g. written before the data was reset).
+  if ((await autoNames()).includes(name)) {
+    if ((await recordCount(store, name)) > file.transactions.length) {
+      name = name.replace('.json', 'b.json');
+    }
+  }
   await store.write(name, JSON.stringify(file));
-  const autos = (await store.list())
-    .filter((n) => n.startsWith(AUTO_PREFIX) && n.endsWith('.json'))
-    .sort()
-    .reverse();
-  for (const old of autos.slice(AUTO_KEEP)) await store.remove(old);
+
+  // The newest four are kept, and the fullest one however old: after starting over, a few
+  // weeks of small files must not push the only full copy out.
+  const autos = await autoNames();
+  let fullest = autos[0];
+  let most = -1;
+  for (const n of autos) {
+    const count = await recordCount(store, n);
+    if (count > most) [fullest, most] = [n, count];
+  }
+  for (const old of autos.slice(AUTO_KEEP)) {
+    if (old !== fullest) await store.remove(old);
+  }
   return { name, transactions: file.transactions.length };
+}
+
+/** How many records a stored file holds (-1 when it cannot be read). */
+async function recordCount(store: BackupStore, name: string): Promise<number> {
+  try {
+    const list = (JSON.parse(await store.read(name)) as { transactions?: unknown }).transactions;
+    return Array.isArray(list) ? list.length : -1;
+  } catch {
+    return -1;
+  }
 }
 
 export interface StoredBackup {

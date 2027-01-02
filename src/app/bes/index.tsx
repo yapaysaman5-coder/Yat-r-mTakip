@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { AssetPicker } from '@/components/form/AssetPicker';
 import { parseDay } from '@/components/form/DateChoice';
 import { CardTitle, Footnote, MeterRow, Stat, Stats, Verdict } from '@/components/science/bits';
+import { useSubmitLock } from '@/components/form/useSubmitLock';
 import { getDatabase } from '@/data/database';
 import { getMarketRouter } from '@/data/market';
 import { BES_ERROR, setStateBalance, switchFund } from '@/data/service/bes';
@@ -444,7 +445,7 @@ function SwitchSheet({
   const [custom, setCustom] = useState('');
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const lock = useSubmitLock();
   const held = funds.find((f) => f.code === from);
   const units = !held
     ? 0
@@ -458,15 +459,15 @@ function SwitchSheet({
       setError('Satılacak fonu, alınacak fonu ve pay adedini seç.');
       return;
     }
-    setBusy(true);
+    if (!lock.take()) return;
     const r = await switchFund(
       await getDatabase(),
       view.portfolio.id,
       { day: view.today, from, to: to.code, units },
       { router: getMarketRouter() },
     );
-    setBusy(false);
     if (!r.ok) {
+      lock.release();
       setError(
         r.error.code === 'NO_PRICE'
           ? `${BES_ERROR.NO_PRICE}: ${r.error.funds.join(', ')}`
@@ -543,9 +544,9 @@ function SwitchSheet({
           </Text>
         ) : null}
         <Button
-          label={busy ? 'Kaydediliyor…' : 'Değiştir'}
+          label={lock.busy ? 'Kaydediliyor…' : 'Değiştir'}
           onPress={save}
-          disabled={busy}
+          disabled={lock.busy}
           fullWidth
         />
       </View>
