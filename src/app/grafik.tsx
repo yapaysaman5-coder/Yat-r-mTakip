@@ -1158,6 +1158,7 @@ function FullLayout({
   /** Indicators whose settings are a page of the screen's own ("Neden?"), given the point. */
   indicatorPages?: Record<string, (point: number) => void>;
 }) {
+  const privacy = useSettings((s) => s.privacyMode);
   const { colors, dark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -1489,6 +1490,7 @@ function FullLayout({
             onPaneWeights={setPaneWeights}
             onViewport={setVp}
             drawings={draw ? onChart : undefined}
+            hideAmounts={privacy}
             tool={tool}
             magnet={magnet}
             selectedDrawing={selected}

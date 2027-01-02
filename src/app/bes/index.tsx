@@ -37,14 +37,8 @@ import {
   TextField,
   toast,
 } from '@/ui';
-import {
-  formatDate,
-  formatMoney,
-  formatNumber,
-  formatPercent,
-  formatQuantity,
-  parseNumberInput,
-} from '@/utils/format';
+import { formatDate, formatNumber, formatPercent, parseNumberInput } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 const day = (iso: string) => formatDate(`${iso}T12:00:00Z`);
 const pct = (r: number, d = 0) => formatPercent(r, { decimals: d });
@@ -79,6 +73,7 @@ export default function BesScreen() {
 }
 
 function BesBody({ contract }: { contract: BesContract }) {
+  const { formatMoney, formatQuantity } = useAmounts();
   const { colors } = useTheme();
   const router = useRouter();
   const view = usePortfolioView();
@@ -436,6 +431,7 @@ function SwitchSheet({
   onClose: () => void;
   funds: { code: string; units: number; price: number }[];
 }) {
+  const { formatMoney, formatQuantity } = useAmounts();
   const { colors } = useTheme();
   const view = usePortfolioView();
   const reload = usePortfolioStore((s) => s.reload);

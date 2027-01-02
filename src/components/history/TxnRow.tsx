@@ -8,7 +8,8 @@ import { tr } from '@/i18n/tr';
 import { useColors } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { ChangeBadge, IconWell, Money, PressableScale, Text } from '@/ui';
-import { formatPrice, formatQuantity, formatRelativeDay } from '@/utils/format';
+import { formatPrice, formatRelativeDay } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 /**
  * One record in the history lists. Manual records can be swiped: right → Düzenle,
@@ -32,6 +33,7 @@ export function TxnRow({
   /** Row colour (the card's; swiping uncovers the actions behind it). */
   background?: string;
 }) {
+  const { formatQuantity } = useAmounts();
   const colors = useColors();
   const v = txnVisual(txn.type, colors);
   const label = txn.isAuto ? `${tr.txn[txn.type]} (${tr.txn.auto})` : tr.txn[txn.type];

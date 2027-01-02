@@ -34,13 +34,8 @@ import {
   TextField,
   toast,
 } from '@/ui';
-import {
-  formatDate,
-  formatMoney,
-  formatNumber,
-  formatPercent,
-  parseNumberInput,
-} from '@/utils/format';
+import { formatDate, formatNumber, formatPercent, parseNumberInput } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 const pctText = (r: number, d = 0) => formatPercent(r, { decimals: d });
 const ptsText = (r: number) =>
@@ -105,6 +100,7 @@ function NoPlan() {
 }
 
 function PlanBody({ plan }: { plan: InvestmentPlan }) {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const router = useRouter();
   const view = usePortfolioView();
@@ -299,6 +295,7 @@ function PlanBody({ plan }: { plan: InvestmentPlan }) {
 }
 
 function Goals({ goals }: { goals: Goal[] }) {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const router = useRouter();
   const view = usePortfolioView();

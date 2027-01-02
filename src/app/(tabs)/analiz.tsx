@@ -54,15 +54,8 @@ import {
 } from '@/ui';
 import { ComparisonChart } from '@/ui/charts/ComparisonChart';
 import { rebasePercent } from '@/ui/charts/scale';
-import {
-  formatCompact,
-  formatMoney,
-  formatNumber,
-  formatPercent,
-  MONTHS_TR,
-  sinceDate,
-  MASK,
-} from '@/utils/format';
+import { formatNumber, formatPercent, MONTHS_TR, sinceDate, MASK } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 type Section = 'whatif' | 'performance' | 'allocation' | 'davranis';
 const SECTIONS: Section[] = ['whatif', 'performance', 'allocation', 'davranis'];
@@ -142,6 +135,7 @@ export default function AnalysisScreen() {
 /* ───────────────────────── Scorecard ───────────────────────── */
 
 function Scorecard({ onInfo }: { onInfo: (k: MetricKey, v: string) => void }) {
+  const { formatMoney } = useAmounts();
   const { summary, series } = usePortfolioView();
   const m = useAnalysis().metrics;
   const privacy = useSettings((s) => s.privacyMode);
@@ -232,6 +226,7 @@ function WhatIf() {
 }
 
 function WhatIfBody() {
+  const { formatMoney, formatCompact } = useAmounts();
   const { colors, dark } = useTheme();
   const analysis = useWhatIfAnalysis();
   const ccy = analysis.options.currency;

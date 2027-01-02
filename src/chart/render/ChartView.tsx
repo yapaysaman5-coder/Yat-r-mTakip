@@ -137,6 +137,8 @@ export interface ChartViewProps {
    * dragging the selected one's handles or body changes it.
    */
   drawings?: readonly Drawing[];
+  /** Privacy mode: position drawings show no money. */
+  hideAmounts?: boolean;
   tool?: DrawingKind | null;
   /** Snap to the candles' open, high, low and close. */
   magnet?: boolean;
@@ -234,6 +236,7 @@ export function ChartView({
   lowWord = 'En düşük',
   verticalGrid = false,
   drawings,
+  hideAmounts = false,
   tool = null,
   magnet = true,
   selectedDrawing = null,
@@ -1043,6 +1046,7 @@ export function ChartView({
                 handle: editMode.get() === 1 || editMode.get() === 3 ? editHandle.get() : -1,
                 moving: editMode.get() === 2,
                 crossLabels: marksSV.get().cross,
+                hideAmounts,
               }
             : undefined,
         });

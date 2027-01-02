@@ -9,7 +9,8 @@ import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { AssetAvatar, Card, Money, PressableScale, SectionHeader, Text } from '@/ui';
-import { formatDate, formatMoney, formatPercent } from '@/utils/format';
+import { formatDate, formatPercent } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 /** Düşüş grafiği: how far below its peak the portfolio was each day. */
 export function DrawdownCard() {
@@ -59,6 +60,7 @@ export function DrawdownCard() {
 
 /** En çok kazandıran ve kaybettiren varlıklar, closed positions included. */
 export function AssetResultsCard() {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const router = useRouter();
   const view = usePortfolioView();

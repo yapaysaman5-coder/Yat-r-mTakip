@@ -1,6 +1,6 @@
 import { Fingerprint, LockKeyhole } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, View, type AppStateStatus } from 'react-native';
+import { AppState, BackHandler, Modal, View, type AppStateStatus } from 'react-native';
 
 import { setScreenProtection, unlock } from '@/lib/security';
 import { create } from 'zustand';
@@ -77,34 +77,40 @@ export function AppLock() {
   }, [locked]);
 
   if (!locked) return null;
+  // A window of its own, opened last: it also covers a sheet that was open when it locked.
   return (
-    <View
-      accessibilityViewIsModal
-      style={{
-        position: 'absolute',
-        inset: 0,
-        backgroundColor: colors.bg,
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: space.xl,
-        gap: space.lg,
-        zIndex: 1000,
-      }}>
-      <IconWell background={colors.accentSoft} size={84}>
-        <LockKeyhole size={40} color={colors.accent} strokeWidth={2.2} />
-      </IconWell>
-      <Text variant="title2" align="center">
-        Yatırım Takip kilitli
-      </Text>
-      <Text variant="body" tone="secondary" align="center">
-        Devam etmek için parmak izini, yüzünü veya telefonunun şifresini kullan.
-      </Text>
-      {failed ? (
-        <Text variant="footnote" tone="down" align="center">
-          Kilit açılamadı. Tekrar dene.
+    <Modal
+      visible
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={() => BackHandler.exitApp()}>
+      <View
+        accessibilityViewIsModal
+        style={{
+          flex: 1,
+          backgroundColor: colors.bg,
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: space.xl,
+          gap: space.lg,
+        }}>
+        <IconWell background={colors.accentSoft} size={84}>
+          <LockKeyhole size={40} color={colors.accent} strokeWidth={2.2} />
+        </IconWell>
+        <Text variant="title2" align="center">
+          Yatırım Takip kilitli
         </Text>
-      ) : null}
-      <Button label="Kilidi aç" icon={Fingerprint} onPress={tryUnlock} />
-    </View>
+        <Text variant="body" tone="secondary" align="center">
+          Devam etmek için parmak izini, yüzünü veya telefonunun şifresini kullan.
+        </Text>
+        {failed ? (
+          <Text variant="footnote" tone="down" align="center">
+            Kilit açılamadı. Tekrar dene.
+          </Text>
+        ) : null}
+        <Button label="Kilidi aç" icon={Fingerprint} onPress={tryUnlock} />
+      </View>
+    </Modal>
   );
 }

@@ -161,6 +161,22 @@ export function formatQuantity(value: Numeric, maxDecimals = 8): string {
   return formatNumber(value, { minDecimals: 0, maxDecimals });
 }
 
+/**
+ * The formatters of personal figures (balances, amounts, units held): with `hidden` (privacy
+ * mode) they give only a mask. Public figures (prices, rates) use their own formatters.
+ */
+export function amountFormats(hidden: boolean) {
+  return {
+    hidden,
+    formatMoney: (value: Numeric, opts: MoneyFormatOptions = {}): string =>
+      hidden ? `${CURRENCY_SYMBOL[opts.currency ?? 'TRY']}${MASK}` : formatMoney(value, opts),
+    formatQuantity: (value: Numeric, maxDecimals?: number): string =>
+      hidden ? MASK : formatQuantity(value, maxDecimals),
+    formatCompact: (value: Numeric, sign?: SignMode): string =>
+      hidden ? MASK : formatCompact(value, sign),
+  };
+}
+
 /* ───────────────────────────── Dates ───────────────────────────── */
 
 /** Turkey has used a fixed UTC+3 offset since 2016 (no daylight saving). */

@@ -7,10 +7,12 @@ import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Card, IconWell, PressableScale, Text } from '@/ui';
-import { formatDate, formatMoney, formatNumber } from '@/utils/format';
+import { formatDate, formatNumber } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 /** Ana ekran: a BES portfolio's savings, state contribution and retirement day in one card. */
 export function BesCard() {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const router = useRouter();
   const view = usePortfolioView();

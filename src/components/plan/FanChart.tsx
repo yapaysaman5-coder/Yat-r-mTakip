@@ -5,7 +5,7 @@ import Svg, { Line, Path, Text as SvgText } from 'react-native-svg';
 import type { GoalResult } from '@/data/view/goalView';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts } from '@/theme/tokens';
-import { formatCompact, formatMoney } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 /**
  * Hedef grafiği: the 10–90 % band of the simulated paths, the median and the target, per year.
@@ -19,6 +19,7 @@ export function FanChart({
   target: number;
   height?: number;
 }) {
+  const { formatMoney, formatCompact } = useAmounts();
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const left = 44;

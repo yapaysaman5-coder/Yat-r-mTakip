@@ -35,14 +35,13 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, radius, space } from '@/theme/tokens';
 import { Button, Chip, IconButton, PressableScale, Sheet, Text, TextField } from '@/ui';
 import {
-  formatMoney,
   formatNumber,
   formatPercent,
   formatPrice,
-  formatQuantity,
   parseNumberInput,
   type CurrencyCode,
 } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 export const DRAW_TOOLS: {
   kind: DrawingKind;
@@ -334,6 +333,7 @@ export function DrawingPanel({
   onClose: () => void;
   onQty: () => void;
 }) {
+  const { formatMoney, formatQuantity } = useAmounts();
   const { colors } = useTheme();
   const tool = toolOf(drawing.kind);
   const position = drawing.kind === 'long' || drawing.kind === 'short';
@@ -715,6 +715,7 @@ function QtyForm({
   holding: number | null;
   onSave: (qty: number | undefined) => void;
 }) {
+  const { formatQuantity } = useAmounts();
   const [text, setText] = useState(
     drawing.qty ? formatNumber(drawing.qty, { minDecimals: 0, maxDecimals: 8 }) : '',
   );

@@ -8,7 +8,8 @@ import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Card, ChangeBadge, Money, PressableScale, Sheet, Text } from '@/ui';
-import { formatDate, formatMoney, formatMonthYear, upperTR } from '@/utils/format';
+import { formatDate, formatMonthYear, upperTR } from '@/utils/format';
+import { useAmounts, type Formats } from '@/ui/useAmounts';
 
 import { TxnRow } from './TxnRow';
 
@@ -20,6 +21,7 @@ const monthName = (m: string) => formatMonthYear(`${m}-15T12:00:00Z`);
  * month's time-weighted return. A month opens its details.
  */
 export function Statement() {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const view = usePortfolioView();
   const [open, setOpen] = useState<MonthStatement | null>(null);
@@ -87,7 +89,7 @@ export function Statement() {
                       ) : null}
                     </View>
                     <Text variant="caption" tone="secondary" numberOfLines={1}>
-                      {flowLine(m)}
+                      {flowLine(m, formatMoney)}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: 3 }}>
@@ -109,7 +111,7 @@ export function Statement() {
   );
 }
 
-function flowLine(m: MonthStatement): string {
+function flowLine(m: MonthStatement, formatMoney: Formats['formatMoney']): string {
   const parts = [`Piyasa ${formatMoney(m.market, { decimals: 0, sign: 'always' })}`];
   if (m.inflow > 0) parts.push(`giren ${formatMoney(m.inflow, { decimals: 0 })}`);
   if (m.outflow > 0) parts.push(`çıkan ${formatMoney(m.outflow, { decimals: 0 })}`);
@@ -123,6 +125,7 @@ export function MonthSheet({
   month: MonthStatement | null;
   onClose: () => void;
 }) {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const view = usePortfolioView();
   if (!month) return <Sheet visible={false} onClose={onClose} />;

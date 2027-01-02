@@ -56,6 +56,7 @@ import {
   parseDecimalInput,
   type CurrencyCode,
 } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 type Side = 'BUY' | 'SELL';
 type Entry = 'quantity' | 'amount';
@@ -89,6 +90,7 @@ export default function TradeScreen() {
   const view = usePortfolioView();
   const save = usePortfolioStore((s) => s.save);
   const fees = useSettings((s) => s.fees);
+  const amounts = useAmounts();
   const remove = usePortfolioStore((s) => s.remove);
 
   const editing = params.id ? view.history.find((h) => h.id === params.id)?.source : undefined;
@@ -317,9 +319,9 @@ export default function TradeScreen() {
         <View
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text variant="footnote" tone="secondary">
-            O tarihte elindeki: {formatQuantity(held)} {unitWord(asset)}
+            O tarihte elindeki: {amounts.formatQuantity(held)} {unitWord(asset)}
             {sellable.lt(held)
-              ? ` · sonraki satışlar yüzünden en fazla ${formatQuantity(sellable.toNumber())}`
+              ? ` · sonraki satışlar yüzünden en fazla ${amounts.formatQuantity(sellable.toNumber())}`
               : ''}
           </Text>
           <Button
@@ -484,7 +486,7 @@ export default function TradeScreen() {
                     options={[
                       {
                         key: 'cash',
-                        label: `Portföy nakdi (${formatMoney(preview.cashBefore.toNumber(), { decimals: 0 })})`,
+                        label: `Portföy nakdi (${amounts.formatMoney(preview.cashBefore.toNumber(), { decimals: 0 })})`,
                       },
                       { key: 'external', label: 'Dışarıdan yeni para' },
                     ]}
@@ -516,7 +518,7 @@ export default function TradeScreen() {
               {preview.realization ? (
                 <Row
                   label="Tahmini gerçekleşen K/Z"
-                  value={`${formatMoney(preview.realization.pnlTRY.toNumber(), { sign: 'always' })} (${formatPercent(
+                  value={`${amounts.formatMoney(preview.realization.pnlTRY.toNumber(), { sign: 'always' })} (${formatPercent(
                     preview.realization.costBasisTRY.gt(0)
                       ? preview.realization.pnlTRY.div(preview.realization.costBasisTRY).toNumber()
                       : 0,

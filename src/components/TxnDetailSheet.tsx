@@ -9,7 +9,8 @@ import { usePortfolioStore } from '@/state/portfolio';
 import { useColors } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button, ChangeBadge, IconWell, Money, Sheet, Text, toast } from '@/ui';
-import { formatDateTime, formatMoney, formatPrice, formatQuantity } from '@/utils/format';
+import { formatDateTime, formatPrice } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 import { txnVisual } from './txnVisual';
 
@@ -60,6 +61,7 @@ export function TxnDetailSheet({
   item: HistoryItem | null;
   onClose: () => void;
 }) {
+  const { formatMoney, formatQuantity } = useAmounts();
   const colors = useColors();
   const actions = useTxnActions();
   const history = usePortfolioStore((s) => s.view?.history ?? []);

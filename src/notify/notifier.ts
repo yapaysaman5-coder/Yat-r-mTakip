@@ -18,7 +18,7 @@ import {
 import { refreshQuotes } from '@/data/service/market';
 import { scanNews } from '@/data/service/news';
 import { currentEngine } from '@/state/portfolio';
-import { useSettings } from '@/state/settings';
+import { amountsArePrivate, useSettings } from '@/state/settings';
 import { updateWidgets } from '@/widget/sync';
 
 /**
@@ -52,7 +52,9 @@ export function notifyPrefs(): NotifyPrefs {
     summary: s.notifySummary,
     summaryAt: s.notifySummaryAt,
     portfolioId: s.activePortfolioId,
-    privacy: s.privacyMode,
+    // With the lock on (or amounts hidden on start) a notification shows no amounts either:
+    // it is read on the lock screen. Same rule as the widget.
+    privacy: amountsArePrivate(s),
   };
 }
 

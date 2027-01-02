@@ -39,10 +39,10 @@ import {
   formatMoney,
   formatPercent,
   formatPrice,
-  formatQuantity,
   parseDecimalInput,
   type CurrencyCode,
 } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 const num = (text: string) => {
   const v = parseDecimalInput(text);
@@ -68,6 +68,7 @@ export default function DividendScreen() {
   }>();
   const view = usePortfolioView();
   const save = usePortfolioStore((s) => s.save);
+  const amounts = useAmounts();
   const editing = params.id ? view.history.find((h) => h.id === params.id)?.source : undefined;
   const [now] = useState(() => new Date());
   const [asset, setAsset] = useState<StoredAsset | null>(
@@ -197,7 +198,7 @@ export default function DividendScreen() {
       <DateChoiceField value={date} onChange={setDate} />
       {asset ? (
         <Text variant="footnote" tone="secondary">
-          O tarihte elindeki: {formatQuantity(held)} adet
+          O tarihte elindeki: {amounts.formatQuantity(held)} adet
         </Text>
       ) : null}
 

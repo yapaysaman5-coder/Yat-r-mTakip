@@ -48,15 +48,14 @@ import {
 } from '@/ui';
 import { PriceChart } from '@/ui/charts/PriceChart';
 import {
-  formatMoney,
   formatNumber,
   formatPercent,
   formatPrice,
-  formatQuantity,
   formatRate,
   formatRelativeDay,
   type CurrencyCode,
 } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 const RANGES: ChartRange[] = ['1A', '3A', '6A', '1Y', 'Tümü'];
 type RecordTab = 'BUY' | 'SELL' | 'all';
@@ -69,6 +68,7 @@ interface Loaded {
 
 /** Varlık detay (docs/01-PROJE-DOKUMANI.md §6.3). */
 export default function AssetScreen() {
+  const { formatMoney, formatQuantity } = useAmounts();
   const router = useRouter();
   const { colors } = useTheme();
   const { id: rawId } = useLocalSearchParams<{ id: string }>();

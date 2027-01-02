@@ -12,6 +12,7 @@ import { useColors } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button, Chip, Screen, SegmentedControl, StackHeader, Text, TextField, toast } from '@/ui';
 import { formatDate, formatMoney, parseDecimalInput } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 type CashType = 'DEPOSIT' | 'WITHDRAW' | 'FEE';
 type DateChoice = 'today' | 'yesterday' | 'other';
@@ -32,6 +33,7 @@ export default function CashFormScreen() {
   const params = useLocalSearchParams<{ type?: string; id?: string }>();
   const view = usePortfolioView();
   const save = usePortfolioStore((s) => s.save);
+  const amounts = useAmounts();
 
   const editing = params.id ? view.history.find((h) => h.id === params.id)?.source : undefined;
   const now = new Date();
@@ -90,7 +92,7 @@ export default function CashFormScreen() {
         const max = Number(value) + Number(issue.cash ?? 0);
         setErrors({
           form: own
-            ? `Nakit yetmiyor: o tarihte en fazla ${formatMoney(Math.max(0, max))} ${fee ? 'düşülebilir' : 'çekebilirsin'}.`
+            ? `Nakit yetmiyor: o tarihte en fazla ${amounts.formatMoney(Math.max(0, max))} ${fee ? 'düşülebilir' : 'çekebilirsin'}.`
             : rejectionText(r, view.history),
         });
       } else if (r.code === 'INVALID') {
@@ -146,8 +148,8 @@ export default function CashFormScreen() {
           {deposit
             ? `${view.portfolio.name} portföyüne nakit eklenir. Canlı Bütçe’de “Yatırılan” olarak görünür.`
             : fee
-              ? `Saklama, hesap işletim gibi bir ücret: nakitten düşer ve Net K/Z’yi azaltır (yatırılan paraya dokunmaz). Kullanılabilir nakit: ${formatMoney(view.summary.cash)}.`
-              : `Portföyden nakit çıkar. Şu an kullanılabilir nakit: ${formatMoney(view.summary.cash)}.`}
+              ? `Saklama, hesap işletim gibi bir ücret: nakitten düşer ve Net K/Z’yi azaltır (yatırılan paraya dokunmaz). Kullanılabilir nakit: ${amounts.formatMoney(view.summary.cash)}.`
+              : `Portföyden nakit çıkar. Şu an kullanılabilir nakit: ${amounts.formatMoney(view.summary.cash)}.`}
         </Text>
       </View>
 

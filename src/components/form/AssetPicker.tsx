@@ -24,7 +24,8 @@ import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { AssetAvatar, Chip, PressableScale, Sheet, Text, TextField } from '@/ui';
-import { formatPercent, formatPrice, formatQuantity } from '@/utils/format';
+import { formatPercent, formatPrice } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 type Tab = 'all' | 'BIST' | 'US' | 'CRYPTO' | 'FUND' | 'FX' | 'GOLD';
 
@@ -90,6 +91,7 @@ export function AssetPicker({
   /** Markets not offered (döviz pays no dividend and never splits). */
   exclude?: readonly Market[];
 }) {
+  const { formatQuantity } = useAmounts();
   const { colors } = useTheme();
   const view = usePortfolioView();
   const watchlist = useMarketStore((s) => s.watchlist);

@@ -20,10 +20,14 @@ import {
   Text,
   toast,
 } from '@/ui';
-import { formatDate, formatMoney, formatPercent, formatQuantity } from '@/utils/format';
+import { formatDate, formatPercent } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 const day = (d: string) => formatDate(`${d}T12:00:00Z`);
-const lira = (n: number | null) => (n === null ? '—' : formatMoney(n));
+function useLira() {
+  const { formatMoney } = useAmounts();
+  return (n: number | null) => (n === null ? '—' : formatMoney(n));
+}
 const rate = (n: number | null) =>
   n === null ? 'kur yok' : `kur ${n.toFixed(4).replace('.', ',')}`;
 
@@ -167,6 +171,8 @@ function Note({ children }: { children: ReactNode }) {
 }
 
 function Summary({ report, unfinished }: { report: TaxReport; unfinished: boolean }) {
+  const { formatMoney } = useAmounts();
+  const lira = useLira();
   const { year, threshold, estimate } = report;
   const belowThreshold =
     threshold !== null && report.dividendsTRY !== null && report.declaredDividendsTRY === 0;
@@ -217,6 +223,8 @@ function Summary({ report, unfinished }: { report: TaxReport; unfinished: boolea
 }
 
 function SaleCard({ sale: s, symbol }: { sale: TaxSale; symbol: string }) {
+  const { formatQuantity } = useAmounts();
+  const lira = useLira();
   const rise =
     s.increase === null ? 'endeks yok' : formatPercent(s.increase, { decimals: 1, sign: 'never' });
   return (
@@ -255,6 +263,8 @@ function SaleCard({ sale: s, symbol }: { sale: TaxSale; symbol: string }) {
 }
 
 function DividendLine({ dividend: d, symbol }: { dividend: TaxDividend; symbol: string }) {
+  const { formatMoney } = useAmounts();
+  const lira = useLira();
   const { colors } = useTheme();
   return (
     <View style={{ gap: 2, borderColor: colors.border }}>
@@ -267,6 +277,7 @@ function DividendLine({ dividend: d, symbol }: { dividend: TaxDividend; symbol: 
 }
 
 function Rules({ year }: { year: number }) {
+  const { formatMoney } = useAmounts();
   const withheld = TAX_YEARS[year]?.withheldThreshold;
   const rules = [
     'Kur: işlem gününde Merkez Bankası’nın açıkladığı döviz alış (tatilse önceki iş günü). GİB bunu yurt dışı faiz geliri için açıkça yazıyor; hisse satışı ve temettü için uygulamadaki kabuldür.',

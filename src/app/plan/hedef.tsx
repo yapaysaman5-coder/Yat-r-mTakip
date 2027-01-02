@@ -23,7 +23,8 @@ import {
   toast,
   Toggle,
 } from '@/ui';
-import { formatMoney, formatNumber, formatPercent, parseNumberInput } from '@/utils/format';
+import { formatNumber, formatPercent, parseNumberInput } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 type Assumption = RiskProfile | 'ozel';
 
@@ -37,6 +38,7 @@ const amountText = (n: number) => formatNumber(n, { maxDecimals: 0 });
  * (Monte Carlo, docs/02-HESAPLAMA-MOTORU.md §16.6).
  */
 export default function GoalScreen() {
+  const { formatMoney } = useAmounts();
   const router = useRouter();
   const view = usePortfolioView();
   const { id } = useLocalSearchParams<{ id?: string }>();

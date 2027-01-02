@@ -8,7 +8,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Money, Sheet, Text } from '@/ui';
 import { PriceChart } from '@/ui/charts/PriceChart';
-import { formatMoney, formatPercent } from '@/utils/format';
+import { formatPercent } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 import { periodLabel } from './Compare';
 
@@ -27,6 +28,7 @@ export function BenchmarkSheet({
   period: PeriodChoice;
   onClose: () => void;
 }) {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   if (!series) return <Sheet visible={false} onClose={onClose} />;
   const ccy = analysis.options.currency;

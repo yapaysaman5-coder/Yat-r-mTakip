@@ -22,7 +22,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Card, IconWell, ListRow, Money, SectionHeader, Text } from '@/ui';
 import { PriceChart } from '@/ui/charts/PriceChart';
-import { formatDate, formatMoney } from '@/utils/format';
+import { formatDate } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 import { TxnRow } from './TxnRow';
 
@@ -33,6 +34,7 @@ const SHOWN = 30;
  * and account fees, net invested over time and by year.
  */
 export function Cash() {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const view = usePortfolioView();
   const actions = useTxnActions();

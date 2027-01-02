@@ -403,3 +403,15 @@ export function settingsForBackup() {
 export function resetSettings() {
   useSettings.setState(useSettings.getInitialState(), true);
 }
+
+/**
+ * Whether amounts must stay out of places read without opening the app (widget,
+ * notifications): hidden now, hidden on start, or the app is locked behind a fingerprint.
+ */
+export function amountsArePrivate(s: {
+  privacyMode: boolean;
+  startHidden: boolean;
+  lockEnabled: boolean;
+}): boolean {
+  return s.privacyMode || s.startHidden || s.lockEnabled;
+}

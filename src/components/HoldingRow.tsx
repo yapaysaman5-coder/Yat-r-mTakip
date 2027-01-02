@@ -16,7 +16,8 @@ import { useColors } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { AssetAvatar, ChangeBadge, Money, PressableScale, Sparkline, Text } from '@/ui';
 import { ROW_BLEED, ROW_INSET, ROW_RADIUS } from '@/ui/press';
-import { formatMoney, formatNumber, formatPrice, formatQuantity } from '@/utils/format';
+import { formatNumber, formatPrice } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 export interface HoldingActions {
   onDetail: () => void;
@@ -34,6 +35,7 @@ export interface HoldingActions {
  * - The row flashes green or red when its price moves.
  */
 export function HoldingRow({ holding, actions }: { holding: Holding; actions: HoldingActions }) {
+  const { formatMoney, formatQuantity } = useAmounts();
   const colors = useColors();
   const changeDisplay = useSettings((s) => s.changeDisplay);
   const cycle = useSettings((s) => s.cycleChangeDisplay);

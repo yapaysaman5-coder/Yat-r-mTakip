@@ -21,13 +21,8 @@ import { usePortfolioStore } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button, Card, SectionHeader, Sheet, Text, TextField, toast } from '@/ui';
-import {
-  formatDate,
-  formatMoney,
-  formatPercent,
-  parseDecimalInput,
-  type CurrencyCode,
-} from '@/utils/format';
+import { formatDate, formatPercent, parseDecimalInput, type CurrencyCode } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 const show = (day: string) => formatDate(`${day}T12:00:00Z`);
 const per100 = (unit: number) => (unit * 100).toFixed(4).replace('.', ',');
@@ -43,6 +38,7 @@ export function TermsCard({
   quantity: number;
   now: Date;
 }) {
+  const { formatMoney } = useAmounts();
   const { colors } = useTheme();
   const router = useRouter();
   const [updating, setUpdating] = useState(false);
@@ -178,6 +174,7 @@ function UpdateValueSheet({
   currency: CurrencyCode;
   now: Date;
 }) {
+  const { formatMoney } = useAmounts();
   const reload = usePortfolioStore((s) => s.reload);
   const [date, setDate] = useState<DateValue>({ choice: 'today', other: '', time: '' });
   const [value, setValue] = useState('');

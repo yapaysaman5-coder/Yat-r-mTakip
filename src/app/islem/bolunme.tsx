@@ -30,6 +30,7 @@ import {
   toast,
 } from '@/ui';
 import { formatDate, formatQuantity, parseDecimalInput } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 const avatarMarket = holdingMarketOf;
 
@@ -55,6 +56,7 @@ export default function SplitScreen() {
   }>();
   const view = usePortfolioView();
   const save = usePortfolioStore((s) => s.save);
+  const amounts = useAmounts();
   const editing = params.id ? view.history.find((h) => h.id === params.id)?.source : undefined;
   const [now] = useState(() => new Date());
   const [asset, setAsset] = useState<StoredAsset | null>(
@@ -175,7 +177,7 @@ export default function SplitScreen() {
             gap: space.xs,
           }}>
           <Text variant="subhead">
-            {formatQuantity(before)} adet → {formatQuantity(before * r)} adet
+            {amounts.formatQuantity(before)} adet → {amounts.formatQuantity(before * r)} adet
           </Text>
           <Text variant="caption" tone="tertiary">
             Toplam maliyet değişmez; adet başı maliyet {formatQuantity(r)} kat azalır.

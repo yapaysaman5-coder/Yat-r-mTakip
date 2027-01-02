@@ -41,6 +41,8 @@ export interface DrawingsFrame {
   moving: boolean;
   /** Time label of each point (the crosshair's), for the guide. */
   crossLabels: readonly string[];
+  /** Privacy mode: a position shows prices and percentages, no money. */
+  hideAmounts?: boolean;
 }
 
 const pct = (r: number) => {
@@ -247,6 +249,7 @@ function drawLabels(
   width: number,
   selected: boolean,
   last: number,
+  hideAmounts: boolean,
 ) {
   'worklet';
   const plot = c.plot;
@@ -341,10 +344,10 @@ function drawLabels(
   const x = Math.max(plot.x + 2, b.x0 + 4);
   const above = b.target < b.entry; // the target is drawn above the entry (a long)
   const t1 = `Hedef ${formatValue(m.target, format)} · ${pct(m.targetPct)}${
-    m.targetAmount !== null ? ` · ${signed(m.targetAmount, format)}` : ''
+    m.targetAmount !== null && !hideAmounts ? ` · ${signed(m.targetAmount, format)}` : ''
   }`;
   const t2 = `Stop ${formatValue(m.stop, format)} · ${pct(m.stopPct)}${
-    m.stopAmount !== null ? ` · ${signed(m.stopAmount, format)}` : ''
+    m.stopAmount !== null && !hideAmounts ? ` · ${signed(m.stopAmount, format)}` : ''
   }`;
   tag(canvas, t1, x, b.target + (above ? -11 : 11), theme.profit, theme, bold, 'left', plot);
   tag(canvas, t2, x, b.stop + (above ? 11 : -11), theme.loss, theme, bold, 'left', plot);
@@ -445,6 +448,7 @@ export function drawDrawings(
       width,
       d.id === frame.selected,
       last,
+      !!frame.hideAmounts,
     );
   }
 

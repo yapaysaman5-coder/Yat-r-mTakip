@@ -9,7 +9,8 @@ import { useSettings } from '@/state/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button, Text } from '@/ui';
-import { formatDate, formatMoney, formatQuantity, type CurrencyCode } from '@/utils/format';
+import { formatDate, type CurrencyCode } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 /**
  * "Kaynak 28.03.2025'te hisse başı ₺7,78 brüt temettü bildiriyor; o gün 100 adedin vardı."
@@ -22,6 +23,7 @@ export function DividendSuggestionRow({
   suggestion: DividendSuggestion;
   showSymbol?: boolean;
 }) {
+  const { formatMoney, formatQuantity } = useAmounts();
   const router = useRouter();
   const { colors } = useTheme();
   const view = usePortfolioView();

@@ -10,7 +10,8 @@ import { useSplitSuggestions } from '@/state/splits';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Button, Text, toast } from '@/ui';
-import { formatDate, formatQuantity } from '@/utils/format';
+import { formatDate } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 /** "%100 bedelsiz" on a Turkish share, otherwise how one unit divides. */
 function splitName(ratio: number, market: string): string {
@@ -32,6 +33,7 @@ export function SplitSuggestionRow({
   suggestion: SplitSuggestion;
   showSymbol?: boolean;
 }) {
+  const { formatQuantity } = useAmounts();
   const router = useRouter();
   const { colors } = useTheme();
   const view = usePortfolioView();

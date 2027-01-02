@@ -11,7 +11,8 @@ import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { GUTTER, radius, space } from '@/theme/tokens';
 import { Card, ChangeBadge, Chip, EmptyState, IconWell, ListRow, Money, Text } from '@/ui';
-import { formatMoney, formatPercent } from '@/utils/format';
+import { formatPercent } from '@/utils/format';
+import { useAmounts } from '@/ui/useAmounts';
 
 import { TxnRow } from './TxnRow';
 
@@ -20,6 +21,7 @@ import { TxnRow } from './TxnRow';
  * holding period; the year's total and the share of winning sales on top.
  */
 export function Realized() {
+  const { formatMoney } = useAmounts();
   const router = useRouter();
   const { colors } = useTheme();
   const view = usePortfolioView();
