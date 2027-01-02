@@ -6,6 +6,7 @@ import {
   formatDate,
   formatDateTime,
   fromSuffix,
+  withPossessive,
   sinceDate,
   formatDayMonthShort,
   formatMoney,
@@ -72,7 +73,7 @@ describe('formatMoney', () => {
 
   it('abbreviates large values in compact mode', () => {
     expect(formatMoney(1284562.4, { compact: true })).toBe('₺1,28 Mn');
-    expect(formatMoney(12430, { compact: true })).toBe('₺12,4 B');
+    expect(formatMoney(12430, { compact: true })).toBe('₺12,4 bin');
     expect(formatMoney(-2_100_000_000, { compact: true })).toBe('-₺2,1 Mr');
     expect(formatMoney(999.5, { compact: true })).toBe('₺999,50');
   });
@@ -81,9 +82,9 @@ describe('formatMoney', () => {
 describe('formatCompact', () => {
   it('uses three significant digits', () => {
     expect(formatCompact(1284562)).toBe('1,28 Mn');
-    expect(formatCompact(12430)).toBe('12,4 B');
-    expect(formatCompact(127738)).toBe('128 B');
-    expect(formatCompact(1000)).toBe('1 B');
+    expect(formatCompact(12430)).toBe('12,4 bin');
+    expect(formatCompact(127738)).toBe('128 bin');
+    expect(formatCompact(1000)).toBe('1 bin');
     expect(formatCompact(512)).toBe('512');
   });
 
@@ -92,8 +93,8 @@ describe('formatCompact', () => {
   });
 
   it('supports signs', () => {
-    expect(formatCompact(-23162)).toBe('-23,2 B');
-    expect(formatCompact(127738, 'always')).toBe('+128 B');
+    expect(formatCompact(-23162)).toBe('-23,2 bin');
+    expect(formatCompact(127738, 'always')).toBe('+128 bin');
   });
 });
 
@@ -210,5 +211,27 @@ describe('"-den/-dan" after a number (Turkish)', () => {
     ];
     for (const [n, s] of cases) expect([n, fromSuffix(n)]).toEqual([n, s]);
     expect(sinceDate('2026-06-01T12:00:00Z')).toBe('01.06.2026’dan beri');
+  });
+});
+
+describe('the ending after a percentage', () => {
+  it('follows how the number is read aloud', () => {
+    const cases: [string, string][] = [
+      ['%26', '’sı'],
+      ['%3', '’ü'],
+      ['%9', '’u'],
+      ['%10', '’u'],
+      ['%20', '’si'],
+      ['%30', '’u'],
+      ['%40', '’ı'],
+      ['%80', '’i'],
+      ['%90', '’ı'],
+      ['%100', '’ü'],
+      ['%0', '’ı'],
+      ['%4,6', '’sı'],
+      ['%12,50', '’si'],
+    ];
+    for (const [text, ending] of cases) expect(withPossessive(text)).toBe(text + ending);
+    expect(withPossessive('—')).toBe('—');
   });
 });

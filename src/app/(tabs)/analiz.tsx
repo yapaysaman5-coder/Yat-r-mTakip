@@ -645,7 +645,7 @@ function WhatIfBody() {
           />
           {realReturn !== null ? (
             <Insight
-              text={`Enflasyona (TÜFE) göre reel getirin (son ay tahmini) ${pct(realReturn)}${realReturn < 0 ? ': paranın alım gücü biraz azaldı.' : '.'}`}
+              text={`Enflasyona (TÜFE) göre reel getirin (son ay tahmini) ${pct(realReturn)}${realReturn < 0 ? `: paranın alım gücü ${realReturn < -0.1 ? 'belirgin biçimde' : 'biraz'} azaldı.` : '.'}`}
             />
           ) : null}
         </View>

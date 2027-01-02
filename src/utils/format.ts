@@ -112,16 +112,16 @@ const COMPACT_UNITS: { threshold: Decimal; suffix: string }[] = [
   { threshold: new D('1e12'), suffix: 'Tn' },
   { threshold: new D('1e9'), suffix: 'Mr' },
   { threshold: new D('1e6'), suffix: 'Mn' },
-  { threshold: new D('1e3'), suffix: 'B' },
+  { threshold: new D('1e3'), suffix: 'bin' },
 ];
 
-/** Three significant digits with a Turkish unit: `1284562` → `1,28 Mn`, `12430` → `12,4 B`. */
+/** Three significant digits with a Turkish unit: `1284562` → `1,28 Mn`, `12430` → `12,4 bin`. */
 function formatCompactMagnitude(abs: Decimal): string {
   for (let i = 0; i < COMPACT_UNITS.length; i++) {
     const unit = COMPACT_UNITS[i];
     if (abs.gte(unit.threshold)) {
       let scaled = abs.div(unit.threshold).toSignificantDigits(3, Decimal.ROUND_HALF_UP);
-      // 999.6 B rounds to 1000 B → promote to the next unit (1 Mn).
+      // 999.6 bin rounds to 1000 bin → promote to the next unit (1 Mn).
       if (scaled.gte(1000) && i > 0) {
         const bigger = COMPACT_UNITS[i - 1];
         scaled = abs.div(bigger.threshold).toSignificantDigits(3, Decimal.ROUND_HALF_UP);
@@ -250,6 +250,30 @@ export function fromSuffix(n: number): string {
   if (ones) return ['', 'den', 'den', 'ten', 'ten', 'ten', 'dan', 'den', 'den', 'dan'][ones];
   if (tens) return ['', 'dan', 'den', 'dan', 'tan', 'den', 'tan', 'ten', 'den', 'dan'][tens];
   return v === 0 ? 'dan' : 'den'; // sıfır; yüz, bin
+}
+
+/**
+ * A figure with the possessive ending it takes when read aloud: "%26’sı" (yirmi altı),
+ * "%40’ı", "%4,6’sı" (dört virgül altı). A dash (no figure) is left as it is.
+ */
+export function withPossessive(text: string): string {
+  const digits = /(\d+)(?:,(\d+))?\D*$/.exec(text);
+  if (!digits) return text;
+  // The fraction is read as a number of its own ("virgül elli"); all zeros are not said.
+  const spoken = digits[2] && Number(digits[2]) !== 0 ? digits[2] : digits[1];
+  const n = Number(spoken);
+  const ones = n % 10;
+  const tens = Math.floor(n / 10) % 10;
+  const ending = ones
+    ? ['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'][ones]
+    : tens
+      ? ['', 'u', 'si', 'u', 'ı', 'si', 'ı', 'i', 'i', 'ı'][tens]
+      : n === 0
+        ? 'ı'
+        : n % 1000 === 0
+          ? 'i'
+          : 'ü';
+  return `${text}’${ending}`;
 }
 
 /** "01.06.2026’dan beri". */

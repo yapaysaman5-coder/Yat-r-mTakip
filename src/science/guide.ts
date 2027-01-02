@@ -241,7 +241,7 @@ export const GUIDE: GuideEntry[] = [
     category: 'maliyet',
     title: 'Küçük maliyetler büyük farklar yaratır',
     claim:
-      'Yıllık %1’lik bir maliyet, 30 yılda nihai servetin yaklaşık %26’sını alır; çünkü maliyet de bileşik işler.',
+      'Yıllık %1’lik bir maliyet, 30 yılda nihai servetin yaklaşık %26’sını alır (basit hesap: 0,99 üzeri 30 ≈ 0,74); çünkü maliyet de bileşik işler.',
     meaning:
       'Davranış sekmesi komisyon ve hesap ücretlerinin yıllık oranını ve 20 yıllık birikimli etkisini gösterir.',
     evidence: 'güçlü',

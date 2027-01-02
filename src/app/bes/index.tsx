@@ -37,7 +37,13 @@ import {
   TextField,
   toast,
 } from '@/ui';
-import { formatDate, formatNumber, formatPercent, parseNumberInput } from '@/utils/format';
+import {
+  formatDate,
+  formatNumber,
+  formatPercent,
+  parseNumberInput,
+  withPossessive,
+} from '@/utils/format';
 import { useAmounts } from '@/ui/useAmounts';
 
 const day = (iso: string) => formatDate(`${iso}T12:00:00Z`);
@@ -369,7 +375,7 @@ function Timeline({
                 (365.2425 * 86_400_000),
             )} kaldı (10 yıl ${day(status.tenYears)}, 56 yaş ${day(status.age56)}).`}
         {status.nextVesting
-          ? ` Sonraki adım ${day(status.nextVesting.date)}: devlet katkısının %${formatNumber(status.nextVesting.rate * 100)}’i.`
+          ? ` Sonraki adım ${day(status.nextVesting.date)}: devlet katkısının ${withPossessive(`%${formatNumber(status.nextVesting.rate * 100)}`)}.`
           : ''}
       </Text>
     </Card>

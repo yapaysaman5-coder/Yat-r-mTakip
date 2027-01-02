@@ -11,7 +11,7 @@ import type { Pool } from '@/science/ucuzluk/pool';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Sheet, Text } from '@/ui';
-import { formatDate, formatMonthYear, formatPercent } from '@/utils/format';
+import { formatDate, formatMonthYear, formatPercent, withPossessive } from '@/utils/format';
 
 import type { Ucuzluk } from './useUcuzluk';
 
@@ -69,7 +69,7 @@ function Row({ cells, strong }: { cells: string[]; strong?: boolean }) {
 function Measures({ raw }: { raw: readonly number[] }) {
   return (
     <Text variant="footnote" tone="secondary">
-      {`Son 1 yılın ${pct(raw[0])}'i bundan düşük · 2 yıllık ortalamaya göre ${pct(change(raw[1]), true)} · zirvenin ${pct(change(raw[2]))} altında · 1 yılda ${pct(change(raw[3]), true)}`}
+      {`Son 1 yılın ${withPossessive(pct(raw[0]))} bundan düşük · 2 yıllık ortalamaya göre ${pct(change(raw[1]), true)} · zirvenin ${pct(change(raw[2]))} altında · 1 yılda ${pct(change(raw[3]), true)}`}
     </Text>
   );
 }
@@ -176,8 +176,13 @@ export function UcuzlukSheet({
           <Text variant="title1">{answered ? LEVEL_NAMES[level] : 'Yeterli bilgi yok'}</Text>
           <Text variant="footnote" tone="secondary">
             {row && row.dip !== null
-              ? `Sınavda bu kademedeki haftaların ${pct(row.dip)}'i sonradan dip çıktı (${row.weeks} hafta, ${row.periods} ayrı dönem; havuzun hiç görmediği varlıklarda).`
+              ? `Sınavda bu kademedeki haftaların ${withPossessive(pct(row.dip))} sonradan dip çıktı (${row.weeks} hafta, ${row.periods} ayrı dönem; havuzun hiç görmediği varlıklarda).`
               : 'O hafta havuzda henüz yeterince bilinen dönem yoktu.'}
+          </Text>
+          <Text variant="caption" tone="secondary">
+            {support.group === 'bist'
+              ? 'Tavsiye değildir. Sınav bugün hâlâ işlem gören hisselerle yapıldı; batanlar olmadığı için dip oranları olduğundan iyi görünebilir.'
+              : 'Tavsiye değildir; geçmişin tekrar edeceğinin garantisi yoktur.'}
           </Text>
         </View>
         {own ? (
@@ -214,11 +219,11 @@ export function UcuzlukSheet({
         {support.ok && pool ? (
           <Section title="Nasıl sınandı">
             <Text variant="footnote" tone="secondary">
-              {`Havuz ${pool.group === 'bist' ? '23 BIST serisinden' : 'ABD piyasası ve 6 sektör portföyünden'} oluşur, sınav havuzun hiç görmediği ${pool.group === 'bist' ? '19 BIST hissesinde' : '6 ABD sektöründe'} yapıldı. Son bir yılın en ucuz %20'sindeki haftalar arasında dip çıkanı çıkmayandan ayırma başarısı (AUC) ${dec(pool.exam.auc)} (%90 aralık ${dec(pool.exam.aucLo)}–${dec(pool.exam.aucHi)}; 0,50 yazı-tura demek). Brier becerisi ${dec(pool.exam.brier)}; yalnızca sıraya bakan basit kural ${dec(pool.exam.brierRank)}.${pool.group === 'bist' ? ' Not: 2+2 yıllık pencere, 1+1 yıllık pencere aynı sınav hisselerinde başarısız olduktan sonra seçildi; bu yüzden BIST sonucu tam bağımsız değil.' : ''}`}
+              {`Havuz ${pool.group === 'bist' ? '23 BIST serisinden' : 'ABD piyasası ve 6 sektör portföyünden'} oluşur, sınav havuzun hiç görmediği ${pool.group === 'bist' ? '19 BIST hissesinde' : '6 ABD sektöründe'} yapıldı. Son bir yılın en ucuz %20'sindeki haftalar arasında dip çıkanı çıkmayandan ayırma başarısı ${dec(pool.exam.auc)} (AUC; 0,50 yazı-tura, 1 kusursuz; %90 aralık ${dec(pool.exam.aucLo)}–${dec(pool.exam.aucHi)}). Olasılıkların isabeti ${dec(pool.exam.brier)} (Brier becerisi; 0 hiç bilgi vermiyor demek); yalnızca sıraya bakan basit kural ${dec(pool.exam.brierRank)}.${pool.group === 'bist' ? ' Not: 2+2 yıllık pencere, 1+1 yıllık pencere aynı sınav hisselerinde başarısız olduktan sonra seçildi; bu yüzden BIST sonucu tam bağımsız değil.' : ''}`}
             </Text>
           </Section>
         ) : null}
-        <Section title="Bilmeniz gerekenler">
+        <Section title="Bilmen gerekenler">
           <Text variant="footnote" tone="secondary">
             Yatırım tavsiyesi ya da al-sat sinyali değildir; geçmişte benzer görünen haftaların ne
             sıklıkla dibe yakın çıktığını söyler.

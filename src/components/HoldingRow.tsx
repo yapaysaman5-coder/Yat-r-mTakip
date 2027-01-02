@@ -64,7 +64,7 @@ export function HoldingRow({ holding, actions }: { holding: Holding; actions: Ho
     backgroundColor: flashColor.get(),
   }));
 
-  const unit = holding.market === 'crypto' ? '' : holding.market === 'fund' ? ' pay' : ' ad';
+  const unit = holding.market === 'crypto' ? '' : holding.market === 'fund' ? ' pay' : ' adet';
   // Döviz reads as money: "$2.500 · ₺42,50".
   const amount =
     holding.market === 'fx'

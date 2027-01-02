@@ -154,11 +154,11 @@ export default function SourcesScreen() {
       </View>
 
       <Text variant="caption" tone="tertiary">
-        İstekler doğrudan telefonundan kaynaklara gider; araya bir sunucu girmez, kimlik veya
-        portföy bilgisi gönderilmez. Bir kaynak hata verirse sıradaki kullanılır ve hatalı kaynak
-        bir süre dinlendirilir. Sembol arama katalogu telefonda: {formatNumber(sizes.bist)} BIST
-        şirketi, {formatNumber(sizes.crypto)} kripto para, {formatNumber(sizes.us)} popüler ABD
-        hissesi ve fonu.
+        İstekler doğrudan telefonundan kaynaklara gider; araya bir sunucu girmez. Kimlik, adet ve
+        tutar gönderilmez; kaynak yalnızca hangi sembollerin sorulduğunu görür. Bir kaynak hata
+        verirse sıradaki kullanılır ve hatalı kaynak bir süre dinlendirilir. Sembol arama katalogu
+        telefonda: {formatNumber(sizes.bist)} BIST şirketi, {formatNumber(sizes.crypto)} kripto
+        para, {formatNumber(sizes.us)} popüler ABD hissesi ve fonu.
       </Text>
     </Screen>
   );

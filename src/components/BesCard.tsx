@@ -7,7 +7,7 @@ import { usePortfolioView } from '@/state/portfolio';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
 import { Card, IconWell, PressableScale, Text } from '@/ui';
-import { formatDate, formatNumber } from '@/utils/format';
+import { formatDate, formatNumber, withPossessive } from '@/utils/format';
 import { useAmounts } from '@/ui/useAmounts';
 
 /** Ana ekran: a BES portfolio's savings, state contribution and retirement day in one card. */
@@ -61,7 +61,7 @@ export function BesCard() {
             </Text>
             <Text variant="numL">{formatMoney(s.state.balance, { decimals: 0 })}</Text>
             <Text variant="caption" tone="tertiary">
-              bugün %{formatNumber(st.vesting * 100)}’i hak edilmiş
+              bugün {withPossessive(`%${formatNumber(st.vesting * 100)}`)} hak edilmiş
             </Text>
           </View>
         </View>

@@ -63,8 +63,9 @@ export default function AboutScreen() {
         <SectionHeader title="GİZLİLİK" />
         <Text variant="footnote">
           Hesap yok, sunucu yok. Kayıtların, ayarların ve yedeklerin yalnızca bu telefonda durur.
-          Uygulama internete yalnızca fiyat almak için çıkar ve bu isteklerde senin hakkında bir
-          bilgi göndermez. Yedek dosyasını nereye kaydedeceğine sen karar verirsin.
+          Uygulama internete fiyat ve haber almak için çıkar. İsteklerde adın, hesabın, adet ve
+          tutarların gitmez; yalnızca sorulan sembol ve kodlar gider. Yedek dosyasını nereye
+          kaydedeceğine sen karar verirsin.
         </Text>
       </Card>
 

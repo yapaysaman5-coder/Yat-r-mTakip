@@ -1,6 +1,7 @@
 import bistCatalog from '../market/catalog/bist.json';
 import { US_SECTOR } from '../market/catalog/us';
 import type { HoldingMarket, PortfolioView } from './portfolioView';
+import { withPossessive } from '@/utils/format';
 
 /**
  * Analiz › Performans extras and Analiz › Dağılım (docs/01-PROJE-DOKUMANI.md §6.7): the
@@ -98,9 +99,9 @@ export function concentration(view: PortfolioView): Concentration {
   const largest = weights[0] ?? null;
   let warning: string | null = null;
   if (largest && largest.weight > CONCENTRATION_LIMITS.single) {
-    warning = `${largest.symbol} hesabının %${Math.round(largest.weight * 100)}'i: tek bir varlıktaki düşüş hesabı çok etkiler.`;
+    warning = `${largest.symbol} hesabının ${withPossessive(`%${Math.round(largest.weight * 100)}`)}: tek bir varlıktaki düşüş hesabı çok etkiler.`;
   } else if (sum(3) > CONCENTRATION_LIMITS.top3) {
-    warning = `En büyük 3 pozisyon hesabın %${Math.round(sum(3) * 100)}'i: dağılım az.`;
+    warning = `En büyük 3 pozisyon hesabın ${withPossessive(`%${Math.round(sum(3) * 100)}`)}: dağılım az.`;
   }
   return { largest, top3: sum(3), top5: sum(5), hhi, warning };
 }

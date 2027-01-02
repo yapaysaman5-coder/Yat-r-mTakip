@@ -132,8 +132,8 @@ export default function SecurityScreen() {
         />
       </Card>
       <Text variant="caption" tone="tertiary">
-        Tüm veriler yalnızca bu telefonda tutulur; hiçbir sunucuya gönderilmez. Fiyatlar doğrudan
-        kaynaklardan (Yahoo, Binance, CoinGecko, İş Yatırım, TCMB) alınır.
+        Kayıtların yalnızca bu telefonda tutulur. Fiyatlar doğrudan kaynaklardan (Yahoo, Binance,
+        CoinGecko, İş Yatırım, TCMB) alınır; onlara yalnızca sorulan semboller gider.
       </Text>
     </Screen>
   );

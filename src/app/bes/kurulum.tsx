@@ -26,7 +26,7 @@ import {
   TextField,
   toast,
 } from '@/ui';
-import { formatDate, formatNumber, parseNumberInput } from '@/utils/format';
+import { formatDate, formatNumber, parseNumberInput, withPossessive } from '@/utils/format';
 
 interface Row {
   code: string;
@@ -205,8 +205,8 @@ export default function BesSetupScreen() {
         />
         <Footnote>
           10 yıl ve 56 yaş birlikte dolunca emeklilik hakkı doğar; devlet katkısının hak edişi
-          sözleşme başlangıcından sayılır. 2026’dan itibaren devlet katkısı katkı payının %
-          {formatNumber(BES_RULES.stateRate * 100)}’si.
+          sözleşme başlangıcından sayılır. 2026’dan itibaren devlet katkısı katkı payının{' '}
+          {withPossessive(`%${formatNumber(BES_RULES.stateRate * 100)}`)}.
         </Footnote>
       </Card>
 
