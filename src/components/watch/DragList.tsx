@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Platform, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
+  measure,
   scrollTo,
   useAnimatedReaction,
   useAnimatedRef,
@@ -18,7 +19,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptics } from '@/lib/haptics';
-import { groupBox, groupDrop, groupKeys, itemDrop, type RowBox, type RowKind } from '@/lib/reorder';
+import {
+  groupBox,
+  groupDrop,
+  groupKeys,
+  itemDrop,
+  scrollRange,
+  type RowBox,
+  type RowKind,
+} from '@/lib/reorder';
+import { createRowHeights, type RowHeights } from '@/lib/rowHeights';
 import { useTheme } from '@/theme/ThemeProvider';
 import {
   motion,
@@ -38,6 +48,8 @@ const EDGE_PX = 72;
 const EDGE_SPEED = 10;
 /** How long a row takes to move aside when the dragged row passes it. */
 const GAP_MS = 140;
+/** The dragged row is see-through, so the place opening for it shows behind it. */
+const LIFTED_OPACITY = 0.85;
 
 const IDLE = 0;
 const DRAGGING = 1;
@@ -50,6 +62,8 @@ export type DropResult =
 
 export interface DragList {
   scrollRef: AnimatedRef<Animated.ScrollView>;
+  /** For the view that holds the rows and nothing else. */
+  listRef: AnimatedRef<View>;
   /** A row is lifted: the screen stops scrolling under the finger. */
   dragging: boolean;
   /** True right after a row was lifted or held: the tap that follows the finger's release is
@@ -67,7 +81,8 @@ export interface DragItem {
 }
 
 interface DragCtx {
-  heights: SharedValue<Record<string, number>>;
+  /** Where the rows report their measured height. */
+  rows: RowHeights;
   phase: SharedValue<number>;
   /** The keys moving with the finger (one instrument, or a group's title and rows). */
   moving: SharedValue<string[]>;
@@ -99,6 +114,7 @@ export function useDragList({
   onHold: (key: string, kind: RowKind) => void;
 }): DragList {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const listRef = useAnimatedRef<View>();
   const scrollY = useScrollOffset(scrollRef);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -106,6 +122,7 @@ export function useDragList({
   const bottomEdge = height - insets.bottom - TAB_BAR_HEIGHT - TAB_BAR_BOTTOM_GAP - 24;
 
   const heights = useSharedValue<Record<string, number>>({});
+  const [rows] = useState(() => createRowHeights(heights));
   const order = useSharedValue<DragItem[]>([]);
   const signature = layout.map((r) => `${r.key}:${r.group ?? ''}`).join('|');
   const phase = useSharedValue(IDLE);
@@ -125,6 +142,8 @@ export function useDragList({
    * the dragged row cannot be carried to the top or the bottom of the list.
    */
   const wanted = useSharedValue(0);
+  /** How far that scrolling may go: until the list's start or end shows. */
+  const range = useSharedValue({ min: 0, max: Number.POSITIVE_INFINITY });
   const fingerT = useSharedValue(0);
   const speed = useSharedValue(0);
   const target = useSharedValue<DropResult | null>(null);
@@ -249,7 +268,8 @@ export function useDragList({
     if (v !== 0) {
       // At the list's end the view stops short of where it was asked to go: follow it.
       if (Math.abs(scrollY.get() - wanted.get()) > 2 * EDGE_SPEED) wanted.set(scrollY.get());
-      wanted.set(Math.max(0, wanted.get() + v));
+      const r = range.get();
+      wanted.set(Math.min(r.max, Math.max(r.min, wanted.get() + v)));
     }
     if (Math.abs(scrollY.get() - wanted.get()) > 0.5) scrollTo(scrollRef, 0, wanted.get(), false);
     compute();
@@ -279,6 +299,14 @@ export function useDragList({
     baseH.set(h);
     startScroll.set(scrollY.get());
     wanted.set(scrollY.get());
+    // A group can only land among the groups: the page need not go above the first one.
+    const from = kind === 'header' ? (list.find((r) => r.kind === 'header')?.y ?? 0) : 0;
+    const on = measure(listRef);
+    range.set(
+      on
+        ? scrollRange(scrollY.get(), on.pageY + from, on.height - from, topEdge, bottomEdge)
+        : { min: 0, max: Number.POSITIVE_INFINITY },
+    );
     fingerT.set(0);
     speed.set(0);
     slotKey.set('');
@@ -338,9 +366,10 @@ export function useDragList({
 
   return {
     scrollRef,
+    listRef,
     dragging: lifted.length > 0,
     ignorePress: () => Date.now() < quietUntil.current,
-    ctx: { heights, phase, moving, dragT, offsets, lifted, start, update, end, hold },
+    ctx: { rows, phase, moving, dragT, offsets, lifted, start, update, end, hold },
   };
 }
 
@@ -359,7 +388,7 @@ export function DragRow({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
-  const { heights, phase, moving, dragT, offsets } = ctx;
+  const { rows, phase, moving, dragT, offsets } = ctx;
   const began = useSharedValue(0);
   const downY = useSharedValue(0);
   const downX = useSharedValue(0);
@@ -367,18 +396,8 @@ export function DragRow({
   const lifted = ctx.lifted.includes(rowKey);
   const single = ctx.lifted.length === 1;
 
-  useEffect(
-    () => () => {
-      const next = { ...heights.get() };
-      delete next[rowKey];
-      heights.set(next);
-    },
-    [heights, rowKey],
-  );
-  const onLayout = (e: LayoutChangeEvent) => {
-    const h = e.nativeEvent.layout.height;
-    if (heights.get()[rowKey] !== h) heights.set({ ...heights.get(), [rowKey]: h });
-  };
+  useEffect(() => () => rows.forget(rowKey), [rows, rowKey]);
+  const onLayout = (e: LayoutChangeEvent) => rows.measure(rowKey, e.nativeEvent.layout.height);
 
   const pan = usePanGesture({
     enabled: kind !== 'note',
@@ -455,11 +474,14 @@ export function DragRow({
 
   const style = useAnimatedStyle(() => {
     const p = phase.get();
-    if (p === IDLE) return { transform: [{ translateY: 0 }, { scale: 1 }] };
+    if (p === IDLE) return { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] };
     if (moving.get().includes(rowKey)) {
-      return { transform: [{ translateY: dragT.get() }, { scale: scale.get() }] };
+      return {
+        opacity: LIFTED_OPACITY,
+        transform: [{ translateY: dragT.get() }, { scale: scale.get() }],
+      };
     }
-    return { transform: [{ translateY: shift.get() }, { scale: 1 }] };
+    return { opacity: 1, transform: [{ translateY: shift.get() }, { scale: 1 }] };
   });
 
   return (

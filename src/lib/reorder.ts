@@ -168,6 +168,26 @@ export function groupKeys(rows: readonly RowBox[], group: string): string[] {
 }
 
 /**
+ * How far the page may scroll by itself while a row is dragged near an edge: only until the
+ * list's end (or start) comes into view. What follows the list (the news) is longer than a
+ * screen; scrolling on into it would take the list, and the place opening for the row, out of
+ * sight. `listTop` is where the list is on screen with the page scrolled to `scroll`.
+ */
+export function scrollRange(
+  scroll: number,
+  listTop: number,
+  listHeight: number,
+  viewTop: number,
+  viewBottom: number,
+): { min: number; max: number } {
+  'worklet';
+  return {
+    min: Math.max(0, scroll - Math.max(0, viewTop - listTop)),
+    max: scroll + Math.max(0, listTop + listHeight - viewBottom),
+  };
+}
+
+/**
  * The list after an instrument is dropped: it joins `group` before the `index`-th of that
  * group's other instruments (or after the last). Other instruments keep their order.
  */

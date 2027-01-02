@@ -97,6 +97,8 @@ export default function WatchScreen() {
     },
   });
 
+  const { listRef } = drag;
+
   return (
     <Screen
       withTabBar
@@ -142,41 +144,45 @@ export default function WatchScreen() {
             // A lifted row is drawn over what comes under the list.
             zIndex: drag.dragging ? 1 : 0,
           }}>
-          {flat.map((r, i) => {
-            const prev = flat[i - 1];
-            return (
-              <DragRow key={r.key} ctx={drag.ctx} rowKey={r.key} kind={r.kind} group={r.group}>
-                {r.kind === 'item' ? (
-                  <>
-                    {prev?.kind === 'item' ? (
-                      <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }} />
-                    ) : null}
-                    <WatchRow
-                      item={r.item}
-                      onPress={() => {
-                        if (drag.ignorePress()) return;
-                        router.push(`/varlik/${encodeURIComponent(r.item.instrument.id)}`);
-                      }}
+          <View ref={listRef} collapsable={false}>
+            {flat.map((r, i) => {
+              const prev = flat[i - 1];
+              return (
+                <DragRow key={r.key} ctx={drag.ctx} rowKey={r.key} kind={r.kind} group={r.group}>
+                  {r.kind === 'item' ? (
+                    <>
+                      {prev?.kind === 'item' ? (
+                        <View
+                          style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }}
+                        />
+                      ) : null}
+                      <WatchRow
+                        item={r.item}
+                        onPress={() => {
+                          if (drag.ignorePress()) return;
+                          router.push(`/varlik/${encodeURIComponent(r.item.instrument.id)}`);
+                        }}
+                      />
+                    </>
+                  ) : r.kind === 'header' ? (
+                    <GroupHeader
+                      group={r.groupRef}
+                      count={r.count}
+                      first={i === 0}
+                      ignorePress={drag.ignorePress}
+                      onGroupMenu={() => setGroupMenu(r.groupRef)}
+                      onAdd={() => setSearch({ groupId: r.groupRef.id, name: r.groupRef.name })}
                     />
-                  </>
-                ) : r.kind === 'header' ? (
-                  <GroupHeader
-                    group={r.groupRef}
-                    count={r.count}
-                    first={i === 0}
-                    ignorePress={drag.ignorePress}
-                    onGroupMenu={() => setGroupMenu(r.groupRef)}
-                    onAdd={() => setSearch({ groupId: r.groupRef.id, name: r.groupRef.name })}
-                  />
-                ) : (
-                  <Text variant="footnote" tone="tertiary" style={{ paddingVertical: space.md }}>
-                    Bu grup boş. Sağdaki artıyla sembol ekle ya da bir sembolü basılı tutup buraya
-                    sürükle.
-                  </Text>
-                )}
-              </DragRow>
-            );
-          })}
+                  ) : (
+                    <Text variant="footnote" tone="tertiary" style={{ paddingVertical: space.md }}>
+                      Bu grup boş. Sağdaki artıyla sembol ekle ya da bir sembolü basılı tutup buraya
+                      sürükle.
+                    </Text>
+                  )}
+                </DragRow>
+              );
+            })}
+          </View>
         </Card>
       )}
 

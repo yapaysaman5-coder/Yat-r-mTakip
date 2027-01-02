@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { groupDrop, groupKeys, itemDrop, placeItem, type RowBox } from '../reorder';
+import { groupDrop, groupKeys, itemDrop, placeItem, type RowBox, scrollRange } from '../reorder';
 
 // a, b ungrouped · BANKALAR: c, d · KRİPTO: (empty note)
 const rows: RowBox[] = [
@@ -102,5 +102,22 @@ describe('placeItem', () => {
   it('goes last in a group, or alone into an empty one', () => {
     expect(placeItem(list, id, 'a', 'g1', 9).map((x) => x.id)).toEqual(['b', 'c', 'd', 'a']);
     expect(placeItem(list, id, 'c', 'g2', 0).find((x) => x.id === 'c')!.groupId).toBe('g2');
+  });
+});
+
+describe('how far the page may scroll by itself during a drag', () => {
+  // The screen shows the list between 140 and 800.
+  it('stops when the end of the list comes into view, not at the end of the page', () => {
+    // Scrolled 100; the list starts at 200 on screen and is 900 tall: its end is at 1100.
+    expect(scrollRange(100, 200, 900, 140, 800)).toEqual({ min: 100, max: 400 });
+  });
+
+  it('goes back up only until the start of the list shows', () => {
+    // The list starts 260 above the visible top.
+    expect(scrollRange(500, -120, 900, 140, 800)).toEqual({ min: 240, max: 500 });
+  });
+
+  it('does not move a list that is wholly on screen', () => {
+    expect(scrollRange(0, 150, 300, 140, 800)).toEqual({ min: 0, max: 0 });
   });
 });
